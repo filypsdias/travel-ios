@@ -74,4 +74,48 @@ final class TravelKitTests: XCTestCase {
         }
         _ = try await api.aiSettings()
     }
+
+    func testPlannerDraftRoundTrip() throws {
+        let json = #"{"reply":"Here you go","chips":["Looks good"],"draft":{"title":"NYC","destination":"New York","start_date":"2027-05-10","end_date":"2027-05-13","travelers":3,"kids":"a toddler","budget_brl":8000,"pace":"relaxed","interests":["parks"],"days":[{"date":"2027-05-10","title":"Park day","places":[{"name":"Central Park Zoo","kind":"activity","area":"Central Park","time":"09:30","duration_min":120.0,"why":"Easy","est_cost_brl":290}]}]},"provider":"builtin"}"#
+        let r = try Coders.decoder.decode(PlanReply.self, from: Data(json.utf8))
+        let d = try XCTUnwrap(r.draft)
+        XCTAssertEqual(d.travelers, 3)
+        XCTAssertEqual(d.budgetBrl, 8000)
+        XCTAssertEqual(d.days[0].places[0].durationMin, 120)
+        XCTAssertEqual(d.estimatedTotal, 290)
+        // sent back to the server in snake_case
+        XCTAssertEqual(d.json["start_date"]?.string, "2027-05-10")
+        XCTAssertEqual(d.json["days"].flatMap { if case .array(let a) = $0 { a.first } else { nil } }?["places"].flatMap { if case .array(let a) = $0 { a.first } else { nil } }?["est_cost_brl"]?.number, 290)
+        // missing fields don't break decoding
+        let thin = try Coders.decoder.decode(PlanDraft.self, from: Data(#"{"destination":"Lisbon","days":[{"places":[{"name":"Belém"}]}]}"#.utf8))
+        XCTAssertEqual(thin.placeCount, 1)
+        XCTAssertNil(thin.travelers)
+    }
+
+    func testDemoPlannerAsksThenDrafts() async throws {
+        let demo = DemoService(today: Fmt.date("2027-01-01")!)
+        var draft: PlanDraft? = nil
+        var msgs: [ChatMessage] = []
+        for say in ["New York", "In May, 4 days", "Two adults and a toddler", "R$ 8.000", "Relaxed", "Parks and playgrounds"] {
+            msgs.append(ChatMessage(role: "user", content: say))
+            let r = try await demo.plannerChat(messages: msgs, draft: draft)
+            draft = r.draft
+            msgs.append(ChatMessage(role: "assistant", content: r.reply))
+        }
+        let d = try XCTUnwrap(draft)
+        XCTAssertEqual(d.destination, "New York")
+        XCTAssertEqual(d.travelers, 3)
+        XCTAssertEqual(d.budgetBrl, 8000)
+        XCTAssertEqual(d.pace, "relaxed")
+        XCTAssertEqual(d.days.count, 4)
+        XCTAssertTrue(d.days.allSatisfy { $0.places.allSatisfy { $0.lat != nil } })
+        let swapped = DemoPlanner.turn("Swap Riverside Park on day 2 for something else", draft: d, today: Date())
+        XCTAssertFalse(swapped.draft!.days[1].places.contains { $0.name == "Riverside Park" })
+        let id = try await demo.plannerCreate(draft: d)
+        let trips = try await demo.trips()
+        XCTAssertEqual(trips.first?.id, id)
+        let made = try await demo.trip(id)
+        XCTAssertEqual(made.items.count, d.placeCount)
+        XCTAssertTrue(made.items.allSatisfy { $0.status == .idea })
+    }
 }

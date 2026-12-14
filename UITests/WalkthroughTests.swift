@@ -8,7 +8,10 @@ final class WalkthroughTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
         app = XCUIApplication()
-        app.launchArguments = ["-demo"]
+    }
+
+    func launch(_ args: [String]) {
+        app.launchArguments = args
         app.launch()
     }
 
@@ -27,7 +30,70 @@ final class WalkthroughTests: XCTestCase {
         pause()
     }
 
+    func tapWhenReady(_ e: XCUIElement, timeout: Double = 10) -> Bool {
+        guard e.waitForExistence(timeout: timeout) else { return false }
+        e.tap(); return true
+    }
+
+    /// First launch: the four intro pages, Create account and Sign in, then the AI planner in the demo.
+    func testIntroSignUpAndPlanner() throws {
+        launch(["-intro"])
+        XCTAssertTrue(app.buttons["introNext"].waitForExistence(timeout: 15), "Intro shows on first launch")
+        pause(1.5); shot("a01-intro-1")
+        for n in 2...4 {
+            app.buttons["introNext"].tap(); pause(1.4); shot("a0\(n)-intro-\(n)")
+        }
+        XCTAssertTrue(tapWhenReady(app.buttons["introCreate"]), "Last page offers Create account")
+        pause()
+        let name = app.textFields["regName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "Create account form")
+        name.tap(); name.typeText("Alex")
+        let email = app.textFields["email"]
+        email.tap(); email.typeText("alex@example.com")
+        pause(0.6); shot("a05-register")
+        let signIn = app.segmentedControls.buttons["Sign in"]
+        if tapWhenReady(signIn, timeout: 3) { pause(); shot("a06-sign-in") }
+        let code = app.segmentedControls.buttons["Code"]
+        if tapWhenReady(code, timeout: 3) { pause(); shot("a07-pair-code") }
+        XCTAssertTrue(tapWhenReady(app.buttons["tryDemo"]), "Demo from the sign-in screen")
+
+        XCTAssertTrue(tapWhenReady(app.buttons["planTrip"], timeout: 15), "Home has Where do you want to go?")
+        XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")
+        pause(1.5); shot("a08-planner-start")
+        XCTAssertTrue(tapWhenReady(app.buttons["New York with a toddler"]))
+        for chip in ["In May, 4 days", "Two adults and a toddler", "R$ 10.000"] {
+            XCTAssertTrue(tapWhenReady(app.buttons["chip-\(chip)"]), "Planner asks next question (\(chip))")
+            pause(0.4)
+        }
+        XCTAssertTrue(app.buttons["chip-Relaxed"].waitForExistence(timeout: 10))
+        pause(); shot("a09-planner-questions")
+        app.buttons["chip-Relaxed"].tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["chip-Parks and playgrounds"]))
+        XCTAssertTrue(app.staticTexts["planTitle"].waitForExistence(timeout: 15), "Draft appears on the Plan tab")
+        pause(3); shot("a10-planner-draft")
+        app.swipeUp(); pause(1.2); shot("a11-planner-days")
+
+        app.swipeDown(); pause(0.6)
+        _ = tapWhenReady(app.buttons["dayChip-Day 2"], timeout: 3)
+        pause(1.5)
+        let menu = app.buttons["placeMenu-2-3"]
+        var tries = 0
+        while menu.exists && !menu.isHittable && tries < 4 { app.swipeUp(); pause(0.6); tries += 1 }
+        if tapWhenReady(menu, timeout: 5) {
+            pause(0.8); shot("a12-place-menu")
+            if tapWhenReady(app.buttons["Swap for something else"], timeout: 3) {
+                pause(2.5); shot("a13-planner-swapped")
+                _ = tapWhenReady(app.segmentedControls.buttons["Plan"], timeout: 3)
+                pause()
+            }
+        }
+        XCTAssertTrue(tapWhenReady(app.buttons["createPlannedTrip"]), "Create trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "The new trip opens")
+        pause(2.5); shot("a14-planned-trip")
+    }
+
     func testWalkthrough() throws {
+        launch(["-demo"])
         let trip = app.buttons["trip-1"]
         XCTAssertTrue(trip.waitForExistence(timeout: 15), "Trips list shows the demo trip")
         pause(1.5)

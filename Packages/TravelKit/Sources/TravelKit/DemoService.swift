@@ -8,9 +8,12 @@ public actor DemoService: TravelService {
     var budgetData: BudgetData
     var settings: AISettings
     var nextId = 1000
+    var planned: [Int: TripFull] = [:]
+    let today: Date
     let user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true)
 
     public init(today: Date = Date()) {
+        self.today = today
         full = DemoData.trip(today: today)
         budgetData = DemoData.budget
         settings = AISettings(provider: "builtin", model: "demo", hasKey: false, keyHint: nil, providers: DemoData.providers)
@@ -21,12 +24,16 @@ public actor DemoService: TravelService {
     public func me() async throws -> Me { Me(user: user, timezone: "America/Sao_Paulo") }
     public func trips() async throws -> [TripSummary] {
         let t = full.trip
-        return [TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
+        let made = planned.values.sorted { $0.trip.id > $1.trip.id }.map { p in
+            TripSummary(id: p.trip.id, title: p.trip.title, destinations: p.trip.destinations, startDate: p.trip.startDate, endDate: p.trip.endDate, travelers: p.trip.travelers,
+                        role: .owner, itemCount: p.items.count, photoCount: 0, memberCount: 1, cover: nil, docWarnings: nil, suggestions: 0)
+        }
+        return made + [TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
                             itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: nil,
                             docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0),
                 DemoData.pastTrip]
     }
-    public func trip(_ id: Int) async throws -> TripFull { full }
+    public func trip(_ id: Int) async throws -> TripFull { planned[id] ?? full }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws {
         if let n = body["notes"]?.string { full.trip.notes = n }
@@ -174,6 +181,24 @@ public actor DemoService: TravelService {
         }
     }
     public func forgetAI() async throws -> AISettings { settings.hasKey = false; settings.keyHint = nil; settings.provider = "builtin"; return settings }
+    public func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
+        try? await Task.sleep(nanoseconds: 1_100_000_000)
+        return DemoPlanner.turn(messages.last?.content ?? "", draft: draft ?? PlanDraft(), today: today)
+    }
+    public func plannerCreate(draft: PlanDraft) async throws -> Int {
+        let id = newId()
+        var items: [Item] = []
+        for day in draft.days {
+            for p in day.places {
+                items.append(Item(id: newId(), kind: ItemKind(rawValue: p.kind) ?? .activity, status: .idea, title: p.name, startDate: day.date, startTime: p.time,
+                                  location: p.area, address: p.address, notes: p.why, lat: p.lat, lng: p.lng))
+            }
+        }
+        let trip = Trip(id: id, title: draft.title.isEmpty ? draft.destination : draft.title, destinations: draft.destination, startDate: draft.startDate, endDate: draft.endDate,
+                        travelers: draft.travelers, notes: "Planned with the AI trip planner.", role: .owner)
+        planned[id] = TripFull(trip: trip, members: Array(full.members.prefix(1)), items: items, photos: [], travellers: [], tasks: [], shopping: [], passes: [], fx: full.fx)
+        return id
+    }
     public func file(_ path: String) async throws -> Data { throw APIError(status: 404, message: "Demo files aren't available.") }
     public func signOut() async {}
 }
@@ -270,3 +295,96 @@ public enum DemoData {
                    Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex")])
 }
 
+
+/// The demo planner: a scripted New York conversation that asks the same questions as the real one,
+/// in the same order, and drafts made-up but real-world places. Costs are invented estimates.
+public enum DemoPlanner {
+    static func place(_ name: String, _ kind: String, _ area: String, _ time: String, _ min: Int, _ why: String, _ cost: Double, _ lat: Double, _ lng: Double) -> PlanPlace {
+        PlanPlace(name: name, kind: kind, area: area, time: time, durationMin: min, why: why, estCostBrl: cost, lat: lat, lng: lng)
+    }
+
+    static let alternates = [
+        place("Bryant Park", "activity", "Midtown", "10:00", 90, "Carousel, open lawn and easy snacks", 60, 40.7536, -73.9832),
+        place("Little Island", "activity", "Chelsea", "16:00", 60, "Free park on the river with playful paths", 0, 40.7420, -74.0103),
+    ]
+
+    static func days(start: Date) -> [PlanDay] {
+        func date(_ n: Int) -> String { Fmt.ymd(start.addingTimeInterval(Double(n) * 86400)) }
+        return [
+            PlanDay(date: date(0), title: "Central Park and the zoo", places: [
+                place("Central Park Zoo", "activity", "Central Park", "09:30", 120, "Small zoo, perfect for little legs; sea lions at feeding time", 290, 40.7678, -73.9718),
+                place("Heckscher Playground", "activity", "Central Park", "12:00", 60, "Big playground with shade and restrooms", 0, 40.7681, -73.9785),
+                place("Le Pain Quotidien", "food", "Central Park", "13:00", 60, "Relaxed lunch inside the park", 260, 40.7725, -73.9752),
+            ]),
+            PlanDay(date: date(1), title: "Museums on the Upper West Side", places: [
+                place("American Museum of Natural History", "activity", "Upper West Side", "10:00", 150, "Dinosaurs and the blue whale; strollers welcome", 620, 40.7813, -73.9740),
+                place("Shake Shack Upper West Side", "food", "Upper West Side", "13:00", 45, "Quick, kid-friendly lunch near the museum", 220, 40.7808, -73.9764),
+                place("Riverside Park", "activity", "Upper West Side", "15:00", 90, "Playgrounds by the Hudson for a slow afternoon", 0, 40.8007, -73.9700),
+            ]),
+            PlanDay(date: date(2), title: "High Line and Chelsea", places: [
+                place("The High Line", "activity", "Chelsea", "10:00", 90, "Elevated park walk with views, flat for strollers", 0, 40.7480, -74.0048),
+                place("Chelsea Market", "food", "Chelsea", "12:00", 75, "Food hall where everyone picks their own lunch", 300, 40.7424, -74.0061),
+                place("Hudson River Park Pier 25", "activity", "Tribeca", "15:00", 90, "Playground and mini golf by the water", 120, 40.7202, -74.0134),
+            ]),
+            PlanDay(date: date(3), title: "Brooklyn Bridge and the waterfront", places: [
+                place("Statue of Liberty ferry views", "activity", "Battery Park", "09:30", 90, "Free Staten Island Ferry passes the statue", 0, 40.7013, -74.0132),
+                place("Jane's Carousel", "activity", "DUMBO", "12:00", 45, "Vintage carousel under the bridge", 80, 40.7046, -73.9917),
+                place("Juliana's Pizza", "food", "DUMBO", "13:00", 60, "Classic coal-oven pizza near the park", 280, 40.7027, -73.9934),
+            ]),
+        ]
+    }
+
+    public static func turn(_ text: String, draft current: PlanDraft, today: Date) -> PlanReply {
+        var d = current
+        let q = text.lowercased()
+        if d.destination.isEmpty {
+            d.destination = q.contains("york") || q.contains("nyc") ? "New York" : text.trimmingCharacters(in: .whitespacesAndNewlines).capitalized
+            d.title = d.destination == "New York" ? "New York with the family" : "Trip to \(d.destination)"
+            return PlanReply(reply: "\(d.destination), great choice! When are you going, and for how long?", chips: ["In May, 4 days", "Next month, a week", "Not sure yet"], draft: d)
+        }
+        if d.startDate == nil {
+            let start = today.addingTimeInterval(150 * 86400)
+            d.startDate = Fmt.ymd(start); d.endDate = Fmt.ymd(start.addingTimeInterval(3 * 86400))
+            return PlanReply(reply: "Four days it is. Who's going?", chips: ["Two adults", "Two adults and a toddler", "Family of four"], draft: d)
+        }
+        if d.travelers == nil {
+            d.travelers = q.contains("four") || q.contains("4") ? 4 : q.contains("toddler") || q.contains("kid") ? 3 : 2
+            if q.contains("toddler") { d.kids = "a toddler" }
+            return PlanReply(reply: "Got it. What budget do you have for activities and food, in R$?", chips: ["R$ 5.000", "R$ 10.000", "No fixed budget"], draft: d)
+        }
+        if d.pace == nil {
+            if let p = ["relaxed", "balanced", "packed"].first(where: { q.contains($0) }) {
+                d.pace = p
+                return PlanReply(reply: "And what do you all enjoy?", chips: ["Parks and playgrounds", "Museums", "Food", "Shows"], draft: d)
+            }
+            let digits = text.filter(\.isNumber)
+            if let n = Double(digits), n > 0 { d.budgetBrl = n }
+            return PlanReply(reply: "What pace do you like?", chips: ["Relaxed", "Balanced", "Packed"], draft: d)
+        }
+        if d.interests.isEmpty {
+            d.interests = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
+            d.days = days(start: Fmt.date(d.startDate) ?? today)
+            return PlanReply(reply: "Here's a first draft: \(d.days.count) easy days with three places each, grouped by area so you don't cross town. Swap or remove anything, then create the trip.",
+                             chips: ["Make day 2 lighter", "Add more food spots", "Looks good"], draft: d)
+        }
+        if q.hasPrefix("swap"), let (di, pi) = find(q, in: d) {
+            let old = d.days[di].places[pi]
+            var alt = alternates.first { a in !d.days.contains { $0.places.contains { $0.name == a.name } } } ?? alternates[0]
+            alt.time = old.time
+            d.days[di].places[pi] = alt
+            return PlanReply(reply: "Swapped \(old.name) for \(alt.name) on day \(di + 1).", chips: ["Looks good"], draft: d)
+        }
+        if q.contains("lighter"), d.days.count > 1, d.days[1].places.count > 2 {
+            let gone = d.days[1].places.removeLast()
+            return PlanReply(reply: "Day 2 is lighter now: I took out \(gone.name) so there's time for a nap.", chips: ["Looks good"], draft: d)
+        }
+        return PlanReply(reply: "Happy with it? Tap Create trip and the places are saved as ideas you can confirm later.", chips: [], draft: d)
+    }
+
+    static func find(_ q: String, in d: PlanDraft) -> (Int, Int)? {
+        for (di, day) in d.days.enumerated() {
+            if let pi = day.places.firstIndex(where: { q.contains($0.name.lowercased()) }) { return (di, pi) }
+        }
+        return nil
+    }
+}

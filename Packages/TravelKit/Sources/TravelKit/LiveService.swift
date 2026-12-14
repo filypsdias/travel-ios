@@ -29,6 +29,34 @@ public final class LiveService: TravelService, @unchecked Sendable {
         return try Coders.decoder.decode(PairResult.self, from: data)
     }
 
+    /// Make an account (sign-up is open to anyone with the link) and sign this iPhone in with it.
+    public static func register(server: URL, name: String, email: String, password: String, deviceName: String, session: URLSession = .shared) async throws -> PairResult {
+        try await auth(server, "auth/register", ["name": .string(name), "email": .string(email), "password": .string(password), "device": .bool(true), "device_name": .string(deviceName)], session: session)
+    }
+
+    /// Sign this iPhone in with the email and password of an existing account.
+    public static func signIn(server: URL, email: String, password: String, deviceName: String, session: URLSession = .shared) async throws -> PairResult {
+        try await auth(server, "auth/device", ["email": .string(email), "password": .string(password), "name": .string(deviceName)], session: session)
+    }
+
+    /// Whether the server lets new people make an account.
+    public static func signupOpen(server: URL, session: URLSession = .shared) async -> Bool {
+        struct Status: Decodable { var signup: Bool? }
+        guard let (data, res) = try? await send(URLRequest(url: server.appendingPathComponent("auth/status")), session: session), res.statusCode == 200 else { return true }
+        return (try? Coders.decoder.decode(Status.self, from: data))?.signup ?? true
+    }
+
+    static func auth(_ server: URL, _ path: String, _ body: Body, session: URLSession) async throws -> PairResult {
+        var req = URLRequest(url: server.appendingPathComponent(path))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("1", forHTTPHeaderField: "X-Trips-CSRF")
+        req.httpBody = try Coders.encoder.encode(body)
+        let (data, res) = try await Self.send(req, session: session)
+        try Self.check(data, res)
+        return try Coders.decoder.decode(PairResult.self, from: data)
+    }
+
     // MARK: transport
 
     static func send(_ req: URLRequest, session: URLSession) async throws -> (Data, HTTPURLResponse) {
@@ -177,6 +205,13 @@ public final class LiveService: TravelService, @unchecked Sendable {
         return try await write("POST", "/api/me/ai/models", body, as: Models.self).models
     }
     public func forgetAI() async throws -> AISettings { try await write("DELETE", "/api/me/ai", nil, as: AISettings.self) }
+
+    struct Made: Decodable { var id: Int }
+    public func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
+        let msgs = JSON.array(messages.suffix(30).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
+        return try await write("POST", "/api/planner", ["messages": msgs, "draft": draft?.json ?? .null], as: PlanReply.self)
+    }
+    public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }
 
     public func file(_ path: String) async throws -> Data {
         let key = "file-" + path.replacingOccurrences(of: "/", with: "_")

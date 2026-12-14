@@ -23,12 +23,16 @@ struct RootView: View {
             if let service = app.service {
                 HomeView(service: service)
                     .transition(.opacity.combined(with: .scale(scale: 1.02)))
+            } else if !app.introSeen {
+                OnboardingView()
+                    .transition(.opacity)
             } else {
                 PairView()
                     .transition(.opacity)
             }
         }
         .animation(.smooth(duration: 0.45), value: app.service == nil)
+        .animation(.smooth(duration: 0.45), value: app.introSeen)
     }
 }
 
@@ -41,10 +45,20 @@ final class AppModel {
     var service: (any TravelService)?
     var userName: String = ""
     var server: String = UserDefaults.standard.string(forKey: "server") ?? AppModel.defaultServer
+    /// The four-page intro shows once before the first sign-in; the account menu can replay it.
+    var introSeen: Bool = UserDefaults.standard.bool(forKey: "introSeen") { didSet { UserDefaults.standard.set(introSeen, forKey: "introSeen") } }
+    var replayIntro = false
+    /// Which form the sign-in screen opens on, picked at the end of the intro.
+    var authMode: AuthMode = .register
+
+    enum AuthMode: String, CaseIterable { case register = "Create account", signIn = "Sign in", code = "Code" }
 
     init() {
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-demo") {
+        if args.contains("-intro") {
+            // UI tests: start signed out on the first intro page.
+            introSeen = false
+        } else if args.contains("-demo") {
             startDemo()
         } else if let token = Keychain.read("device-token"), let url = URL(string: server) {
             service = LiveService(server: url, token: token, cache: .standard())
@@ -53,16 +67,37 @@ final class AppModel {
     }
 
     func startDemo() {
+        introSeen = true
         service = DemoService()
         userName = "Alex"
     }
 
-    func pair(server: String, code: String) async throws {
+    static func serverURL(_ server: String) throws -> (String, URL) {
         var s = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.isEmpty { s = defaultServer }
         if !s.hasPrefix("http") { s = "https://" + s }
         while s.hasSuffix("/") { s.removeLast() }
         guard let url = URL(string: s) else { throw APIError(status: 400, message: "That server address doesn't look right.") }
-        let result = try await LiveService.pair(server: url, code: code, deviceName: UIDevice.current.name)
+        return (s, url)
+    }
+
+    func pair(server: String, code: String) async throws {
+        let (s, url) = try Self.serverURL(server)
+        finish(try await LiveService.pair(server: url, code: code, deviceName: UIDevice.current.name), s, url)
+    }
+
+    func register(server: String, name: String, email: String, password: String) async throws {
+        let (s, url) = try Self.serverURL(server)
+        finish(try await LiveService.register(server: url, name: name, email: email, password: password, deviceName: UIDevice.current.name), s, url)
+    }
+
+    func signIn(server: String, email: String, password: String) async throws {
+        let (s, url) = try Self.serverURL(server)
+        finish(try await LiveService.signIn(server: url, email: email, password: password, deviceName: UIDevice.current.name), s, url)
+    }
+
+    private func finish(_ result: PairResult, _ s: String, _ url: URL) {
+        introSeen = true
         Keychain.save("device-token", result.token)
         UserDefaults.standard.set(s, forKey: "server")
         UserDefaults.standard.set(result.user.name, forKey: "userName")

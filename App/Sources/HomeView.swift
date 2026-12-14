@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var filter: Filter = .upcoming
     @State private var open: TripSummary?
     @State private var newTrip = false
+    @State private var manualTrip = false
 
     enum Filter: String, CaseIterable { case upcoming = "Upcoming", past = "Past", all = "All"
         var symbol: String { switch self { case .upcoming: "airplane.departure"; case .past: "clock.arrow.circlepath"; case .all: "square.grid.2x2.fill" } }
@@ -43,7 +44,7 @@ struct HomeView: View {
                         .redacted(reason: .placeholder)
                     } else if shown.isEmpty {
                         EmptyState(symbol: "suitcase.rolling.fill", title: filter == .past ? "No past trips yet" : "No trips planned",
-                                   text: "Tap + to start a trip. Everyone you invite on the website sees it here too.")
+                                   text: "Tap + and tell the AI where you want to go, or add the trip yourself. Everyone you invite sees it here too.")
                     }
                     ForEach(shown) { trip in
                         Button { open = trip } label: { TripCard(trip: trip, service: service) }
@@ -62,6 +63,8 @@ struct HomeView: View {
                     Menu {
                         Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
                         if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
+                        Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
+                        Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
                         Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             Task { await app.signOut() }
                         }
@@ -75,11 +78,15 @@ struct HomeView: View {
             }
             .refreshable { await load() }
             .task { await load() }
-            .sheet(isPresented: $newTrip) {
-                NewTripView(service: service) { id in
-                    Task { await load(); if let t = trips.first(where: { $0.id == id }) { open = t } }
-                }
-                .presentationDetents([.large])
+            .fullScreenCover(isPresented: $newTrip) {
+                PlannerView(service: service) { id in opened(id) }
+            }
+            .sheet(isPresented: $manualTrip) {
+                NewTripView(service: service) { id in opened(id) }
+                    .presentationDetents([.large])
+            }
+            .fullScreenCover(isPresented: Bindable(app).replayIntro) {
+                OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
             .fullScreenCover(item: $open) { trip in
                 TripView(model: TripModel(id: trip.id, service: service), summary: trip) { open = nil; Task { await load() } }
@@ -91,8 +98,8 @@ struct HomeView: View {
     var searchPill: some View {
         Button { newTrip = true } label: {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold))
-                Text("Start a new trip").font(.system(size: 16, weight: .semibold))
+                Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
+                Text("Where do you want to go?").font(.system(size: 16, weight: .semibold))
             }
             .foregroundStyle(Theme.ink)
             .frame(maxWidth: .infinity).frame(height: 56)
@@ -101,6 +108,16 @@ struct HomeView: View {
         }
         .buttonStyle(.press)
         .padding(.top, 4)
+        .accessibilityIdentifier("planTrip")
+    }
+
+    /// A trip was just made: refresh, then zoom into it once the planner has slid away.
+    func opened(_ id: Int) {
+        Task {
+            await load()
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            if let t = trips.first(where: { $0.id == id }) { open = t }
+        }
     }
 
     var filterTabs: some View {

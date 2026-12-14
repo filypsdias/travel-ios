@@ -54,6 +54,11 @@ public protocol TravelService: Sendable {
     func aiModels(provider: String, key: String?) async throws -> [String]
     func forgetAI() async throws -> AISettings
 
+    /// The trip planner on New trip: one chat turn, with the draft so far. Nothing is saved.
+    func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply
+    /// Make the trip from the draft (places become ideas); returns its id.
+    func plannerCreate(draft: PlanDraft) async throws -> Int
+
     /// A file behind sign-in: photo variants, document files, pass pictures (paths from the server).
     func file(_ path: String) async throws -> Data
     func signOut() async
