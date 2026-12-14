@@ -84,10 +84,10 @@ final class WalkthroughTests: XCTestCase {
 
         XCTAssertTrue(tapWhenReady(app.buttons["dayChip-Day 2"], timeout: 3), "Day filter")
         pause(1.5)
-        let menu = app.descendants(matching: .any).matching(identifier: "placeMenu-2-3").firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Place menu on day 2")
+        let menu = app.descendants(matching: .any).matching(identifier: "placeMenu-2-1").firstMatch
         var tries = 0
-        while !menu.isHittable && tries < 4 { scrollPage(); pause(0.6); tries += 1 }
+        while !(menu.exists && menu.isHittable) && tries < 5 { scrollPage(); pause(0.6); tries += 1 }
+        XCTAssertTrue(menu.exists, "Place menu on day 2")
         if tapWhenReady(menu, timeout: 5) {
             pause(0.8); shot("a12-place-menu")
             if tapWhenReady(app.buttons["Swap for something else"], timeout: 3) {

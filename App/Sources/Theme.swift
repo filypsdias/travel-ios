@@ -161,3 +161,18 @@ struct ErrorBanner: View {
         }
     }
 }
+
+/// Spring presets from the D3 Motion guide: physical motion always uses one of these, never linear or plain ease.
+enum Motion {
+    /// Tracks a finger or a moving target: no overshoot, no lag.
+    static let follow = Animation.interpolatingSpring(stiffness: 900, damping: 50)
+    /// Landing on a value: one small overshoot.
+    static let settle = Animation.interpolatingSpring(stiffness: 280, damping: 22)
+    /// Large things: pages, sheets, the mascot's flight.
+    static let soft = Animation.interpolatingSpring(stiffness: 260, damping: 24)
+    /// The first of a group to move, and the ones trailing behind it.
+    static let lead = Animation.interpolatingSpring(stiffness: 620, damping: 36)
+    static let trail = Animation.interpolatingSpring(stiffness: 190, damping: 19)
+    /// An icon or badge popping in.
+    static let pop = Animation.interpolatingSpring(stiffness: 520, damping: 16)
+}

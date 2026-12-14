@@ -1,149 +1,183 @@
 import SwiftUI
 
-/// The first-launch intro: four swipeable glass pages over a colour wash, with the plane flying a step
-/// further along its dashed path on each page. Ends with the account choices (or, when replayed, the planner).
+/// The first-launch intro in the Perch style: a light page with an illustration on top, the plane mascot
+/// flying along a dotted path from page to page, and a left-aligned headline over one blue button.
+/// Ends with the account choices (or, when replayed, the planner).
 struct OnboardingView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var signedIn = false
     var onPlan: (() -> Void)? = nil
     @State private var page = 0
+    @State private var flight = 0.0
+    @State private var appeared = false
+    @State private var mood: PlaneMascot.Mood = .idle
+    @State private var cheer = 0
+    @State private var moodTask: Task<Void, Never>?
 
-    struct Slide { var title: String; var text: String; var colors: [Color] }
+    struct Slide { var title: String; var text: String }
     let slides = [
-        Slide(title: "Every trip in one place", text: "Plans, bookings, maps, checklists and the budget in R$, for the whole family.", colors: [Color(hex: 0x0A84FF), Color(hex: 0x5AC8FA)]),
-        Slide(title: "Tell the AI where you want to go", text: "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places.", colors: [Color(hex: 0x5E5CE6), Color(hex: 0xBF5AF2)]),
-        Slide(title: "Day by day, on the map", text: "Every place pinned on the map, with directions, times and reminders before you leave.", colors: [Color(hex: 0x30B0C7), Color(hex: 0x34C759)]),
-        Slide(title: "Plan it together", text: "Share a trip with family. Everyone sees the same plans, photos and documents.", colors: [Color(hex: 0xFF9F0A), Color(hex: 0xFF375F)]),
+        Slide(title: "Every trip in one place.", text: "Plans, bookings, maps, checklists and the budget in R$, for the whole family."),
+        Slide(title: "Tell the AI where you want to go.", text: "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places."),
+        Slide(title: "Day by day, on the map.", text: "Every place pinned on the map, with directions, times and reminders before you leave."),
+        Slide(title: "Plan it together.", text: "Share a trip with family. Everyone sees the same plans, photos and documents."),
     ]
+    /// Where the mascot perches on each page, as fractions of the illustration area.
+    let perches: [CGPoint] = [CGPoint(x: 0.22, y: 0.8), CGPoint(x: 0.8, y: 0.13), CGPoint(x: 0.17, y: 0.84), CGPoint(x: 0.5, y: 0.13)]
     var last: Bool { page == slides.count - 1 }
+    static let background = Color(hex: 0xF3F5FA)
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: slides[page].colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-                .animation(.smooth(duration: 0.6), value: page)
-            Circle().fill(.white.opacity(0.18)).frame(width: 420).blur(radius: 60).offset(x: 160, y: -320).allowsHitTesting(false)
-            FlightTrail(step: page)
-
-            VStack(spacing: 18) {
-                HStack {
-                    Label("Travel", systemImage: "airplane.departure").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                    Spacer()
-                    if !last {
-                        Button("Skip") { withAnimation(Theme.spring) { page = slides.count - 1 } }
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
-                            .accessibilityIdentifier("introSkip")
+        VStack(spacing: 0) {
+            header
+            GeometryReader { g in
+                let art = CGSize(width: g.size.width, height: min(360, max(230, g.size.height * 0.6)))
+                ZStack(alignment: .topLeading) {
+                    FlightPath(stops: stops(in: art)).allowsHitTesting(false)
+                    TabView(selection: $page) {
+                        ForEach(slides.indices, id: \.self) { i in pageView(i, artHeight: art.height).tag(i) }
                     }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    indicator.padding(.leading, 24).offset(y: art.height + 14)
+                    mascot.modifier(Flying(progress: flight, stops: stops(in: art)))
                 }
-                .padding(.horizontal, 24).padding(.top, 8)
-
-                TabView(selection: $page) {
-                    ForEach(slides.indices, id: \.self) { i in card(i).tag(i).padding(.horizontal, 20) }
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .sensoryFeedback(.selection, trigger: page)
-
-                HStack(spacing: 8) {
-                    ForEach(slides.indices, id: \.self) { i in
-                        Capsule().fill(.white.opacity(i == page ? 1 : 0.5)).frame(width: i == page ? 24 : 8, height: 8)
-                    }
-                }
-                .animation(Theme.spring, value: page)
-                .accessibilityElement().accessibilityLabel("Page \(page + 1) of \(slides.count)")
-
-                buttons.padding(.horizontal, 24).padding(.bottom, 12)
+            }
+            buttons.padding(.horizontal, 24).padding(.bottom, 8)
+        }
+        .background(Self.background.ignoresSafeArea())
+        .preferredColorScheme(.light)
+        .sensoryFeedback(.selection, trigger: page)
+        .sensoryFeedback(.impact(weight: .medium), trigger: cheer)
+        .onAppear {
+            appeared = true
+            play([(.wave, 1.6), (.idle, 0)])
+        }
+        .onChange(of: page) { _, new in
+            if reduceMotion {
+                var t = Transaction(); t.disablesAnimations = true
+                withTransaction(t) { flight = Double(new) }
+            } else {
+                withAnimation(Motion.soft) { flight = Double(new) }
+                play(new == slides.count - 1 ? [(.fly, 0.6), (.cheer, 1.4), (.idle, 0)] : [(.fly, 0.6), (.wave, 1.2), (.idle, 0)])
             }
         }
-        .preferredColorScheme(.light)
     }
 
-    func card(_ i: Int) -> some View {
-        VStack(spacing: 26) {
-            art(i).frame(minHeight: 110)
-            VStack(spacing: 10) {
-                Text(slides[i].title).font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Text(slides[i].text).font(.system(size: 17)).foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
+    var header: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "airplane").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 30, height: 30).background(Theme.blue, in: .rect(cornerRadius: 9))
+            Text("Travel").font(.system(size: 18, weight: .bold)).kerning(-0.3).foregroundStyle(Theme.ink)
+            Spacer()
         }
-        .padding(.horizontal, 24).padding(.vertical, 36)
-        .frame(maxWidth: .infinity)
-        .glassEffect(.regular.tint(.white.opacity(0.55)), in: .rect(cornerRadius: Theme.rXl))
+        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 4)
+    }
+
+    func pageView(_ i: Int, artHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            OnboardingArt(page: i, shown: appeared && page == i)
+                .scaleEffect(min(1, artHeight / 340))
+                .frame(height: artHeight)
+            Spacer().frame(height: 40)
+            Text(slides[i].title).font(.system(size: 30, weight: .bold)).kerning(-0.6).foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(slides[i].text).font(.system(size: 16)).lineSpacing(2).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("introPage-\(i)")
     }
 
-    @ViewBuilder
-    func art(_ i: Int) -> some View {
-        switch i {
-        case 0: chips([("Days", "calendar"), ("Checklist", "checklist"), ("Budget", "creditcard.fill")])
-        case 1:
-            VStack(spacing: 10) {
-                Text("Where do you want to go?").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 16).padding(.vertical, 11)
-                    .background(Theme.soft, in: .rect(cornerRadius: 18))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Text("New York in May, with Theo").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                    .padding(.horizontal, 16).padding(.vertical, 11)
-                    .background(Theme.blue, in: .rect(cornerRadius: 18))
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+    /// Short blue capsule for this page, grey dots for the rest; the capsule stretches across with a lead/trail spring.
+    var indicator: some View {
+        HStack(spacing: 6) {
+            ForEach(slides.indices, id: \.self) { i in
+                Capsule().fill(i == page ? Theme.blue : Theme.line)
+                    .frame(width: i == page ? 22 : 6, height: 6)
+                    .animation(i == page ? Motion.lead : Motion.trail, value: page)
             }
-        case 2: chips([("Central Park Zoo", "mappin.circle.fill"), ("MoMA", "mappin.circle.fill")])
-        default: chips([("Family", "person.2.fill"), ("AI planner", "sparkles")])
         }
+        .accessibilityElement().accessibilityLabel("Page \(page + 1) of \(slides.count)")
     }
 
-    func chips(_ items: [(String, String)]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(items, id: \.0) { t, s in
-                Label(t, systemImage: s).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 13).padding(.vertical, 9)
-                    .background(.white.opacity(0.9), in: .capsule)
+    var mascot: some View {
+        PlaneMascot(mood: mood, cheer: cheer, size: 120)
+            .contentShape(.rect)
+            .onTapGesture {
+                cheer += 1
+                if !reduceMotion { play([(.cheer, 1.2), (.idle, 0)]) }
             }
-        }
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder
     var buttons: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             if !last {
-                whiteButton("Next", symbol: "arrow.right", id: "introNext") { withAnimation(Theme.spring) { page += 1 } }
+                primary("Next", id: "introNext") {
+                    cheer += 1
+                    withAnimation(Motion.soft) { page += 1 }
+                }
+                secondary("Skip", id: "introSkip") { withAnimation(Motion.soft) { page = slides.count - 1 } }
+                    .transition(.opacity)
             } else if signedIn {
-                whiteButton("Plan a trip with AI", symbol: "sparkles", id: "introPlan") { app.replayIntro = false; onPlan?() }
-                plainButton("Done", id: "introDone") { app.replayIntro = false }
+                primary("Plan a trip with AI", id: "introPlan") { app.replayIntro = false; onPlan?() }
+                secondary("Done", id: "introDone") { app.replayIntro = false }
             } else {
-                whiteButton("Create account", symbol: nil, id: "introCreate") { finish(.register) }
-                plainButton("I have an account", id: "introSignIn") { finish(.signIn) }
+                primary("Create account", id: "introCreate") { finish(.register) }
+                secondary("I have an account", id: "introSignIn") { finish(.signIn) }
                 Button("Try the demo") { withAnimation { app.startDemo() } }
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("introDemo")
+                    .transition(.opacity)
             }
         }
-        .animation(Theme.spring, value: last)
+        .frame(minHeight: 150, alignment: .top)
+        .animation(Motion.lead, value: last)
     }
 
-    func whiteButton(_ title: String, symbol: String?, id: String, action: @escaping () -> Void) -> some View {
+    func primary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                Text(title)
-                if let symbol { Image(systemName: symbol) }
-            }
-            .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity).frame(height: 54)
-            .background(.white, in: .capsule)
-            .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
+            Text(title)
+                .contentTransition(.opacity)
+                .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity).frame(height: 56)
+                .background(Theme.blue, in: .rect(cornerRadius: 18))
+                .shadow(color: Theme.blue.opacity(0.25), radius: 14, y: 8)
+        }
+        .buttonStyle(PressStyle(scale: 0.96))
+        .accessibilityIdentifier(id)
+    }
+
+    func secondary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity).frame(height: 46).contentShape(.rect)
         }
         .buttonStyle(.press)
         .accessibilityIdentifier(id)
     }
 
-    func plainButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 48).contentShape(.capsule)
+    func stops(in art: CGSize) -> [CGPoint] {
+        perches.map { CGPoint(x: $0.x * art.width, y: $0.y * art.height) }
+    }
+
+    /// Plays mood steps in order; each step lasts its seconds, the last one stays.
+    func play(_ steps: [(PlaneMascot.Mood, Double)]) {
+        moodTask?.cancel()
+        guard !reduceMotion else { mood = .idle; return }
+        moodTask = Task { @MainActor in
+            for (m, seconds) in steps {
+                if m == .cheer && mood != .cheer { cheer += 1 }
+                mood = m
+                guard seconds > 0 else { return }
+                try? await Task.sleep(for: .seconds(seconds))
+                if Task.isCancelled { return }
+            }
         }
-        .buttonStyle(.press)
-        .accessibilityIdentifier(id)
     }
 
     func finish(_ mode: AppModel.AuthMode) {
@@ -152,32 +186,62 @@ struct OnboardingView: View {
     }
 }
 
-/// The dashed flight path across the intro, with the plane moving one stop along it per page.
-struct FlightTrail: View {
-    var step: Int
-    let stops: [(CGFloat, CGFloat, Double)] = [(0.14, 0.80, -30), (0.38, 0.58, -38), (0.64, 0.40, -32), (0.86, 0.20, -40)]
+/// The curve the mascot flies along: a gentle upward arc from each perch to the next.
+enum FlightCurve {
+    static func control(_ a: CGPoint, _ b: CGPoint) -> CGPoint {
+        CGPoint(x: (a.x + b.x) / 2, y: min(a.y, b.y) - 70)
+    }
 
+    /// The point and the direction of travel at a fractional page.
+    static func at(_ progress: Double, stops: [CGPoint]) -> (point: CGPoint, angle: Double, leftward: Bool, f: Double) {
+        guard stops.count > 1 else { return (stops.first ?? .zero, 0, false, 0) }
+        let p = min(max(progress, 0), Double(stops.count - 1))
+        let i = min(Int(p.rounded(.down)), stops.count - 2)
+        let f = p - Double(i)
+        let a = stops[i], b = stops[i + 1], c = control(a, b), t = CGFloat(f)
+        let u = 1 - t
+        let point = CGPoint(x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+        let dx = 2 * u * (c.x - a.x) + 2 * t * (b.x - c.x), dy = 2 * u * (c.y - a.y) + 2 * t * (b.y - c.y)
+        let leftward = b.x < a.x
+        var angle = atan2(Double(dy), Double(abs(dx))) * 180 / .pi
+        angle = min(max(angle, -28), 28)
+        return (point, angle, leftward, f)
+    }
+}
+
+/// The faint dotted path the mascot follows across the pages.
+struct FlightPath: View {
+    var stops: [CGPoint]
     var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            Path { p in
-                p.move(to: CGPoint(x: -0.04 * w, y: 0.92 * h))
-                p.addCurve(to: CGPoint(x: 0.5 * w, y: 0.5 * h), control1: CGPoint(x: 0.18 * w, y: 0.72 * h), control2: CGPoint(x: 0.32 * w, y: 0.58 * h))
-                p.addCurve(to: CGPoint(x: 1.04 * w, y: 0.1 * h), control1: CGPoint(x: 0.70 * w, y: 0.40 * h), control2: CGPoint(x: 0.85 * w, y: 0.22 * h))
+        Path { p in
+            guard let first = stops.first else { return }
+            p.move(to: first)
+            for i in 1..<max(stops.count, 1) where i < stops.count {
+                p.addQuadCurve(to: stops[i], control: FlightCurve.control(stops[i - 1], stops[i]))
             }
-            .stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 9]))
-
-            let s = stops[min(step, stops.count - 1)]
-            Image(systemName: "airplane")
-                .font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
-                .rotationEffect(.degrees(s.2))
-                .phaseAnimator([0, -6]) { v, y in v.offset(y: y) } animation: { _ in .easeInOut(duration: 1.6) }
-                .position(x: s.0 * w, y: s.1 * h)
-                .animation(.spring(response: 0.9, dampingFraction: 0.75), value: step)
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        .stroke(Theme.blue.opacity(0.22), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 9]))
         .accessibilityHidden(true)
+    }
+}
+
+/// Places the mascot on the flight path at a fractional page, leaning into the climb and turning to face
+/// the way it flies; animating `progress` makes it fly the curve instead of a straight line.
+struct Flying: ViewModifier, Animatable {
+    var progress: Double
+    var stops: [CGPoint]
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let s = FlightCurve.at(progress, stops: stops)
+        let inFlight = sin(s.f * .pi)
+        let facing = s.leftward ? 1 - 2 * inFlight : 1
+        content
+            .scaleEffect(x: CGFloat(facing), y: 1)
+            .rotationEffect(.degrees(s.angle * inFlight * (s.leftward ? -1 : 1)))
+            .position(s.point)
     }
 }
