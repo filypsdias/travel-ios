@@ -173,6 +173,9 @@ public struct TripTask: Codable, Sendable, Hashable, Identifiable {
     public var remindTz: String?
     public var done: Bool
     public var sort: Int?
+    /// Only the person who added it sees it (viewers' own items, or an owner's "Only me").
+    public var `private`: Bool?
+    public var isPrivate: Bool { `private` ?? false }
 }
 
 public struct ShopItem: Codable, Sendable, Hashable, Identifiable {
@@ -186,6 +189,9 @@ public struct ShopItem: Codable, Sendable, Hashable, Identifiable {
     public var who: String?
     public var notes: String?
     public var bought: Bool
+    /// Only the person who added it sees it, and it stays out of the trip's budget.
+    public var `private`: Bool?
+    public var isPrivate: Bool { `private` ?? false }
 }
 
 public struct PassField: Codable, Sendable, Hashable { public var label: String; public var value: String }
@@ -233,6 +239,81 @@ public struct TripFull: Codable, Sendable {
     public var shopping: [ShopItem]?
     public var passes: [Pass]?
     public var fx: FX?
+    /// Email invites still waiting for an answer. Only the owner gets them.
+    public var invites: [SentInvite]?
+}
+
+// MARK: Sharing
+
+/// The trip's invite code: anyone signed in can join with it until it expires (7 days) or is turned off.
+public struct ShareCode: Codable, Sendable, Hashable {
+    public var code: String
+    public var link: String
+    public var role: Role
+    public var createdAt: String?
+    public var expiresAt: String
+    public init(code: String, link: String, role: Role, createdAt: String? = nil, expiresAt: String) {
+        self.code = code; self.link = link; self.role = role; self.createdAt = createdAt; self.expiresAt = expiresAt
+    }
+}
+
+/// An email invite the owner sent, shown as "Invited" in People until they answer.
+public struct SentInvite: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var userId: Int?
+    public var email: String
+    public var name: String
+    public var role: Role
+    public var createdAt: String?
+}
+
+/// Enough of a trip to decide whether to join it.
+public struct InviteTrip: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var title: String
+    public var destinations: String?
+    public var startDate: String?
+    public var endDate: String?
+    public var ownerName: String?
+}
+
+/// An invite waiting for this account, shown as a card on the trips page.
+public struct PendingInvite: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var role: Role
+    public var createdAt: String?
+    public var invitedBy: String
+    public var trip: InviteTrip
+}
+
+/// What a code opens, shown before joining. `memberRole` is set when this account is already on the trip.
+public struct JoinPreview: Codable, Sendable, Hashable {
+    public var trip: InviteTrip
+    public var role: Role
+    public var memberRole: Role?
+    public var expiresAt: String?
+}
+
+public struct JoinResult: Codable, Sendable, Hashable { public var tripId: Int; public var role: Role; public var joined: Bool? }
+
+public enum ShareCodes {
+    static let alphabet = Set("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    /// "lx7k-4p9q", a pasted link (…/j/LX7K4P9Q or …#join=LX7K4P9Q) or a code with spaces all become LX7K4P9Q.
+    public static func clean(_ raw: String) -> String {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        for marker in ["/J/", "#JOIN="] { if let r = s.range(of: marker, options: .backwards) { s = String(s[r.upperBound...]) } }
+        return String(s.filter { ($0.isASCII && ($0.isLetter || $0.isNumber)) }.prefix(16))
+    }
+    /// Whether it can be a code at all (8 letters and digits, no 0/O/1/I), before asking the server.
+    public static func looksValid(_ raw: String) -> Bool { let c = clean(raw); return c.count == 8 && c.allSatisfy(alphabet.contains) }
+    /// LX7K4P9Q as LX7K-4P9Q, easier to read out.
+    public static func display(_ code: String) -> String {
+        let c = clean(code)
+        guard c.count == 8 else { return c }
+        return "\(c.prefix(4))-\(c.suffix(4))"
+    }
+    /// "View only" or "Can edit", the words the share sheet uses.
+    public static func label(_ role: Role) -> String { role == .viewer ? "View only" : role == .editor ? "Can edit" : "Owner" }
 }
 
 public struct BudgetCategory: Codable, Sendable, Hashable, Identifiable { public var id: String; public var budget: Double?; public var spent: Double }

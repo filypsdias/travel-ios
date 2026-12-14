@@ -151,7 +151,7 @@ struct AllView: View {
                         }
                         caption("\(full.members.count) \(full.members.count == 1 ? "person" : "people")")
                     }
-                } destination: { PeopleView() }
+                } destination: { PeopleView(onLeft: close) }
                 HStack(spacing: gap) {
                     tile("Notes", "note.text", [0xA3ADBD, 0x6B7689]) {
                         caption(noteCount == 0 ? "Write one" : "\(noteCount) \(noteCount == 1 ? "note" : "notes")")

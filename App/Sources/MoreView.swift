@@ -18,7 +18,7 @@ struct MoreView: View {
                 }
                 Section {
                     link("Photos", "photo.on.rectangle.angled", Color(hex: 0xE5484D), "\(full.photos.count)") { PhotosView() }
-                    link("People", "person.2.fill", Theme.blue, "\(full.members.count)") { PeopleView() }
+                    link("People", "person.2.fill", Theme.blue, "\(full.members.count)") { PeopleView(onLeft: close) }
                     link("Notes", "note.text", Theme.muted, "") { NotesView() }
                 }
                 Section {
@@ -67,12 +67,16 @@ struct ChecklistView: View {
     var list: TaskList
     @State private var newTitle = ""
     @State private var reminderFor: TripTask?
+    @State private var onlyMe = false
     @FocusState private var adding: Bool
 
     var body: some View {
         let tasks = (model.full?.tasks ?? []).filter { $0.list == list }
         let open = tasks.filter { !$0.done }, done = tasks.filter(\.done)
         List {
+            if !model.isOwner, model.trip != nil {
+                Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
             if !tasks.isEmpty {
                 Section {
                     ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
@@ -84,15 +88,32 @@ struct ChecklistView: View {
             }
             Section {
                 ForEach(open) { row($0) }
-                if model.canEdit {
-                    HStack {
-                        Image(systemName: "plus.circle.fill").foregroundStyle(Theme.blue).font(.title3)
-                        TextField(list == .packing ? "Add something to pack" : "Add a to-do", text: $newTitle)
-                            .focused($adding)
-                            .submitLabel(.done)
-                            .onSubmit { add() }
-                            .accessibilityIdentifier("newTask")
+                // Everyone can add: a viewer's items are only theirs; owners and editors can keep one to themselves.
+                HStack {
+                    Image(systemName: "plus.circle.fill").foregroundStyle(Theme.blue).font(.title3)
+                    TextField(list == .packing ? "Add something to pack" : "Add a to-do", text: $newTitle)
+                        .focused($adding)
+                        .submitLabel(.done)
+                        .onSubmit { add() }
+                        .accessibilityIdentifier("newTask")
+                    if model.canEdit {
+                        Button { onlyMe.toggle() } label: {
+                            Label("Only me", systemImage: onlyMe ? "lock.fill" : "lock.open")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(onlyMe ? Theme.blue : Theme.muted)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(onlyMe ? Theme.soft : Theme.line.opacity(0.5), in: .capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("onlyMe")
+                        .accessibilityValue(onlyMe ? "On" : "Off")
                     }
+                }
+            } footer: {
+                if !model.canEdit {
+                    Text("What you add here only you can see. Your ticks on the shared list are yours too.")
+                } else if onlyMe {
+                    Text("New items stay private: only you see them.")
                 }
             }
             if !done.isEmpty {
@@ -108,7 +129,7 @@ struct ChecklistView: View {
         let t = newTitle.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
         newTitle = ""
-        Task { await model.addTask(t, list: list); adding = true }
+        Task { await model.addTask(t, list: list, onlyMe: model.canEdit && onlyMe); adding = true }
     }
 
     func row(_ t: TripTask) -> some View {
@@ -121,10 +142,12 @@ struct ChecklistView: View {
             }
             .buttonStyle(.plain)
             .sensoryFeedback(.success, trigger: t.done) { _, new in new }
-            .disabled(!model.canEdit)
             .accessibilityIdentifier("task-\(t.id)")
             VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
+                HStack(spacing: 8) {
+                    Text(t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
+                    if t.isPrivate { OnlyYouBadge() }
+                }
                 HStack(spacing: 8) {
                     if let d = t.dueDate { Label("Due \(Fmt.short(d))", systemImage: "calendar") }
                     if let r = t.remindDate { Label("\(Fmt.short(r)) \(Fmt.time(t.remindTime))", systemImage: "bell.fill").foregroundStyle(Theme.blue) }
@@ -134,7 +157,7 @@ struct ChecklistView: View {
             }
         }
         .swipeActions {
-            if model.canEdit {
+            if model.canChange(t) {
                 Button(role: .destructive) { Task { await model.deleteTask(t.id) } } label: { Label("Delete", systemImage: "trash") }
                 Button { reminderFor = t } label: { Label("Remind", systemImage: "bell") }.tint(Theme.blue)
             }
@@ -194,7 +217,14 @@ struct ShoppingView: View {
     var body: some View {
         let items = model.full?.shopping ?? []
         List {
+            if !model.isOwner, model.trip != nil {
+                Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
             if items.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
+            if !model.canEdit {
+                Text("What you add here only you can see, and it stays out of the trip's budget.")
+                    .font(Theme.small).foregroundStyle(Theme.muted)
+            }
             ForEach(items.sorted { !$0.bought && $1.bought }) { s in
                 HStack(spacing: 12) {
                     Button { Task { await model.toggle(shop: s) } } label: {
@@ -203,8 +233,13 @@ struct ShoppingView: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                     .buttonStyle(.plain)
+                    .disabled(!model.canChange(s))
+                    .accessibilityIdentifier("shop-\(s.id)")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
+                        HStack(spacing: 8) {
+                            Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
+                            if s.isPrivate { OnlyYouBadge() }
+                        }
                         Text([s.store, s.who.map { "for \($0)" }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     }
@@ -212,12 +247,14 @@ struct ShoppingView: View {
                     if let p = s.price { Text(Fmt.money(p, s.currency)).font(.system(size: 15, weight: .medium)) }
                     if let u = s.url, let url = URL(string: u) { Link(destination: url) { Image(systemName: "safari") } }
                 }
-                .swipeActions { Button(role: .destructive) { Task { await model.deleteShopping(s.id) } } label: { Label("Delete", systemImage: "trash") } }
+                .swipeActions {
+                    if model.canChange(s) { Button(role: .destructive) { Task { await model.deleteShopping(s.id) } } label: { Label("Delete", systemImage: "trash") } }
+                }
             }
         }
         .animation(Theme.spring, value: items)
         .navigationTitle("Shopping")
-        .toolbar { if model.canEdit { Button { adding = true } label: { Image(systemName: "plus") } } }
+        .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
         .sheet(isPresented: $adding) { ShopForm().environment(model) }
     }
 }
@@ -232,6 +269,7 @@ struct ShopForm: View {
     @State private var price = ""
     @State private var currency = "USD"
     @State private var qty = 1
+    @State private var onlyMe = false
 
     var body: some View {
         NavigationStack {
@@ -245,6 +283,15 @@ struct ShopForm: View {
                     Picker("", selection: $currency) { Text("US$").tag("USD"); Text("R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
                 }
                 Stepper("Quantity: \(qty)", value: $qty, in: 1...99)
+                Section {
+                    if model.canEdit {
+                        Toggle("Only me", isOn: $onlyMe)
+                    } else {
+                        Label("Only you", systemImage: "lock.fill").foregroundStyle(Theme.muted)
+                    }
+                } footer: {
+                    Text(model.canEdit && !onlyMe ? "Everyone on the trip sees it, and its price counts in the budget once bought." : "Only you see it, and it stays out of the trip's budget.")
+                }
             }
             .navigationTitle("Add to shopping").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -253,7 +300,7 @@ struct ShopForm: View {
                     Button("Add") {
                         Task {
                             let ok = await model.addShopping(["title": .string(title), "store": .text(store), "url": .text(url), "who": .text(who),
-                                                              "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "currency": .string(currency), "qty": .number(Double(qty))])
+                                                              "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "currency": .string(currency), "qty": .number(Double(qty)), "private": .bool(!model.canEdit || onlyMe)])
                             if ok { dismiss() }
                         }
                     }

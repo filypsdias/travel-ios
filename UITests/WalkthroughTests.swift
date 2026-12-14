@@ -248,6 +248,92 @@ final class WalkthroughTests: XCTestCase {
         }
     }
 
+    /// Sharing in the demo: the owner's share sheet (invite code, "Joins as", email invite, member menu),
+    /// joining with a code, an invite waiting on the trips page, and Maria's trip seen as view only.
+    func testSharing() throws {
+        launch(["-demo"])
+        let invite = app.buttons["acceptInvite-500"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 15), "Rosa's email invite waits on the trips page")
+        pause(1.5); shot("s01-trips-invite")
+
+        // Owner: share sheet from the trip's toolbar.
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-1"]))
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
+        pause(1.5)
+        XCTAssertTrue(tapWhenReady(app.buttons["shareTrip"]), "Share button in the trip's toolbar")
+        let code = app.staticTexts["shareCode"]
+        XCTAssertTrue(code.waitForExistence(timeout: 5), "The invite code shows")
+        XCTAssertEqual(code.label, "LX7K-4P9Q")
+        pause(); shot("s02-share-code")
+        let joinsAs = app.buttons["codeRole"].exists ? app.buttons["codeRole"] : app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Joins as'")).firstMatch
+        if tapWhenReady(joinsAs, timeout: 3) {
+            pause(0.8); shot("s03-joins-as-menu")
+            let canEdit = app.buttons["Can edit"].firstMatch
+            if canEdit.waitForExistence(timeout: 3) { canEdit.tap(); pause() }
+            shot("s04-joins-as-can-edit")
+        }
+        let email = app.textFields["inviteEmail"]
+        if !email.isHittable { app.swipeUp(); pause(0.8) }
+        if email.waitForExistence(timeout: 3) {
+            email.tap(); email.typeText("lucia@example.com")
+            XCTAssertTrue(tapWhenReady(app.buttons["sendInvite"], timeout: 3))
+            pause(1.2)
+        }
+        app.swipeUp(); pause(0.8)
+        XCTAssertTrue(app.staticTexts["Lucia"].waitForExistence(timeout: 5), "Lucia shows as invited")
+        shot("s05-people-invited")
+        if tapWhenReady(app.buttons["member-2"], timeout: 3) {
+            pause(0.8); shot("s06-member-menu")
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.12)).tap(); pause()
+        }
+        XCTAssertTrue(tapWhenReady(app.buttons["closeShare"], timeout: 3))
+        pause()
+        XCTAssertTrue(tapWhenReady(app.buttons["closeTrip"], timeout: 5))
+        pause(1.5)
+
+        // Join with a code: what it opens is shown before joining.
+        XCTAssertTrue(tapWhenReady(app.buttons["joinTrip"]), "Join with code on the trips page")
+        let field = app.textFields["joinCode"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap(); field.typeText("rx4m-7kqp\n")
+        XCTAssertTrue(app.staticTexts["Chapada dos Veadeiros"].waitForExistence(timeout: 5), "The code's trip shows before joining")
+        pause(); shot("s07-join-preview")
+        app.buttons["Cancel"].firstMatch.tap(); pause()
+
+        // Viewer: Maria's trip, view only. Ticks are personal and new items are private.
+        app.swipeUp(); pause(0.6)
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-8"]), "Maria's shared trip is on the list")
+        XCTAssertTrue(app.descendants(matching: .any)["accessChip"].waitForExistence(timeout: 15), "View only chip on the trip")
+        pause(1.5); shot("s08-viewer-today")
+        tab("All")
+        if tapWhenReady(app.buttons["more-Packing"], timeout: 5) {
+            pause(); shot("s09-viewer-packing")
+            XCTAssertTrue(tapWhenReady(app.buttons["task-91"], timeout: 3), "A viewer can tick a shared item")
+            let add = app.textFields["newTask"]
+            if add.waitForExistence(timeout: 3) { add.tap(); add.typeText("Snorkel mask\n"); pause(1.2) }
+            XCTAssertTrue(app.staticTexts["Snorkel mask"].exists, "The viewer's own item is added")
+            shot("s10-viewer-packing-private")
+            back()
+        }
+        if tapWhenReady(app.buttons["more-Shopping"], timeout: 5) {
+            pause(); shot("s11-viewer-shopping")
+            back()
+        }
+        if tapWhenReady(app.buttons["more-People"], timeout: 5) {
+            pause(); shot("s12-viewer-people")
+            back()
+        }
+        if tapWhenReady(app.buttons["closeAll"], timeout: 3) { pause() }
+        XCTAssertTrue(tapWhenReady(app.buttons["closeTrip"], timeout: 5))
+        pause(1.5)
+
+        // Accepting Rosa's invite opens the trip.
+        app.swipeDown(); pause(0.6)
+        XCTAssertTrue(tapWhenReady(app.buttons["acceptInvite-500"]))
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "The accepted trip opens")
+        pause(2); shot("s13-invite-accepted")
+    }
+
     /// Demo only: deleting the made-up account signs out to the sign-in screen.
     func testDeleteDemoAccount() throws {
         launch(["-demo"])
