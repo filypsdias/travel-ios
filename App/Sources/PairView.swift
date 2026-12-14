@@ -60,6 +60,15 @@ struct PairView: View {
             .animation(Motion.soft, value: showServer)
         }
         .scrollDismissesKeyboard(.interactively)
+        .overlay(alignment: .top) {
+            // Keeps scrolled fields from sliding under the clock and battery.
+            GeometryReader { g in
+                LinearGradient(colors: [Color(hex: 0xCFE3FF), Color(hex: 0xCFE3FF).opacity(0)], startPoint: .center, endPoint: .bottom)
+                    .frame(height: g.safeAreaInsets.top + 16)
+                    .offset(y: -g.safeAreaInsets.top)
+            }
+            .allowsHitTesting(false)
+        }
         .background { sky }
         .preferredColorScheme(.light)
         .sensoryFeedback(.selection, trigger: app.authMode)

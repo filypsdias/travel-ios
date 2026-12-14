@@ -110,7 +110,7 @@ struct PlaneMascot: View {
                     .frame(width: 60, height: 22)
                     .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.25)).frame(width: 46, height: 4).padding(.top, 4) }
                     .rotationEffect(.degrees(wing), anchor: .trailing)
-                    .offset(x: -14, y: 40)
+                    .offset(x: -14, y: 30)
             }
             .rotationEffect(.degrees(tilt))
             .offset(y: bob)
