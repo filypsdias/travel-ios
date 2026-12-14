@@ -112,7 +112,11 @@ struct BudgetView: View {
 struct ExpenseForm: View {
     @Environment(TripModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var title = "", amount = "", currency = "BRL", category = "food", payment = ""
+    @State private var title = ""
+    @State private var amount = ""
+    @State private var currency = "BRL"
+    @State private var category = "food"
+    @State private var payment = ""
     @State private var date = Date()
 
     var body: some View {

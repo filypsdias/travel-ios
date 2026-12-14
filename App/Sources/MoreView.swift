@@ -225,7 +225,12 @@ struct ShoppingView: View {
 struct ShopForm: View {
     @Environment(TripModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var title = "", store = "", url = "", who = "", price = "", currency = "USD"
+    @State private var title = ""
+    @State private var store = ""
+    @State private var url = ""
+    @State private var who = ""
+    @State private var price = ""
+    @State private var currency = "USD"
     @State private var qty = 1
 
     var body: some View {
