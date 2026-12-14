@@ -46,7 +46,22 @@ public final class LiveService: TravelService, @unchecked Sendable {
         return (try? Coders.decoder.decode(Status.self, from: data))?.signup ?? true
     }
 
+    /// Ask for an email with a link to choose a new password. Always answers ok, so it never tells who has an account.
+    public static func forgotPassword(server: URL, email: String, session: URLSession = .shared) async throws {
+        _ = try await post(server, "auth/forgot", ["email": .string(email)], session: session)
+    }
+
+    /// Set a new password with the token from the emailed link, and sign this iPhone in with it.
+    public static func resetPassword(server: URL, token: String, password: String, deviceName: String, session: URLSession = .shared) async throws -> PairResult {
+        try await auth(server, "auth/reset", ["token": .string(token), "password": .string(password), "device": .bool(true), "device_name": .string(deviceName)], session: session)
+    }
+
     static func auth(_ server: URL, _ path: String, _ body: Body, session: URLSession) async throws -> PairResult {
+        try Coders.decoder.decode(PairResult.self, from: try await post(server, path, body, session: session))
+    }
+
+    /// The signed-out /auth calls: JSON body plus the CSRF header the server asks of them.
+    static func post(_ server: URL, _ path: String, _ body: Body, session: URLSession) async throws -> Data {
         var req = URLRequest(url: server.appendingPathComponent(path))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -54,7 +69,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         req.httpBody = try Coders.encoder.encode(body)
         let (data, res) = try await Self.send(req, session: session)
         try Self.check(data, res)
-        return try Coders.decoder.decode(PairResult.self, from: data)
+        return data
     }
 
     // MARK: transport
@@ -228,6 +243,24 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func signOut() async {
         _ = try? await raw(request("DELETE", "/api/me/devices/current"))
         cache.clear()
+    }
+
+    // MARK: account
+
+    public func exportAccount() async throws -> Data {
+        var req = request("GET", "/api/me/export")
+        req.timeoutInterval = 120
+        return try await raw(req)
+    }
+    public func deleteAccount(password: String?) async throws -> DeleteAccountResult {
+        let body: Body = password.map { ["password": .string($0)] } ?? ["confirm": "DELETE"]
+        let result = try await write("DELETE", "/api/me", body, as: DeleteAccountResult.self)
+        cache.clear()
+        return result
+    }
+    public func forgotPassword(email: String) async throws { try await Self.forgotPassword(server: server, email: email, session: session) }
+    public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
+        try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)
     }
 }
 

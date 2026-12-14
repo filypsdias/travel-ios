@@ -9,6 +9,7 @@ public actor DemoService: TravelService {
     var settings: AISettings
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
+    var deleted = false
     let today: Date
     let user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true)
 
@@ -21,8 +22,12 @@ public actor DemoService: TravelService {
 
     func newId() -> Int { nextId += 1; return nextId }
 
-    public func me() async throws -> Me { Me(user: user, timezone: "America/Sao_Paulo") }
+    public func me() async throws -> Me {
+        if deleted { throw APIError(status: 401, message: "Signed out") }
+        return Me(user: user, timezone: "America/Sao_Paulo")
+    }
     public func trips() async throws -> [TripSummary] {
+        if deleted { throw APIError(status: 401, message: "Signed out") }
         let t = full.trip
         let made = planned.values.sorted { $0.trip.id > $1.trip.id }.map { p in
             TripSummary(id: p.trip.id, title: p.trip.title, destinations: p.trip.destinations, startDate: p.trip.startDate, endDate: p.trip.endDate, travelers: p.trip.travelers,
@@ -69,7 +74,7 @@ public actor DemoService: TravelService {
         let amount = body["amount"]?.number ?? 0, cur = body["currency"]?.string ?? "BRL"
         let brl = cur == "USD" ? amount * (full.fx?.rate ?? 5.4) * 1.035 : amount
         let cat = body["category"]?.string ?? "other"
-        budgetData.expenses.insert(Expense(id: newId(), category: cat, title: body["title"]?.string ?? "Expense", date: body["date"]?.string, amount: amount, currency: cur, payment: "card", brl: brl, notes: nil, createdByName: "Alex"), at: 0)
+        budgetData.expenses.insert(Expense(id: newId(), category: cat, title: body["title"]?.string ?? "Expense", date: body["date"]?.string, amount: amount, currency: cur, payment: body["payment"]?.string, brl: brl, notes: nil, createdByName: "Alex"), at: 0)
         if let i = budgetData.categories.firstIndex(where: { $0.id == cat }) { budgetData.categories[i].spent += brl }
         budgetData.totalSpent = (budgetData.totalSpent ?? 0) + brl
         return budgetData
@@ -201,6 +206,25 @@ public actor DemoService: TravelService {
     }
     public func file(_ path: String) async throws -> Data { throw APIError(status: 404, message: "Demo files aren't available.") }
     public func signOut() async {}
+
+    /// A small export of the demo account; the real one holds every trip in full.
+    public func exportAccount() async throws -> Data {
+        let trips = ([full.trip] + planned.values.map(\.trip)).map { t -> JSON in
+            ["id": .number(Double(t.id)), "title": .string(t.title), "start_date": .text(t.startDate), "end_date": .text(t.endDate)]
+        }
+        let doc: JSON = ["exported_at": .string(ISO8601DateFormatter().string(from: Date())), "demo": true,
+                         "user": ["id": .number(Double(user.id)), "name": .string(user.name), "email": .string(user.email)], "trips": .array(trips)]
+        return try Coders.encoder.encode(doc)
+    }
+    /// Any password works in the demo; afterwards the trips are gone and every read answers "signed out".
+    public func deleteAccount(password: String?) async throws -> DeleteAccountResult {
+        guard deleted == false else { throw APIError(status: 401, message: "Signed out") }
+        guard let password, !password.isEmpty else { throw APIError(status: 401, message: "That password isn't right.") }
+        deleted = true
+        return DeleteAccountResult(deletedTrips: 1 + planned.count, transferredTrips: 1)
+    }
+    public func forgotPassword(email: String) async throws {}
+    public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult { PairResult(token: "demo", user: user) }
 }
 
 public enum DemoData {

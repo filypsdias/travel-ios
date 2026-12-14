@@ -315,3 +315,11 @@ public struct ChatMessage: Codable, Sendable, Hashable, Identifiable {
 public struct AskReply: Codable, Sendable { public var reply: String; public var actions: [AIAction]?; public var provider: String?; public var model: String? }
 
 public struct PairResult: Codable, Sendable { public var token: String; public var user: User }
+
+/// What `DELETE /api/me` reports: trips deleted with the account and trips handed to another member.
+public struct DeleteAccountResult: Codable, Sendable, Equatable {
+    public var ok: Bool?
+    public var deletedTrips: Int
+    public var transferredTrips: Int
+    public init(ok: Bool? = true, deletedTrips: Int, transferredTrips: Int) { self.ok = ok; self.deletedTrips = deletedTrips; self.transferredTrips = transferredTrips }
+}

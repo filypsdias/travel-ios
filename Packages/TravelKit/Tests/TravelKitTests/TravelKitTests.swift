@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import TravelKit
 
 final class TravelKitTests: XCTestCase {
@@ -118,4 +121,119 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(made.items.count, d.placeCount)
         XCTAssertTrue(made.items.allSatisfy { $0.status == .idea })
     }
+
+    // MARK: account export, delete and password reset
+
+    func testDecodesDeleteAccountResult() throws {
+        let r = try Coders.decoder.decode(DeleteAccountResult.self, from: Data(#"{"ok":true,"deleted_trips":2,"transferred_trips":1}"#.utf8))
+        XCTAssertEqual(r, DeleteAccountResult(ok: true, deletedTrips: 2, transferredTrips: 1))
+        let pair = try Coders.decoder.decode(PairResult.self, from: Data(#"{"token":"t0k","user":{"id":7,"email":"sam@example.com","name":"Sam","has_password":false}}"#.utf8))
+        XCTAssertEqual(pair.user.hasPassword, false)
+    }
+
+    func testAccountRequests() async throws {
+        let (api, session) = mocked()
+        MockURL.reply(200, #"{"version":1,"trips":[]}"#)
+        let export = try await api.exportAccount()
+        XCTAssertEqual(export, Data(#"{"version":1,"trips":[]}"#.utf8))
+        var req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.httpMethod, "GET")
+        XCTAssertEqual(req.url?.path, "/api/me/export")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer demo-token")
+
+        MockURL.reply(200, #"{"ok":true,"deleted_trips":3,"transferred_trips":1}"#)
+        let gone = try await api.deleteAccount(password: "correct horse")
+        XCTAssertEqual(gone.deletedTrips, 3)
+        XCTAssertEqual(gone.transferredTrips, 1)
+        req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.httpMethod, "DELETE")
+        XCTAssertEqual(req.url?.path, "/api/me")
+        XCTAssertEqual(MockURL.lastBody, ["password": "correct horse"])
+
+        MockURL.reply(200, #"{"ok":true,"deleted_trips":0,"transferred_trips":0}"#)
+        _ = try await api.deleteAccount(password: nil)
+        XCTAssertEqual(MockURL.lastBody, ["confirm": "DELETE"])
+
+        MockURL.reply(401, #"{"error":"Wrong password."}"#)
+        do { _ = try await api.deleteAccount(password: "nope"); XCTFail("wrong password should throw") }
+        catch let e as APIError { XCTAssertEqual(e, APIError(status: 401, message: "Wrong password.")) }
+
+        MockURL.reply(409, #"{"error":"You are the only admin."}"#)
+        do { _ = try await api.deleteAccount(password: "correct horse"); XCTFail("refused delete should throw") }
+        catch let e as APIError { XCTAssertEqual(e.status, 409); XCTAssertEqual(e.message, "You are the only admin.") }
+
+        MockURL.reply(200, #"{"ok":true}"#)
+        try await LiveService.forgotPassword(server: api.server, email: "sam@example.com", session: session)
+        req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.httpMethod, "POST")
+        XCTAssertEqual(req.url?.path, "/auth/forgot")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
+        XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(MockURL.lastBody, ["email": "sam@example.com"])
+
+        MockURL.reply(200, #"{"token":"new-token","user":{"id":7,"email":"sam@example.com","name":"Sam"}}"#)
+        let signedIn = try await api.resetPassword(token: "reset-123", password: "a-new-long-password", deviceName: "Test iPhone")
+        XCTAssertEqual(signedIn.token, "new-token")
+        req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.url?.path, "/auth/reset")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
+        XCTAssertEqual(MockURL.lastBody, ["token": "reset-123", "password": "a-new-long-password", "device": true, "device_name": "Test iPhone"])
+    }
+
+    func testDemoExportAndDelete() async throws {
+        let demo = DemoService()
+        let export = try await demo.exportAccount()
+        let doc = try Coders.decoder.decode(JSON.self, from: export)
+        XCTAssertEqual(doc["user"]?["email"]?.string, "alex@example.com")
+        do { _ = try await demo.deleteAccount(password: ""); XCTFail("empty password should throw") }
+        catch let e as APIError { XCTAssertEqual(e.status, 401) }
+        let r = try await demo.deleteAccount(password: "anything")
+        XCTAssertEqual(r.deletedTrips, 1)
+        do { _ = try await demo.trips(); XCTFail("a deleted account is signed out") }
+        catch let e as APIError { XCTAssertTrue(e.isSignedOut) }
+    }
+
+    func mocked() -> (LiveService, URLSession) {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURL.self]
+        let session = URLSession(configuration: config)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        return (LiveService(server: URL(string: "https://travel.example.com")!, token: "demo-token", cache: OfflineCache(directory: dir), session: session), session)
+    }
+}
+
+/// Answers every request with the canned reply and remembers the last request (no network).
+final class MockURL: URLProtocol, @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var status = 200
+    nonisolated(unsafe) private static var body = Data()
+    nonisolated(unsafe) private static var _last: URLRequest?
+    nonisolated(unsafe) private static var _lastBody: Data?
+
+    static func reply(_ code: Int, _ json: String) { lock.lock(); status = code; body = Data(json.utf8); lock.unlock() }
+    static var last: URLRequest? { lock.lock(); defer { lock.unlock() }; return _last }
+    static var lastBody: JSON? { lock.lock(); defer { lock.unlock() }; return _lastBody.flatMap { try? JSONDecoder().decode(JSON.self, from: $0) } }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        // URLSession hands the body over as a stream.
+        var sent = request.httpBody
+        if sent == nil, let stream = request.httpBodyStream {
+            var d = Data(); var buf = [UInt8](repeating: 0, count: 4096)
+            stream.open(); defer { stream.close() }
+            while stream.hasBytesAvailable { let n = stream.read(&buf, maxLength: buf.count); if n <= 0 { break }; d.append(buf, count: n) }
+            sent = d
+        }
+        Self.lock.lock()
+        Self._last = request; Self._lastBody = sent
+        let (code, data) = (Self.status, Self.body)
+        Self.lock.unlock()
+        let res = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: res, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

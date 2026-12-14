@@ -62,6 +62,16 @@ public protocol TravelService: Sendable {
     /// A file behind sign-in: photo variants, document files, pass pictures (paths from the server).
     func file(_ path: String) async throws -> Data
     func signOut() async
+
+    /// Everything the account holds, as the JSON file the server offers for download.
+    func exportAccount() async throws -> Data
+    /// Delete the account. Accounts made without a password send `nil` (the server then wants "confirm": "DELETE").
+    /// Trips only you own go with their photos and documents; shared trips pass to another member.
+    func deleteAccount(password: String?) async throws -> DeleteAccountResult
+    /// Ask for a link to choose a new password. The server answers the same whether or not the email has an account.
+    func forgotPassword(email: String) async throws
+    /// Choose a new password with the token from the emailed link and sign this iPhone in.
+    func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult
 }
 
 public struct APIError: LocalizedError, Sendable, Equatable {
