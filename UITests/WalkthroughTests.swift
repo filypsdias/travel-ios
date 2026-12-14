@@ -45,10 +45,12 @@ final class WalkthroughTests: XCTestCase {
     func testIntroSignUpAndPlanner() throws {
         launch(["-intro"])
         XCTAssertTrue(app.buttons["introNext"].waitForExistence(timeout: 15), "Intro shows on first launch")
-        pause(1.5); shot("a01-intro-1")
+        // Slow enough that the screen recording shows each page and the mascot's flight between them.
+        pause(4); shot("a01-intro-1")
         for n in 2...4 {
-            app.buttons["introNext"].tap(); pause(1.4); shot("a0\(n)-intro-\(n)")
+            app.buttons["introNext"].tap(); pause(2.8); shot("a0\(n)-intro-\(n)")
         }
+        pause(1.5)
         XCTAssertTrue(tapWhenReady(app.buttons["introCreate"]), "Last page offers Create account")
         pause()
         let name = app.textFields["regName"]
