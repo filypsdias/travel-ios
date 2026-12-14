@@ -1,0 +1,317 @@
+import Foundation
+
+// Shapes returned by the Travel server (src/*.mjs). Keys arrive in snake_case and are decoded with
+// .convertFromSnakeCase. Anything the server may leave out is optional, so a new server field or a
+// missing one never breaks the app.
+
+public enum Role: String, Codable, Sendable, CaseIterable { case owner, editor, viewer }
+
+public enum ItemKind: String, Codable, Sendable, CaseIterable {
+    case flight, hotel, activity, food, transport, car, note
+    public var label: String {
+        switch self {
+        case .flight: "Flight"; case .hotel: "Stay"; case .activity: "Activity"; case .food: "Food"
+        case .transport: "Transport"; case .car: "Car"; case .note: "Note"
+        }
+    }
+    public var symbol: String {
+        switch self {
+        case .flight: "airplane"; case .hotel: "bed.double.fill"; case .activity: "ticket.fill"; case .food: "fork.knife"
+        case .transport: "car.rear.road.lane"; case .car: "car.fill"; case .note: "note.text"
+        }
+    }
+    /// Bookings tab shows everything except plain notes.
+    public var isBooking: Bool { self != .note }
+}
+
+public enum ItemStatus: String, Codable, Sendable, CaseIterable {
+    case idea, planned, booked, done, cancelled
+    public var label: String { rawValue.capitalized }
+}
+
+public struct User: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var email: String
+    public var name: String
+    public var isAdmin: Bool?
+    public var hasPassword: Bool?
+}
+
+public struct Me: Codable, Sendable { public var user: User; public var timezone: String? }
+
+public struct DocWarnings: Codable, Sendable, Hashable { public var bad: Int; public var warn: Int }
+
+public struct PhotoURLs: Codable, Sendable, Hashable { public var thumb: String?; public var display: String?; public var original: String? }
+
+public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var title: String
+    public var destinations: String?
+    public var startDate: String?
+    public var endDate: String?
+    public var travelers: Int?
+    public var role: Role?
+    public var itemCount: Int?
+    public var photoCount: Int?
+    public var memberCount: Int?
+    public var cover: PhotoURLs?
+    public var docWarnings: DocWarnings?
+    public var suggestions: Int?
+}
+
+public struct Trip: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var title: String
+    public var destinations: String?
+    public var startDate: String?
+    public var endDate: String?
+    public var travelers: Int?
+    public var notes: String?
+    public var coverPhotoId: Int?
+    public var cover: PhotoURLs?
+    public var role: Role?
+    public var updatedAt: String?
+}
+
+public struct Member: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var email: String
+    public var name: String
+    public var role: Role
+    public var addedAt: String?
+    public var hasPassword: Bool?
+}
+
+public struct Item: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var tripId: Int?
+    public var kind: ItemKind
+    public var status: ItemStatus
+    public var title: String
+    public var startDate: String?
+    public var startTime: String?
+    public var startTz: String?
+    public var endDate: String?
+    public var endTime: String?
+    public var endTz: String?
+    public var location: String?
+    public var address: String?
+    public var confirmation: String?
+    public var url: String?
+    public var notes: String?
+    public var price: Double?
+    public var currency: String?
+    public var lat: Double?
+    public var lng: Double?
+    public var details: JSON?
+
+    public init(id: Int, kind: ItemKind, status: ItemStatus, title: String, startDate: String? = nil, startTime: String? = nil, endDate: String? = nil, endTime: String? = nil,
+                location: String? = nil, address: String? = nil, confirmation: String? = nil, notes: String? = nil, price: Double? = nil, currency: String? = nil, lat: Double? = nil, lng: Double? = nil) {
+        self.id = id; self.kind = kind; self.status = status; self.title = title; self.startDate = startDate; self.startTime = startTime
+        self.endDate = endDate; self.endTime = endTime; self.location = location; self.address = address; self.confirmation = confirmation
+        self.notes = notes; self.price = price; self.currency = currency; self.lat = lat; self.lng = lng
+    }
+}
+
+public struct Photo: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var caption: String?
+    public var takenAt: String?
+    public var width: Int?
+    public var height: Int?
+    public var urls: PhotoURLs?
+}
+
+public enum DocKind: String, Codable, Sendable, CaseIterable {
+    case passport, visa, insurance, other
+    public var label: String { switch self { case .passport: "Passport"; case .visa: "Visa"; case .insurance: "Travel insurance"; case .other: "Document" } }
+    public var symbol: String { switch self { case .passport: "person.text.rectangle.fill"; case .visa: "checkmark.seal.fill"; case .insurance: "cross.case.fill"; case .other: "doc.fill" } }
+}
+
+public enum DocStatus: String, Codable, Sendable, CaseIterable {
+    case have, todo, applied
+    public var label: String { switch self { case .have: "Have it"; case .todo: "To get"; case .applied: "Applied" } }
+}
+
+public struct DocWarning: Codable, Sendable, Hashable { public var level: String; public var text: String }
+public struct DocFile: Codable, Sendable, Hashable { public var name: String; public var type: String; public var size: Int; public var url: String }
+
+public struct Document: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var travellerId: Int?
+    public var kind: DocKind
+    public var label: String?
+    public var status: DocStatus
+    public var expires: String?
+    public var notes: String?
+    public var file: DocFile?
+    public var warnings: [DocWarning]?
+    public var title: String { (label?.isEmpty == false ? label : nil) ?? kind.label }
+}
+
+public struct Traveller: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var sort: Int?
+    public var userId: Int?
+    public var documents: [Document]
+}
+
+public enum TaskList: String, Codable, Sendable, CaseIterable { case todo, packing }
+
+public struct TripTask: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var tripId: Int?
+    public var itemId: Int?
+    public var itemTitle: String?
+    public var list: TaskList
+    public var title: String
+    public var notes: String?
+    public var dueDate: String?
+    public var remindDate: String?
+    public var remindTime: String?
+    public var remindTz: String?
+    public var done: Bool
+    public var sort: Int?
+}
+
+public struct ShopItem: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var title: String
+    public var url: String?
+    public var store: String?
+    public var price: Double?
+    public var currency: String?
+    public var qty: Int?
+    public var who: String?
+    public var notes: String?
+    public var bought: Bool
+}
+
+public struct PassField: Codable, Sendable, Hashable { public var label: String; public var value: String }
+
+public enum CodeFormat: String, Codable, Sendable { case qr = "QRCode", aztec = "Aztec", pdf417 = "PDF417", dataMatrix = "DataMatrix", code128 = "Code128" }
+
+public struct Pass: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var travellerId: Int?
+    public var traveller: String?
+    public var kind: String?
+    public var title: String?
+    public var carrier: String?
+    public var number: String?
+    public var fromCode: String?
+    public var fromName: String?
+    public var toCode: String?
+    public var toName: String?
+    public var date: String?
+    public var time: String?
+    public var boarding: String?
+    public var seat: String?
+    public var gate: String?
+    public var terminal: String?
+    public var zone: String?
+    public var passenger: String?
+    public var confirmation: String?
+    public var color: String?
+    public var fields: [PassField]?
+    public var barcode: String?
+    public var barcodeFormat: CodeFormat?
+    public var barcodeAlt: String?
+    public var image: String?
+}
+
+public struct FX: Codable, Sendable, Hashable { public var rate: Double; public var quoted: String? }
+
+public struct TripFull: Codable, Sendable {
+    public var trip: Trip
+    public var members: [Member]
+    public var items: [Item]
+    public var photos: [Photo]
+    public var travellers: [Traveller]
+    public var tasks: [TripTask]
+    public var shopping: [ShopItem]?
+    public var passes: [Pass]?
+    public var fx: FX?
+}
+
+public struct BudgetCategory: Codable, Sendable, Hashable, Identifiable { public var id: String; public var budget: Double?; public var spent: Double }
+
+public struct Expense: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var category: String
+    public var title: String
+    public var date: String?
+    public var amount: Double
+    public var currency: String
+    public var payment: String?
+    public var brl: Double?
+    public var notes: String?
+    public var createdByName: String?
+}
+
+public struct BudgetData: Codable, Sendable {
+    public var categories: [BudgetCategory]
+    public var totalBudget: Double?
+    public var totalSpent: Double?
+    public var expenses: [Expense]
+}
+
+public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var label: String
+    public var needsKey: Bool
+    public var defaultModel: String?
+    public var keyUrl: String?
+}
+
+public struct AISettings: Codable, Sendable {
+    public var provider: String?
+    public var model: String?
+    public var hasKey: Bool
+    public var keyHint: String?
+    public var providers: [AIProviderInfo]
+}
+
+/// One proposal from Ask AI. Nothing changes on the server until the person taps Apply.
+public struct AIAction: Codable, Sendable, Hashable {
+    public var type: String
+    public var id: Int?
+    public var plan: JSON?
+    public var changes: JSON?
+    public var task: JSON?
+    public var item: JSON?
+
+    public var summary: String {
+        switch type {
+        case "add_plan": "Add plan · \(plan?["title"]?.string ?? "")"
+        case "update_plan": "Change plan · \(changes?["title"]?.string ?? "#\(id ?? 0)")"
+        case "add_task": "Add to \(task?["list"]?.string == "packing" ? "packing" : "checklist") · \(task?["title"]?.string ?? "")"
+        case "add_shopping": "Add to shopping · \(item?["title"]?.string ?? "")"
+        default: type
+        }
+    }
+    public var symbol: String {
+        switch type {
+        case "add_plan", "update_plan": "calendar.badge.plus"
+        case "add_task": "checklist"
+        case "add_shopping": "bag.fill"
+        default: "sparkles"
+        }
+    }
+}
+
+public struct ChatMessage: Codable, Sendable, Hashable, Identifiable {
+    public var id = UUID()
+    public var role: String
+    public var content: String
+    public var actions: [AIAction]
+    public var applied: Set<Int>
+    public init(role: String, content: String, actions: [AIAction] = [], applied: Set<Int> = []) {
+        self.role = role; self.content = content; self.actions = actions; self.applied = applied
+    }
+}
+
+public struct AskReply: Codable, Sendable { public var reply: String; public var actions: [AIAction]?; public var provider: String?; public var model: String? }
+
+public struct PairResult: Codable, Sendable { public var token: String; public var user: User }

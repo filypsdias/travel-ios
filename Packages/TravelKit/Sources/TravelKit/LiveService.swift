@@ -1,0 +1,205 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// The real Travel server. Signs every request with the device token from pairing (Bearer), so no
+/// cookie or CSRF dance is needed. Reads are saved to `OfflineCache` and served from it when offline.
+public final class LiveService: TravelService, @unchecked Sendable {
+    public let server: URL
+    let token: String
+    let session: URLSession
+    public let cache: OfflineCache
+    public let status = NetworkStatus()
+    public var isDemo: Bool { false }
+
+    public init(server: URL, token: String, cache: OfflineCache, session: URLSession = .shared) {
+        self.server = server; self.token = token; self.cache = cache; self.session = session
+    }
+
+    /// Trade the one-time code shown in Account → iPhone app for this device's token.
+    public static func pair(server: URL, code: String, deviceName: String, session: URLSession = .shared) async throws -> PairResult {
+        var req = URLRequest(url: server.appendingPathComponent("auth/device"))
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("1", forHTTPHeaderField: "X-Trips-CSRF")
+        req.httpBody = try Coders.encoder.encode(["code": code, "name": deviceName])
+        let (data, res) = try await Self.send(req, session: session)
+        try Self.check(data, res)
+        return try Coders.decoder.decode(PairResult.self, from: data)
+    }
+
+    // MARK: transport
+
+    static func send(_ req: URLRequest, session: URLSession) async throws -> (Data, HTTPURLResponse) {
+        try await withCheckedThrowingContinuation { cont in
+            session.dataTask(with: req) { data, res, err in
+                if let err { cont.resume(throwing: err); return }
+                guard let http = res as? HTTPURLResponse else { cont.resume(throwing: APIError(status: 0, message: "No answer from the server.")); return }
+                cont.resume(returning: (data ?? Data(), http))
+            }.resume()
+        }
+    }
+
+    static func check(_ data: Data, _ res: HTTPURLResponse) throws {
+        guard !(200..<300).contains(res.statusCode) else { return }
+        let msg = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
+        throw APIError(status: res.statusCode, message: msg ?? "The server answered \(res.statusCode).")
+    }
+
+    func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {
+        var req = URLRequest(url: URL(string: path, relativeTo: server)!)
+        req.httpMethod = method
+        req.timeoutInterval = method == "GET" ? 20 : 120
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let body { req.httpBody = body; req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+        return req
+    }
+
+    func raw(_ req: URLRequest) async throws -> Data {
+        do {
+            let (data, res) = try await Self.send(req, session: session)
+            try Self.check(data, res)
+            status.set(offline: false)
+            return data
+        } catch let e as URLError {
+            status.set(offline: true)
+            throw req.httpMethod == "GET" ? e : APIError.offline
+        }
+    }
+
+    /// GET with the offline cache: a fresh answer is saved; without a connection the saved one is used.
+    func get<T: Decodable>(_ path: String, _ type: T.Type, key: String) async throws -> T {
+        do {
+            let data = try await raw(request("GET", path))
+            cache.save(data, key: key)
+            return try Coders.decoder.decode(T.self, from: data)
+        } catch is URLError {
+            guard let data = cache.load(key: key) else { throw APIError(status: -1, message: "You're offline, and this isn't saved on the phone yet.") }
+            return try Coders.decoder.decode(T.self, from: data)
+        }
+    }
+
+    func write<T: Decodable>(_ method: String, _ path: String, _ body: Body? = [:], as type: T.Type) async throws -> T {
+        let data = try await raw(request(method, path, body: try body.map { try Coders.encoder.encode($0) }))
+        return try Coders.decoder.decode(T.self, from: data)
+    }
+    func write(_ method: String, _ path: String, _ body: Body? = [:]) async throws {
+        _ = try await raw(request(method, path, body: try body.map { try Coders.encoder.encode($0) }))
+    }
+
+    struct Trips: Decodable { var trips: [TripSummary] }
+    struct Tasks: Decodable { var tasks: [TripTask] }
+    struct Shopping: Decodable { var shopping: [ShopItem] }
+    struct Travellers: Decodable { var travellers: [Traveller] }
+    struct Passes: Decodable { var passes: [Pass] }
+    struct Members: Decodable { var members: [Member] }
+    struct ItemBox: Decodable { var item: Item }
+    struct PhotoBox: Decodable { var photo: Photo }
+    struct Created: Decodable { var trip: Trip }
+    struct Invite: Decodable { var link: String }
+    struct MemberAdded: Decodable { var invite: Invite? }
+    struct Models: Decodable { var models: [String] }
+
+    // MARK: endpoints (src/server.mjs)
+
+    public func me() async throws -> Me { try await get("/api/me", Me.self, key: "me") }
+    public func trips() async throws -> [TripSummary] { try await get("/api/trips", Trips.self, key: "trips").trips }
+    public func trip(_ id: Int) async throws -> TripFull { try await get("/api/trips/\(id)", TripFull.self, key: "trip-\(id)") }
+    public func createTrip(_ body: Body) async throws -> Int { try await write("POST", "/api/trips", body, as: Created.self).trip.id }
+    public func updateTrip(_ id: Int, _ body: Body) async throws { try await write("PATCH", "/api/trips/\(id)", body) }
+    public func deleteTrip(_ id: Int) async throws { try await write("DELETE", "/api/trips/\(id)", nil) }
+
+    public func addItem(trip: Int, _ body: Body) async throws -> Item { try await write("POST", "/api/trips/\(trip)/items", body, as: ItemBox.self).item }
+    public func updateItem(_ id: Int, _ body: Body) async throws -> Item { try await write("PATCH", "/api/items/\(id)", body, as: ItemBox.self).item }
+    public func deleteItem(_ id: Int) async throws { try await write("DELETE", "/api/items/\(id)", nil) }
+
+    public func budget(trip: Int) async throws -> BudgetData { try await get("/api/trips/\(trip)/budget", BudgetData.self, key: "budget-\(trip)") }
+    public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData { try await write("POST", "/api/trips/\(trip)/expenses", body, as: BudgetData.self) }
+    public func deleteExpense(_ id: Int) async throws -> BudgetData { try await write("DELETE", "/api/expenses/\(id)", nil, as: BudgetData.self) }
+
+    public func addTask(trip: Int, _ body: Body) async throws -> [TripTask] { try await write("POST", "/api/trips/\(trip)/tasks", body, as: Tasks.self).tasks }
+    public func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask] { try await write("PATCH", "/api/tasks/\(id)", body, as: Tasks.self).tasks }
+    public func deleteTask(_ id: Int) async throws -> [TripTask] { try await write("DELETE", "/api/tasks/\(id)", nil, as: Tasks.self).tasks }
+
+    public func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem] { try await write("POST", "/api/trips/\(trip)/shopping", body, as: Shopping.self).shopping }
+    public func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem] { try await write("PATCH", "/api/shopping/\(id)", body, as: Shopping.self).shopping }
+    public func deleteShopping(_ id: Int) async throws -> [ShopItem] { try await write("DELETE", "/api/shopping/\(id)", nil, as: Shopping.self).shopping }
+
+    public func addTraveller(trip: Int, name: String?, isSelf: Bool) async throws -> [Traveller] {
+        try await write("POST", "/api/trips/\(trip)/travellers", ["name": .text(name), "self": .bool(isSelf)], as: Travellers.self).travellers
+    }
+    public func renameTraveller(_ id: Int, name: String) async throws -> [Traveller] { try await write("PATCH", "/api/travellers/\(id)", ["name": .string(name)], as: Travellers.self).travellers }
+    public func removeTraveller(_ id: Int) async throws -> [Traveller] { try await write("DELETE", "/api/travellers/\(id)", nil, as: Travellers.self).travellers }
+    public func addDocument(traveller: Int, _ body: Body) async throws -> [Traveller] { try await write("POST", "/api/travellers/\(traveller)/documents", body, as: Travellers.self).travellers }
+    public func updateDocument(_ id: Int, _ body: Body) async throws -> [Traveller] { try await write("PATCH", "/api/documents/\(id)", body, as: Travellers.self).travellers }
+    public func deleteDocument(_ id: Int) async throws -> [Traveller] { try await write("DELETE", "/api/documents/\(id)", nil, as: Travellers.self).travellers }
+    public func setDocumentFile(_ id: Int, data: Data, name: String, type: String) async throws -> [Traveller] {
+        try await write("PUT", "/api/documents/\(id)/file", ["data": .string(data.base64EncodedString()), "name": .string(name), "type": .string(type)], as: Travellers.self).travellers
+    }
+    public func removeDocumentFile(_ id: Int) async throws -> [Traveller] { try await write("DELETE", "/api/documents/\(id)/file", nil, as: Travellers.self).travellers }
+
+    public func deletePass(_ id: Int) async throws -> [Pass] { try await write("DELETE", "/api/passes/\(id)", nil, as: Passes.self).passes }
+
+    public func addMember(trip: Int, email: String, role: Role) async throws -> String? {
+        try await write("POST", "/api/trips/\(trip)/members", ["email": .string(email), "role": .string(role.rawValue)], as: MemberAdded.self).invite?.link
+    }
+    public func setRole(trip: Int, member: Int, role: Role) async throws -> [Member] {
+        try await write("PATCH", "/api/trips/\(trip)/members/\(member)", ["role": .string(role.rawValue)], as: Members.self).members
+    }
+    public func removeMember(trip: Int, member: Int) async throws { try await write("DELETE", "/api/trips/\(trip)/members/\(member)", nil) }
+
+    public func uploadPhoto(trip: Int, data: Data, name: String, takenAt: Date?) async throws -> Photo {
+        var q = URLComponents(); q.path = "/api/trips/\(trip)/photos"
+        q.queryItems = [URLQueryItem(name: "name", value: name)] + (takenAt.map { [URLQueryItem(name: "taken_at", value: ISO8601DateFormatter().string(from: $0))] } ?? [])
+        var req = request("POST", q.string!, body: data, contentType: "image/jpeg")
+        req.timeoutInterval = 600
+        return try Coders.decoder.decode(PhotoBox.self, from: try await raw(req)).photo
+    }
+    public func putPhotoVariant(_ id: Int, variant: String, jpeg: Data) async throws {
+        _ = try await raw(request("PUT", "/api/photos/\(id)/\(variant)", body: jpeg, contentType: "image/jpeg"))
+    }
+    public func deletePhoto(_ id: Int) async throws { try await write("DELETE", "/api/photos/\(id)", nil) }
+
+    public func ask(trip: Int, messages: [ChatMessage]) async throws -> AskReply {
+        let msgs = JSON.array(messages.suffix(20).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
+        return try await write("POST", "/api/trips/\(trip)/ask", ["messages": msgs], as: AskReply.self)
+    }
+    public func aiSettings() async throws -> AISettings { try await get("/api/me/ai", AISettings.self, key: "ai") }
+    public func saveAI(provider: String, model: String, key: String?) async throws -> AISettings {
+        var body: Body = ["provider": .string(provider), "model": .string(model)]
+        if let key, !key.isEmpty { body["key"] = .string(key) }
+        return try await write("PUT", "/api/me/ai", body, as: AISettings.self)
+    }
+    public func aiModels(provider: String, key: String?) async throws -> [String] {
+        var body: Body = ["provider": .string(provider)]
+        if let key, !key.isEmpty { body["key"] = .string(key) }
+        return try await write("POST", "/api/me/ai/models", body, as: Models.self).models
+    }
+    public func forgetAI() async throws -> AISettings { try await write("DELETE", "/api/me/ai", nil, as: AISettings.self) }
+
+    public func file(_ path: String) async throws -> Data {
+        let key = "file-" + path.replacingOccurrences(of: "/", with: "_")
+        do {
+            let data = try await raw(request("GET", path))
+            cache.save(data, key: key)
+            return data
+        } catch is URLError {
+            if let data = cache.load(key: key) { return data }
+            throw APIError(status: -1, message: "You're offline, and this file isn't saved on the phone yet.")
+        }
+    }
+
+    public func signOut() async {
+        _ = try? await raw(request("DELETE", "/api/me/devices/current"))
+        cache.clear()
+    }
+}
+
+/// Whether the last request reached the server.
+public final class NetworkStatus: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _offline = false
+    public var offline: Bool { lock.lock(); defer { lock.unlock() }; return _offline }
+    func set(offline: Bool) { lock.lock(); _offline = offline; lock.unlock() }
+}

@@ -1,0 +1,304 @@
+import SwiftUI
+import TravelKit
+
+struct MoreView: View {
+    @Environment(TripModel.self) private var model
+    @Environment(AppModel.self) private var app
+    var close: () -> Void
+    @State private var cacheSize = 0
+
+    var body: some View {
+        if let full = model.full {
+            List {
+                Section {
+                    link("Checklist", "checklist", Theme.blue, "\(full.tasks.filter { $0.list == .todo && !$0.done }.count) left") { ChecklistView(list: .todo) }
+                    link("Packing", "suitcase.fill", Color(hex: 0x7A5AF8), "\(full.tasks.filter { $0.list == .packing && $0.done }.count)/\(full.tasks.filter { $0.list == .packing }.count)") { ChecklistView(list: .packing) }
+                    link("Budget", "brazilianrealsign.circle.fill", Theme.green, model.budget.map { Fmt.money($0.totalSpent ?? 0) } ?? "") { BudgetView() }
+                    link("Shopping", "bag.fill", Theme.orange, "\((full.shopping ?? []).filter { !$0.bought }.count) to buy") { ShoppingView() }
+                }
+                Section {
+                    link("Photos", "photo.on.rectangle.angled", Color(hex: 0xE5484D), "\(full.photos.count)") { PhotosView() }
+                    link("People", "person.2.fill", Theme.blue, "\(full.members.count)") { PeopleView() }
+                    link("Notes", "note.text", Theme.muted, "") { NotesView() }
+                }
+                Section {
+                    link("Ask AI", "sparkles", Color(hex: 0x7A5AF8), "") { AskView() }
+                    link("AI settings", "slider.horizontal.3", Theme.muted, "") { AISettingsView() }
+                }
+                Section {
+                    if let live = model.service as? LiveService {
+                        HStack {
+                            Label("Saved for offline", systemImage: "arrow.down.circle")
+                            Spacer()
+                            Text(Fmt.fileSize(cacheSize)).foregroundStyle(Theme.muted)
+                        }
+                        .onAppear { cacheSize = live.cache.bytes }
+                    } else {
+                        Label("Demo trip — changes stay on this iPhone until you close the app", systemImage: "theatermasks").foregroundStyle(Theme.muted)
+                    }
+                    Button { close() } label: { Label("All trips", systemImage: "square.grid.2x2") }
+                    Button(role: .destructive) { close(); Task { await app.signOut() } } label: {
+                        Label(model.service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                }
+            }
+            .navigationTitle("More")
+        }
+    }
+
+    func link<D: View>(_ title: String, _ symbol: String, _ color: Color, _ value: String, @ViewBuilder destination: @escaping () -> D) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 30, height: 30).background(color, in: .rect(cornerRadius: 8))
+                Text(title).foregroundStyle(Theme.ink)
+                Spacer()
+                Text(value).foregroundStyle(Theme.muted).contentTransition(.numericText())
+            }
+        }
+        .accessibilityIdentifier("more-\(title)")
+    }
+}
+
+// MARK: - Checklist & packing
+
+struct ChecklistView: View {
+    @Environment(TripModel.self) private var model
+    var list: TaskList
+    @State private var newTitle = ""
+    @State private var reminderFor: TripTask?
+    @FocusState private var adding: Bool
+
+    var body: some View {
+        let tasks = (model.full?.tasks ?? []).filter { $0.list == list }
+        let open = tasks.filter { !$0.done }, done = tasks.filter(\.done)
+        List {
+            if !tasks.isEmpty {
+                Section {
+                    ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
+                        Text("\(done.count) of \(tasks.count) done").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    .tint(Theme.green)
+                    .animation(Theme.spring, value: done.count)
+                }
+            }
+            Section {
+                ForEach(open) { row($0) }
+                if model.canEdit {
+                    HStack {
+                        Image(systemName: "plus.circle.fill").foregroundStyle(Theme.blue).font(.title3)
+                        TextField(list == .packing ? "Add something to pack" : "Add a to-do", text: $newTitle)
+                            .focused($adding)
+                            .submitLabel(.done)
+                            .onSubmit { add() }
+                            .accessibilityIdentifier("newTask")
+                    }
+                }
+            }
+            if !done.isEmpty {
+                Section("Done") { ForEach(done) { row($0) } }
+            }
+        }
+        .navigationTitle(list == .packing ? "Packing" : "Checklist")
+        .animation(Theme.spring, value: tasks.map(\.done))
+        .sheet(item: $reminderFor) { t in ReminderSheet(task: t).environment(model) }
+    }
+
+    func add() {
+        let t = newTitle.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return }
+        newTitle = ""
+        Task { await model.addTask(t, list: list); adding = true }
+    }
+
+    func row(_ t: TripTask) -> some View {
+        HStack(spacing: 12) {
+            Button { Task { await model.toggle(task: t) } } label: {
+                Image(systemName: t.done ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 24))
+                    .foregroundStyle(t.done ? Theme.green : Theme.line)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .sensoryFeedback(.success, trigger: t.done) { _, new in new }
+            .disabled(!model.canEdit)
+            .accessibilityIdentifier("task-\(t.id)")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
+                HStack(spacing: 8) {
+                    if let d = t.dueDate { Label("Due \(Fmt.short(d))", systemImage: "calendar") }
+                    if let r = t.remindDate { Label("\(Fmt.short(r)) \(Fmt.time(t.remindTime))", systemImage: "bell.fill").foregroundStyle(Theme.blue) }
+                    if let i = t.itemTitle { Label(i, systemImage: "link") }
+                }
+                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+            }
+        }
+        .swipeActions {
+            if model.canEdit {
+                Button(role: .destructive) { Task { await model.deleteTask(t.id) } } label: { Label("Delete", systemImage: "trash") }
+                Button { reminderFor = t } label: { Label("Remind", systemImage: "bell") }.tint(Theme.blue)
+            }
+        }
+    }
+}
+
+struct ReminderSheet: View {
+    @Environment(TripModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var task: TripTask
+    @State private var date = Date().addingTimeInterval(3600)
+    @State private var denied = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("Remind me", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                        .datePickerStyle(.graphical)
+                        .environment(\.timeZone, Fmt.tz)
+                } footer: { Text("Times are Brasília time. The reminder is also saved on the website.") }
+                if denied { Text("Notifications are off for Travel. Turn them on in Settings → Apps → Travel.").foregroundStyle(Theme.orange) }
+                if task.remindDate != nil {
+                    Button("Remove reminder", role: .destructive) {
+                        Task { await model.updateTask(task.id, ["remind_date": .null, "remind_time": .null]); dismiss() }
+                    }
+                }
+            }
+            .navigationTitle(task.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        Task {
+                            if !(await Reminders.requestAccess()) { denied = true }
+                            let hm = DateFormatter(); hm.timeZone = Fmt.tz; hm.dateFormat = "HH:mm"
+                            await model.updateTask(task.id, ["remind_date": .string(Fmt.ymd(date)), "remind_time": .string(hm.string(from: date)), "remind_tz": "America/Sao_Paulo"])
+                            if !denied { dismiss() }
+                        }
+                    }
+                }
+            }
+            .onAppear { if let d = Reminders.fireDate(task) { date = d } }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+// MARK: - Shopping
+
+struct ShoppingView: View {
+    @Environment(TripModel.self) private var model
+    @State private var adding = false
+
+    var body: some View {
+        let items = model.full?.shopping ?? []
+        List {
+            if items.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
+            ForEach(items.sorted { !$0.bought && $1.bought }) { s in
+                HStack(spacing: 12) {
+                    Button { Task { await model.toggle(shop: s) } } label: {
+                        Image(systemName: s.bought ? "checkmark.circle.fill" : "circle").font(.system(size: 24))
+                            .foregroundStyle(s.bought ? Theme.green : Theme.line)
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.plain)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
+                        Text([s.store, s.who.map { "for \($0)" }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil].compactMap { $0 }.joined(separator: " · "))
+                            .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    if let p = s.price { Text(Fmt.money(p, s.currency)).font(.system(size: 15, weight: .medium)) }
+                    if let u = s.url, let url = URL(string: u) { Link(destination: url) { Image(systemName: "safari") } }
+                }
+                .swipeActions { Button(role: .destructive) { Task { await model.deleteShopping(s.id) } } label: { Label("Delete", systemImage: "trash") } }
+            }
+        }
+        .animation(Theme.spring, value: items)
+        .navigationTitle("Shopping")
+        .toolbar { if model.canEdit { Button { adding = true } label: { Image(systemName: "plus") } } }
+        .sheet(isPresented: $adding) { ShopForm().environment(model) }
+    }
+}
+
+struct ShopForm: View {
+    @Environment(TripModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = "", store = "", url = "", who = "", price = "", currency = "USD"
+    @State private var qty = 1
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("What to buy", text: $title)
+                TextField("Store", text: $store)
+                TextField("Link (optional)", text: $url).keyboardType(.URL).textInputAutocapitalization(.never)
+                TextField("For whom", text: $who)
+                HStack {
+                    TextField("Price", text: $price).keyboardType(.decimalPad)
+                    Picker("", selection: $currency) { Text("US$").tag("USD"); Text("R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
+                }
+                Stepper("Quantity: \(qty)", value: $qty, in: 1...99)
+            }
+            .navigationTitle("Add to shopping").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        Task {
+                            let ok = await model.addShopping(["title": .string(title), "store": .text(store), "url": .text(url), "who": .text(who),
+                                                              "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "currency": .string(currency), "qty": .number(Double(qty))])
+                            if ok { dismiss() }
+                        }
+                    }
+                    .disabled(title.isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: - Notes
+
+struct NotesView: View {
+    @Environment(TripModel.self) private var model
+    @State private var text = ""
+    @State private var saved = true
+
+    var body: some View {
+        let notes = (model.full?.items ?? []).filter { $0.kind == .note }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                TextEditor(text: $text)
+                    .frame(minHeight: 220)
+                    .scrollContentBackground(.hidden)
+                    .padding(12)
+                    .background(.white, in: .rect(cornerRadius: Theme.rLg))
+                    .disabled(!model.canEdit)
+                    .onChange(of: text) { _, v in saved = v == (model.trip?.notes ?? "") }
+                if !notes.isEmpty {
+                    SectionTitle(title: "Note plans")
+                    ForEach(notes) { n in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(n.title).font(Theme.title)
+                            if let t = n.notes { Text(t).font(Theme.body).foregroundStyle(Theme.muted) }
+                        }
+                        .card()
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .screenBackground()
+        .navigationTitle("Notes")
+        .toolbar {
+            if model.canEdit {
+                Button(saved ? "Saved" : "Save") { Task { if await model.updateTrip(["notes": .text(text)]) { saved = true } } }
+                    .disabled(saved)
+            }
+        }
+        .onAppear { text = model.trip?.notes ?? "" }
+    }
+}

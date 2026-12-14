@@ -1,0 +1,226 @@
+import SwiftUI
+import TravelKit
+import CoreImage.CIFilterBuiltins
+import UserNotifications
+
+// MARK: - Images behind sign-in
+
+@MainActor
+final class ImageCache {
+    static let shared = ImageCache()
+    private let cache = NSCache<NSString, UIImage>()
+    func get(_ key: String) -> UIImage? { cache.object(forKey: key as NSString) }
+    func set(_ key: String, _ image: UIImage) { cache.setObject(image, forKey: key as NSString) }
+}
+
+/// Loads a photo or file through the signed-in service (Bearer token, offline copy).
+struct RemoteImage: View {
+    var path: String?
+    var service: any TravelService
+    var contentMode: ContentMode = .fill
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
+                    .transition(.opacity)
+            } else {
+                Rectangle().fill(Theme.line.opacity(0.6))
+            }
+        }
+        .task(id: path) {
+            guard let path else { return }
+            if let hit = ImageCache.shared.get(path) { image = hit; return }
+            if let data = try? await service.file(path), let ui = UIImage(data: data) {
+                ImageCache.shared.set(path, ui)
+                withAnimation(.easeOut(duration: 0.25)) { image = ui }
+            }
+        }
+    }
+}
+
+// MARK: - Destination photos
+
+enum Covers {
+    /// Bundled destination photos (see CREDITS.md), picked by words in the trip's destinations.
+    static func asset(for text: String) -> String? {
+        let t = text.lowercased()
+        if t.contains("orlando") || t.contains("disney") { return "cover-orlando" }
+        if t.contains("miami") || t.contains("florida") || t.contains("beach") { return "cover-miami" }
+        if t.contains("lisbon") || t.contains("lisboa") || t.contains("porto") || t.contains("portugal") { return "cover-lisbon" }
+        return nil
+    }
+    static func gradient(seed: Int) -> LinearGradient {
+        let pairs: [(UInt32, UInt32)] = [(0x0A84FF, 0x5AC8FA), (0x7A5AF8, 0x0A84FF), (0x12A594, 0x0A84FF), (0xF5A524, 0xE5484D)]
+        let p = pairs[abs(seed) % pairs.count]
+        return LinearGradient(colors: [Color(hex: p.0), Color(hex: p.1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+struct CoverImage: View {
+    var title: String
+    var destinations: String?
+    var cover: PhotoURLs?
+    var seed: Int
+    var service: any TravelService
+
+    var body: some View {
+        Color.clear.overlay {
+            if let path = cover?.display ?? cover?.thumb {
+                RemoteImage(path: path, service: service)
+            } else if let name = Covers.asset(for: (destinations ?? "") + " " + title) {
+                Image(name).resizable().scaledToFill()
+            } else {
+                Covers.gradient(seed: seed)
+                    .overlay(Image(systemName: "globe.americas.fill").font(.system(size: 64)).foregroundStyle(.white.opacity(0.35)))
+            }
+        }
+        .clipped()
+    }
+}
+
+// MARK: - Plane mascot
+
+struct PlaneValues {
+    var x: CGFloat = -0.12
+    var y: CGFloat = 0.78
+    var angle: Double = -18
+    var scale: CGFloat = 0.85
+}
+
+/// A little plane that flies across a cover photo, banking as it climbs, then waits and comes round again.
+struct PlaneMascot: View {
+    var size: CGFloat = 24
+    var body: some View {
+        GeometryReader { g in
+            Image(systemName: "airplane")
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                .keyframeAnimator(initialValue: PlaneValues(), repeating: true) { view, v in
+                    view
+                        .rotationEffect(.degrees(v.angle))
+                        .scaleEffect(v.scale)
+                        .position(x: g.size.width * v.x, y: g.size.height * v.y)
+                } keyframes: { _ in
+                    KeyframeTrack(\.x) {
+                        CubicKeyframe(0.45, duration: 1.8)
+                        CubicKeyframe(1.15, duration: 2.0)
+                        LinearKeyframe(1.15, duration: 4.0)
+                    }
+                    KeyframeTrack(\.y) {
+                        CubicKeyframe(0.42, duration: 1.8)
+                        CubicKeyframe(0.18, duration: 2.0)
+                        LinearKeyframe(0.18, duration: 4.0)
+                    }
+                    KeyframeTrack(\.angle) {
+                        SpringKeyframe(-28, duration: 1.2)
+                        SpringKeyframe(-10, duration: 1.4)
+                        SpringKeyframe(-16, duration: 1.2)
+                        LinearKeyframe(-16, duration: 4.0)
+                    }
+                    KeyframeTrack(\.scale) {
+                        CubicKeyframe(1.05, duration: 1.8)
+                        CubicKeyframe(0.7, duration: 2.0)
+                        LinearKeyframe(0.7, duration: 4.0)
+                    }
+                }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Boarding pass codes
+
+enum CodeImage {
+    /// Redraws a pass code natively so it stays sharp at any size.
+    static func make(_ text: String?, format: CodeFormat?) -> UIImage? {
+        guard let text, !text.isEmpty else { return nil }
+        let data = Data(text.utf8)
+        let output: CIImage?
+        switch format ?? .qr {
+        case .aztec:
+            let f = CIFilter.aztecCodeGenerator(); f.message = data; f.correctionLevel = 23; output = f.outputImage
+        case .pdf417:
+            let f = CIFilter.pdf417BarcodeGenerator(); f.message = data; output = f.outputImage
+        case .code128:
+            let f = CIFilter.code128BarcodeGenerator(); f.message = data; f.quietSpace = 4; output = f.outputImage
+        case .qr, .dataMatrix:
+            let f = CIFilter.qrCodeGenerator(); f.message = data; f.correctionLevel = "M"; output = f.outputImage
+        }
+        guard let output else { return nil }
+        let scaled = output.transformed(by: CGAffineTransform(scaleX: 12, y: 12))
+        guard let cg = CIContext().createCGImage(scaled, from: scaled.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+// MARK: - Offline banner
+
+struct OfflineBanner: View {
+    var service: any TravelService
+    @State private var offline = false
+    var body: some View {
+        Group {
+            if offline {
+                Label("Offline · showing the copy saved on this iPhone", systemImage: "icloud.slash")
+                    .font(.system(size: 13, weight: .medium))
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .glassEffect(.regular.tint(Theme.orange.opacity(0.25)), in: .capsule)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .task {
+            guard let live = service as? LiveService else { return }
+            while !Task.isCancelled {
+                let now = live.status.offline
+                if now != offline { withAnimation(Theme.spring) { offline = now } }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+}
+
+// MARK: - Local reminders for checklist items
+
+enum Reminders {
+    static func requestAccess() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    /// One notification per open checklist item with a reminder date, in Brasília time unless the item says otherwise.
+    static func sync(tasks: [TripTask], tripTitle: String) async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("task-") }
+        let wanted = tasks.filter { !$0.done && $0.remindDate != nil }
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+        guard !wanted.isEmpty else { return }
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+        for t in wanted {
+            guard let date = fireDate(t), date > Date() else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = t.title
+            content.body = tripTitle
+            content.sound = .default
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: t.remindTz ?? "America/Sao_Paulo") ?? Fmt.tz
+            let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            let req = UNNotificationRequest(identifier: "task-\(t.id)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
+            try? await center.add(req)
+        }
+    }
+
+    static func fireDate(_ t: TripTask) -> Date? {
+        guard let d = t.remindDate else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: t.remindTz ?? "America/Sao_Paulo") ?? Fmt.tz
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.date(from: "\(d.prefix(10)) \(t.remindTime?.prefix(5) ?? "09:00")")
+    }
+
+    static func clearAll() { UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
+}
