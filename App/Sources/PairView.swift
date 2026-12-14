@@ -20,6 +20,7 @@ struct PairView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var showServer = false
+    @State private var forgot = false
     @State private var mood: PlaneMascot.Mood = .idle
     @State private var cheer = 0
     @State private var moodTask: Task<Void, Never>?
@@ -71,6 +72,7 @@ struct PairView: View {
         }
         .background { sky }
         .preferredColorScheme(.light)
+        .sheet(isPresented: $forgot) { ForgotPasswordView(server: server, email: email.trimmingCharacters(in: .whitespacesAndNewlines)) }
         .sensoryFeedback(.selection, trigger: app.authMode)
         .sensoryFeedback(.impact(weight: .medium), trigger: cheer)
         .onAppear {
@@ -191,6 +193,11 @@ struct PairView: View {
                 input("Email address", text: $email, field: .email, icon: "envelope", id: "email")
                     .textContentType(.username).keyboardType(.emailAddress)
                 passwordInput("Password", text: $password, field: .password, id: "password").textContentType(.password)
+                Button("Forgot password?") { field = nil; forgot = true }
+                    .font(.system(size: 14, weight: .medium))
+                    .tint(Theme.blue)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityIdentifier("forgotPassword")
             case .code:
                 TextField("XXXX-XXXX", text: $code)
                     .font(.system(size: 28, weight: .semibold, design: .monospaced))

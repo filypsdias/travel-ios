@@ -11,6 +11,7 @@ struct AllView: View {
     var close: () -> Void
     var open: (TripTab) -> Void
     @State private var cacheSize = 0
+    @State private var account = false
 
     let gap: CGFloat = 8, row: CGFloat = 96
 
@@ -33,6 +34,7 @@ struct AllView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Button { close() } label: { Label("All trips", systemImage: "square.grid.2x2") }
+                        Button { account = true } label: { Label("Account and data", systemImage: "person.text.rectangle") }
                         Button(role: .destructive) { close(); Task { await app.signOut() } } label: {
                             Label(model.service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right")
                         }
@@ -44,6 +46,7 @@ struct AllView: View {
                         .accessibilityIdentifier("closeAll")
                 }
             }
+            .sheet(isPresented: $account) { AccountView(service: model.service) }
         }
     }
 

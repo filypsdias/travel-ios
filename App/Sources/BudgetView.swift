@@ -19,6 +19,16 @@ struct BudgetView: View {
         }
     }
 
+    /// How an expense was paid: the server stores card, cash or other; older free text shows as typed.
+    static func payment(_ p: String?) -> String? {
+        switch p?.lowercased() {
+        case "card": "Card"
+        case "cash": "Cash"
+        case "other": "Other"
+        default: p
+        }
+    }
+
     var body: some View {
         ScrollView {
             if let b = model.budget {
@@ -36,7 +46,7 @@ struct BudgetView: View {
                                 Image(systemName: Self.label(e.category).1).foregroundStyle(Theme.blue).frame(width: 34, height: 34).background(Theme.soft, in: .circle)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(e.title).foregroundStyle(Theme.ink)
-                                    Text([Fmt.short(e.date), e.payment, e.createdByName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                    Text([Fmt.short(e.date), Self.payment(e.payment), e.createdByName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
                                 }
                                 Spacer()
@@ -116,15 +126,16 @@ struct ExpenseForm: View {
     @State private var amount = ""
     @State private var currency = "BRL"
     @State private var category = "food"
-    @State private var payment = ""
+    @State private var payment = "card"
     @State private var date = Date()
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("What was it?", text: $title)
+                TextField("What was it?", text: $title).accessibilityIdentifier("expenseTitle")
                 HStack {
                     TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
+                        .accessibilityIdentifier("expenseAmount")
                     Picker("", selection: $currency) { Text("R$").tag("BRL"); Text("US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
                 }
                 Picker("Category", selection: $category) {
@@ -133,23 +144,30 @@ struct ExpenseForm: View {
                     }
                 }
                 DatePicker("Date", selection: $date, displayedComponents: .date)
-                TextField("Paid with (optional)", text: $payment)
+                LabeledContent("Paid with") {
+                    Picker("Paid with", selection: $payment) {
+                        ForEach(["card", "cash", "other"], id: \.self) { p in Text(BudgetView.payment(p) ?? p).tag(p) }
+                    }
+                    .pickerStyle(.segmented).frame(width: 200)
+                    .accessibilityIdentifier("expensePayment")
+                }
                 if currency == "USD", let r = model.full?.fx?.rate, let a = Double(amount.replacingOccurrences(of: ",", with: ".")) {
                     Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
                 }
             }
             .navigationTitle("New expense").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("cancelExpense") }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         Task {
                             let ok = await model.addExpense(["title": .string(title), "amount": .num(Double(amount.replacingOccurrences(of: ",", with: "."))),
-                                                             "currency": .string(currency), "category": .string(category), "date": .string(Fmt.ymd(date)), "payment": .text(payment)])
+                                                             "currency": .string(currency), "category": .string(category), "date": .string(Fmt.ymd(date)), "payment": .string(payment)])
                             if ok { dismiss() }
                         }
                     }
                     .disabled(title.isEmpty || Double(amount.replacingOccurrences(of: ",", with: ".")) == nil)
+                    .accessibilityIdentifier("saveExpense")
                 }
             }
         }
