@@ -62,10 +62,10 @@ final class WalkthroughTests: XCTestCase {
         app.typeText("a-long-password\n")
         pause(0.6); shot("a05-register")
         app.swipeDown(); pause(0.6)
-        let signIn = app.segmentedControls.buttons["Sign in"]
-        if tapWhenReady(signIn, timeout: 3) { pause(); shot("a06-sign-in") }
-        let code = app.segmentedControls.buttons["Code"]
-        if tapWhenReady(code, timeout: 3) { pause(); shot("a07-pair-code") }
+        XCTAssertTrue(tapWhenReady(app.buttons["toSignIn"], timeout: 3), "Sign in from Create account")
+        pause(); shot("a06-sign-in")
+        XCTAssertTrue(tapWhenReady(app.buttons["useCode"], timeout: 3), "Connect with a code")
+        pause(); shot("a07-pair-code")
         XCTAssertTrue(tapWhenReady(app.buttons["tryDemo"]), "Demo from the sign-in screen")
 
         XCTAssertTrue(tapWhenReady(app.buttons["planTrip"], timeout: 15), "Home has Where do you want to go?")

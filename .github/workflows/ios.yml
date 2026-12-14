@@ -78,6 +78,12 @@ jobs:
       - name: UI walkthrough (recorded)
         run: |
           mkdir -p artifacts
+          # Open the app once first: the simulator's recorder freezes on an app's very first launch,
+          # which used to hide the start of the intro.
+          APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" com.filypsdias.travel && sleep 6
+          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          sleep 1
           xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/walkthrough.mov &
           REC=$!
           sleep 2
