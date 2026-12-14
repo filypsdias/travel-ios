@@ -168,7 +168,10 @@ struct PlannerView: View {
         _model = State(initialValue: PlannerModel(service: service))
     }
 
-    let ideas = ["New York with a toddler", "Orlando theme parks", "Lisbon in spring", "Buenos Aires for food"]
+    let ideas: [(emoji: String, text: String, tint: Color)] = [
+        ("🗽", "New York with a toddler", Color(hex: 0xE5F1FF)), ("🎢", "Orlando theme parks", Color(hex: 0xFFF3CC)),
+        ("🌸", "Lisbon in spring", Color(hex: 0xFFE3EA)), ("🥩", "Buenos Aires for food", Color(hex: 0xE3F5EA)),
+    ]
 
     var body: some View {
         NavigationStack {
@@ -176,7 +179,10 @@ struct PlannerView: View {
                 if tab == .plan && model.hasDays { planView.transition(.move(edge: .trailing).combined(with: .opacity)) }
                 else { chatView.transition(.move(edge: .leading).combined(with: .opacity)) }
             }
-            .screenBackground()
+            .background {
+                ZStack { Theme.paper; if model.messages.isEmpty { sky.transition(.opacity) } }
+                    .ignoresSafeArea().animation(Theme.spring, value: model.messages.isEmpty)
+            }
             .navigationTitle(model.hasDays ? "" : "New trip")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -271,29 +277,89 @@ struct PlannerView: View {
     }
 
     var hero: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: [Color(hex: 0x5E5CE6), Color(hex: 0x0A84FF), Color(hex: 0x5AC8FA)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                FlyingPlane(size: 28)
-                VStack(alignment: .leading, spacing: 6) {
-                    Label("AI trip planner", systemImage: "sparkles").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 10).padding(.vertical, 6).glassEffect(.regular, in: .capsule)
-                    Text("Where do you want to go?").font(.system(size: 30, weight: .bold)).foregroundStyle(.white)
-                        .accessibilityIdentifier("plannerHeading")
-                }
-                .padding(20)
-            }
-            .frame(height: 220)
-            .clipShape(.rect(cornerRadius: Theme.rXl))
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Where are we\nflying next?")
+                .font(.system(size: 34, weight: .semibold)).tracking(-0.6).foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("plannerHeading")
+                .padding(.horizontal, 4)
 
-            Text("Say a place, your dates and who's going. I'll ask a few questions, then draft a day-by-day plan of real places with costs in R$. Nothing is saved until you create the trip.")
-                .font(Theme.body).foregroundStyle(Theme.muted)
-            FlowChips(items: ideas) { send($0) }
+            // Bento: the AI does it all on the big tile, two shortcuts beside it.
+            HStack(spacing: 10) {
+                Button { focused = true } label: {
+                    tile(icon: "sparkles", title: "Plan it\nfor me", detail: "Tell me the dream, I do the rest", big: true)
+                        .background(LinearGradient(colors: [PlaneMascot.body1, Theme.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay(alignment: .topTrailing) {
+                            PlaneMascot(mood: .wave, size: 150).rotationEffect(.degrees(-8)).offset(x: 34, y: 34).allowsHitTesting(false)
+                        }
+                        .clipShape(.rect(cornerRadius: 28))
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("planForMe")
+                VStack(spacing: 10) {
+                    shortcut("beach.umbrella.fill", "Weekend getaway", "2–3 days, close by", [Color(hex: 0xFFE58A), PlaneMascot.sun], ask: "A weekend getaway close to home")
+                    shortcut("creditcard.fill", "Use my miles", "LATAM · Smiles · Azul", [Color(hex: 0xFFD3DD), Color(hex: 0xFF9FB4)], ask: "Where can we fly with our miles?")
+                }
+            }
+            .frame(height: 300)
+
+            Text("Ideas to start").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+                .padding(.top, 6).padding(.horizontal, 4)
+            VStack(spacing: 8) {
+                ForEach(ideas, id: \.text) { idea in
+                    Button { send(idea.text) } label: {
+                        HStack(spacing: 10) {
+                            Text(idea.emoji).font(.system(size: 16))
+                                .frame(width: 34, height: 34).background(idea.tint, in: .circle)
+                            Text(idea.text).font(.system(size: 15)).foregroundStyle(Theme.ink.opacity(0.85))
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6))
+                        }
+                        .padding(.leading, 8).padding(.trailing, 16).frame(height: 50)
+                        .background(.white.opacity(0.9), in: .capsule)
+                        .shadow(color: Color(hex: 0x14284F).opacity(0.05), radius: 8, y: 2)
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityLabel(idea.text)
+                }
+            }
             Button("Or add the trip yourself") { manual = true }
                 .font(.system(size: 15, weight: .medium))
+                .frame(maxWidth: .infinity).padding(.top, 4)
                 .accessibilityIdentifier("manualTrip")
         }
-        .padding(.top, 4)
+        .padding(.top, 8)
+    }
+
+    func tile(icon: String, title: String, detail: String, big: Bool = false) -> some View {
+        VStack(alignment: .leading) {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(big ? .white : Theme.ink)
+                .frame(width: 36, height: 36).background(.white.opacity(big ? 0.25 : 0.55), in: .circle)
+            Spacer()
+            Text(title).font(.system(size: big ? 26 : 17, weight: .semibold)).lineSpacing(-2)
+                .foregroundStyle(big ? .white : Theme.ink).multilineTextAlignment(.leading)
+            Text(detail).font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(big ? .white.opacity(0.85) : Theme.ink.opacity(0.6)).multilineTextAlignment(.leading)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    func shortcut(_ icon: String, _ title: String, _ detail: String, _ colors: [Color], ask: String) -> some View {
+        Button { send(ask) } label: {
+            tile(icon: icon, title: title, detail: detail)
+                .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 28))
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("shortcut-\(title)")
+    }
+
+    /// The onboarding's morning sky, kept while the planner is still empty.
+    var sky: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(colors: [Color(hex: 0xCFE3FF), Color(hex: 0xE6F0FF), Theme.paper], startPoint: .top, endPoint: .center)
+            SkyClouds().frame(height: 260).opacity(0.8)
+        }
     }
 
     var typing: some View {
