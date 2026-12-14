@@ -44,7 +44,15 @@ struct OnboardingView: View {
             }
             buttons.padding(.horizontal, 24).padding(.bottom, 8)
         }
-        .background(Self.background.ignoresSafeArea())
+        .background {
+            ZStack {
+                Self.background
+                // Sky at the top fading into the page, with clouds drifting past the window.
+                LinearGradient(colors: [Color(hex: 0xCFE3FF), Color(hex: 0xE6F0FF), Self.background], startPoint: .top, endPoint: .center)
+                SkyClouds().frame(maxHeight: .infinity, alignment: .top).padding(.bottom, 300)
+            }
+            .ignoresSafeArea()
+        }
         .preferredColorScheme(.light)
         .sensoryFeedback(.selection, trigger: page)
         .sensoryFeedback(.impact(weight: .medium), trigger: cheer)
@@ -117,17 +125,17 @@ struct OnboardingView: View {
     var buttons: some View {
         VStack(spacing: 4) {
             if !last {
-                primary("Next", id: "introNext") {
+                primary("Next", symbol: "airplane", id: "introNext") {
                     cheer += 1
                     withAnimation(Motion.soft) { page += 1 }
                 }
                 secondary("Skip", id: "introSkip") { withAnimation(Motion.soft) { page = slides.count - 1 } }
                     .transition(.opacity)
             } else if signedIn {
-                primary("Plan a trip with AI", id: "introPlan") { app.replayIntro = false; onPlan?() }
+                primary("Plan a trip with AI", symbol: "sparkles", id: "introPlan") { app.replayIntro = false; onPlan?() }
                 secondary("Done", id: "introDone") { app.replayIntro = false }
             } else {
-                primary("Create account", id: "introCreate") { finish(.register) }
+                primary("Create account", symbol: "airplane.departure", id: "introCreate") { finish(.register) }
                 secondary("I have an account", id: "introSignIn") { finish(.signIn) }
                 Button("Try the demo") { withAnimation { app.startDemo() } }
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
@@ -139,10 +147,12 @@ struct OnboardingView: View {
         .animation(Motion.lead, value: last)
     }
 
-    func primary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+    func primary(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
-                .contentTransition(.opacity)
+            HStack(spacing: 8) {
+                Text(title).contentTransition(.opacity)
+                Image(systemName: symbol)
+            }
                 .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 56)
                 .background(Theme.blue, in: .rect(cornerRadius: 18))

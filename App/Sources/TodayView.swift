@@ -56,7 +56,7 @@ struct TodayView: View {
                 CoverImage(title: full.trip.title, destinations: full.trip.destinations, cover: full.trip.cover, seed: full.trip.id, service: model.service)
             }
             LinearGradient(colors: [.black.opacity(0.25), .clear, .clear], startPoint: .top, endPoint: .bottom)
-            PlaneMascot()
+            FlyingPlane()
         }
         .frame(height: 340)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Theme.rXl, bottomTrailingRadius: Theme.rXl))

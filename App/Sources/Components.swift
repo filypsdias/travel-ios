@@ -90,7 +90,7 @@ struct PlaneValues {
 }
 
 /// A little plane that flies across a cover photo, banking as it climbs, then waits and comes round again.
-struct PlaneMascot: View {
+struct FlyingPlane: View {
     var size: CGFloat = 24
     var body: some View {
         GeometryReader { g in

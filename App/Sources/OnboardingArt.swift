@@ -269,3 +269,45 @@ struct TypingDot: ViewModifier {
         }
     }
 }
+
+/// A soft morning sky behind the intro: clouds drifting slowly past, as if seen from the plane.
+struct SkyClouds: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // Lane height (fraction), width, speed in points per second, start offset.
+    let clouds: [(y: CGFloat, w: CGFloat, speed: Double, start: Double, alpha: Double)] = [
+        (0.08, 120, 9, 0, 0.9), (0.3, 80, 14, 160, 0.75), (0.55, 150, 6, 260, 0.6), (0.72, 70, 11, 60, 0.8), (0.92, 110, 8, 330, 0.55),
+    ]
+
+    var body: some View {
+        GeometryReader { g in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+                let t = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    ForEach(clouds.indices, id: \.self) { i in
+                        let c = clouds[i]
+                        let span = Double(g.size.width + c.w * 2)
+                        let x = CGFloat((c.start + t * c.speed).truncatingRemainder(dividingBy: span)) - c.w
+                        Cloud().fill(.white.opacity(c.alpha))
+                            .frame(width: c.w, height: c.w * 0.42)
+                            .position(x: x, y: c.y * g.size.height)
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A flat cartoon cloud: three bumps on a rounded base.
+struct Cloud: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let w = r.width, h = r.height
+        p.addRoundedRect(in: CGRect(x: r.minX, y: r.minY + h * 0.45, width: w, height: h * 0.55), cornerSize: CGSize(width: h * 0.27, height: h * 0.27))
+        p.addEllipse(in: CGRect(x: r.minX + w * 0.12, y: r.minY + h * 0.25, width: w * 0.36, height: h * 0.6))
+        p.addEllipse(in: CGRect(x: r.minX + w * 0.34, y: r.minY, width: w * 0.42, height: h * 0.8))
+        p.addEllipse(in: CGRect(x: r.minX + w * 0.6, y: r.minY + h * 0.3, width: w * 0.28, height: h * 0.5))
+        return p
+    }
+}

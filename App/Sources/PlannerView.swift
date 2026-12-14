@@ -274,7 +274,7 @@ struct PlannerView: View {
         VStack(alignment: .leading, spacing: 18) {
             ZStack(alignment: .bottomLeading) {
                 LinearGradient(colors: [Color(hex: 0x5E5CE6), Color(hex: 0x0A84FF), Color(hex: 0x5AC8FA)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                PlaneMascot(size: 28)
+                FlyingPlane(size: 28)
                 VStack(alignment: .leading, spacing: 6) {
                     Label("AI trip planner", systemImage: "sparkles").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 10).padding(.vertical, 6).glassEffect(.regular, in: .capsule)

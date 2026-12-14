@@ -73,7 +73,7 @@ struct TripView: View {
         VStack(spacing: 16) {
             CoverImage(title: summary.title, destinations: summary.destinations, cover: summary.cover, seed: summary.id, service: model.service)
                 .frame(height: 320)
-                .overlay(PlaneMascot(size: 28))
+                .overlay(FlyingPlane(size: 28))
                 .clipShape(.rect(cornerRadius: Theme.rXl))
             Text(summary.title).font(Theme.display()).foregroundStyle(Theme.ink)
             if let e = model.error {

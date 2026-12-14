@@ -26,7 +26,7 @@ struct PairView: View {
                     Image("cover-miami").resizable().scaledToFill()
                         .frame(height: 240).clipped()
                         .overlay(LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom))
-                    PlaneMascot(size: 30)
+                    FlyingPlane(size: 30)
                     VStack(spacing: 6) {
                         Spacer()
                         Text("Travel").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
