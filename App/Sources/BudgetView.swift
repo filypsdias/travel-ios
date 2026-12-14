@@ -85,7 +85,7 @@ struct BudgetView: View {
                 Circle().trim(from: 0, to: appeared ? min(1, frac) : 0)
                     .stroke(frac > 1 ? Theme.red : Theme.blue, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text("\(Int(frac * 100))%").font(.system(size: 22, weight: .semibold)).contentTransition(.numericText())
+                Text(Fmt.percent(frac)).font(.system(size: 22, weight: .semibold)).contentTransition(.numericText())
             }
             .frame(width: 110, height: 110)
             VStack(alignment: .leading, spacing: 6) {

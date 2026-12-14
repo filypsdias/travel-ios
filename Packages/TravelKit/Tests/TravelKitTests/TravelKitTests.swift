@@ -200,6 +200,12 @@ final class TravelKitTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         return (LiveService(server: URL(string: "https://travel.example.com")!, token: "demo-token", cache: OfflineCache(directory: dir), session: session), session)
     }
+
+    func testPercentRoundsTheSameEverywhere() {
+        XCTAssertEqual(Fmt.percent(42_505.0 / 54_000), "79%")
+        XCTAssertEqual(Fmt.percent(0), "0%")
+        XCTAssertEqual(Fmt.percent(1.234), "123%")
+    }
 }
 
 /// Answers every request with the canned reply and remembers the last request (no network).
@@ -236,4 +242,5 @@ final class MockURL: URLProtocol, @unchecked Sendable {
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
+
 }

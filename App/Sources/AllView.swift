@@ -205,7 +205,7 @@ struct AllView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(share.map { "Budget · \(Int(($0 * 100).rounded()))%" } ?? "Budget").font(Theme.small).foregroundStyle(Theme.muted)
+                Text(share.map { "Budget · \(Fmt.percent($0))" } ?? "Budget").font(Theme.small).foregroundStyle(Theme.muted)
                 Text(Fmt.money(spent)).font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.ink)
                     .minimumScaleFactor(0.6).lineLimit(1).contentTransition(.numericText())
                 if let total { caption("of \(Fmt.money(total))") } else { caption("spent so far") }

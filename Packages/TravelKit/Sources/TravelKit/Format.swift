@@ -54,6 +54,9 @@ public enum Fmt {
     static let usd: NumberFormatter = { let f = NumberFormatter(); f.numberStyle = .currency; f.locale = Locale(identifier: "en_US"); f.currencyCode = "USD"; return f }()
 
     /// "R$ 4.629,64" or "US$ 120.00"
+    /// One rounding rule for every budget percentage (78.7% shows as 79%).
+    public static func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
+
     public static func money(_ v: Double?, _ currency: String? = "BRL") -> String {
         guard let v else { return "" }
         if currency == "USD" { return "US" + (usd.string(from: NSNumber(value: v)) ?? "$\(v)") }
