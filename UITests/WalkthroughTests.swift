@@ -48,6 +48,21 @@ final class WalkthroughTests: XCTestCase {
         e.tap(); return true
     }
 
+    /// Trips list → account menu → Account and data.
+    func openAccount() -> Bool {
+        guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
+        pause(0.8)
+        return tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier == 'openAccount' OR label == 'Account and data'")).firstMatch, timeout: 3)
+    }
+
+    /// The share sheet's own Close button, or a tap on the dimmed area above it.
+    func dismissShareSheet() {
+        let close = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'Cancel'}")).firstMatch
+        if close.waitForExistence(timeout: 2) && close.isHittable { close.tap() }
+        else { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap() }
+        pause()
+    }
+
     /// First launch: the four intro pages, Create account and Sign in, then the AI planner in the demo.
     func testIntroSignUpAndPlanner() throws {
         launch(["-intro"])
@@ -71,6 +86,13 @@ final class WalkthroughTests: XCTestCase {
         app.swipeDown(); pause(0.6)
         XCTAssertTrue(tapWhenReady(app.buttons["toSignIn"], timeout: 3), "Sign in from Create account")
         pause(); shot("a06-sign-in")
+        XCTAssertTrue(tapWhenReady(app.buttons["forgotPassword"], timeout: 3), "Forgot password on Sign in")
+        XCTAssertTrue(app.textFields["forgotEmail"].waitForExistence(timeout: 5), "Forgot password asks for the email")
+        XCTAssertTrue(app.buttons["sendForgot"].exists, "Forgot password can send the link")
+        pause(); shot("a06b-forgot-password")
+        // Sending would reach the real server, so the walkthrough only looks.
+        XCTAssertTrue(tapWhenReady(app.buttons["cancelForgot"], timeout: 3))
+        pause()
         XCTAssertTrue(tapWhenReady(app.buttons["useCode"], timeout: 3), "Connect with a code")
         pause(); shot("a07-pair-code")
         XCTAssertTrue(tapWhenReady(app.buttons["tryDemo"]), "Demo from the sign-in screen")
@@ -123,6 +145,30 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(trip.waitForExistence(timeout: 15), "Trips list shows the demo trip")
         pause(1.5)
         shot("01-trips")
+
+        XCTAssertTrue(openAccount(), "Account and data from the account menu")
+        let export = app.buttons["exportAccount"]
+        XCTAssertTrue(export.waitForExistence(timeout: 5), "Export my data")
+        pause(); shot("01a-account")
+        export.tap()
+        let share = app.buttons["exportAccount-share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "The export is ready to share")
+        if share.exists {
+            share.tap(); pause(2); shot("01b-export-share")
+            dismissShareSheet()
+        }
+        XCTAssertTrue(tapWhenReady(app.buttons["deleteAccount"]), "Delete account")
+        let explainer = app.descendants(matching: .any)["deleteExplainer"]
+        XCTAssertTrue(explainer.waitForExistence(timeout: 5), "Delete account explains what goes")
+        XCTAssertTrue(explainer.label.contains("handed to another member"), "Shared trips are handed on")
+        XCTAssertTrue(app.secureTextFields["deletePassword"].exists, "Delete account asks for the password")
+        XCTAssertFalse(app.buttons["confirmDelete"].isEnabled, "Nothing is deleted without the password")
+        pause(); shot("01c-delete-account")
+        XCTAssertTrue(tapWhenReady(app.buttons["cancelDelete"], timeout: 3))
+        pause()
+        XCTAssertTrue(tapWhenReady(app.buttons["closeAccount"], timeout: 3))
+        pause()
+
         trip.tap()
 
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
@@ -166,6 +212,22 @@ final class WalkthroughTests: XCTestCase {
         let budget = app.buttons["more-Budget"]
         if budget.waitForExistence(timeout: 5) {
             budget.tap(); pause(2); shot("13-budget")
+            if tapWhenReady(app.buttons["addExpense"], timeout: 3) {
+                let title = app.textFields["expenseTitle"]
+                XCTAssertTrue(title.waitForExistence(timeout: 5), "New expense form")
+                app.navigationBars["New expense"].swipeUp(); pause(0.6)
+                let picker = app.segmentedControls["expensePayment"]
+                let cash = picker.exists ? picker.buttons["Cash"] : app.buttons["Cash"].firstMatch
+                XCTAssertTrue(cash.waitForExistence(timeout: 3), "Paid with: Card, Cash or Other")
+                cash.tap(); pause(0.6)
+                title.tap(); title.typeText("Taxi to the hotel")
+                let amount = app.textFields["expenseAmount"]
+                amount.tap(); amount.typeText("80")
+                pause(0.6); shot("13a-expense-payment")
+                XCTAssertTrue(tapWhenReady(app.buttons["saveExpense"], timeout: 3))
+                XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' Cash '")).firstMatch.waitForExistence(timeout: 5), "The expense shows how it was paid")
+                pause(); shot("13b-budget-paid-cash")
+            }
             back()
         }
 
@@ -184,5 +246,23 @@ final class WalkthroughTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Demo only: deleting the made-up account signs out to the sign-in screen.
+    func testDeleteDemoAccount() throws {
+        launch(["-demo"])
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips list shows the demo trip")
+        XCTAssertTrue(openAccount(), "Account and data from the account menu")
+        XCTAssertTrue(tapWhenReady(app.buttons["deleteAccount"]), "Delete account")
+        let password = app.secureTextFields["deletePassword"]
+        XCTAssertTrue(password.waitForExistence(timeout: 5), "Delete account asks for the password")
+        password.tap(); password.typeText("demo-password")
+        let confirm = app.buttons["confirmDelete"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3) && confirm.isEnabled, "Delete is ready once the password is in")
+        pause(); shot("d01-delete-confirm")
+        confirm.tap()
+        XCTAssertTrue(app.buttons["authSubmit"].waitForExistence(timeout: 15), "Signed out to the sign-in screen")
+        XCTAssertFalse(app.buttons["trip-1"].exists)
+        pause(1.5); shot("d02-signed-out")
     }
 }
