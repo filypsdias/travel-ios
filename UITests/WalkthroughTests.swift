@@ -95,7 +95,9 @@ final class WalkthroughTests: XCTestCase {
         var tries = 0
         while !(menu.exists && menu.isHittable) && tries < 5 { scrollPage(); pause(0.6); tries += 1 }
         XCTAssertTrue(menu.exists, "Place menu on day 2")
-        if tapWhenReady(menu, timeout: 5) {
+        // The label image inside a Menu reports no hit point, so tap where it sits on screen.
+        if menu.waitForExistence(timeout: 5) {
+            menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             pause(0.8); shot("a12-place-menu")
             if tapWhenReady(app.buttons["Swap for something else"], timeout: 3) {
                 pause(2.5); shot("a13-planner-swapped")
