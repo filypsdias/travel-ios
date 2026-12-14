@@ -30,6 +30,12 @@ final class WalkthroughTests: XCTestCase {
         pause()
     }
 
+    /// Scroll from below the map so the swipe moves the page, not the map.
+    func scrollPage() {
+        let w = app.windows.firstMatch
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)))
+    }
+
     func tapWhenReady(_ e: XCUIElement, timeout: Double = 10) -> Bool {
         guard e.waitForExistence(timeout: timeout) else { return false }
         e.tap(); return true
@@ -74,14 +80,14 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["chip-Parks and playgrounds"]))
         XCTAssertTrue(app.staticTexts["planTitle"].waitForExistence(timeout: 15), "Draft appears on the Plan tab")
         pause(3); shot("a10-planner-draft")
-        app.swipeUp(); pause(1.2); shot("a11-planner-days")
+        scrollPage(); pause(1.2); shot("a11-planner-days")
 
-        app.swipeDown(); pause(0.6)
-        _ = tapWhenReady(app.buttons["dayChip-Day 2"], timeout: 3)
+        XCTAssertTrue(tapWhenReady(app.buttons["dayChip-Day 2"], timeout: 3), "Day filter")
         pause(1.5)
-        let menu = app.buttons["placeMenu-2-3"]
+        let menu = app.descendants(matching: .any).matching(identifier: "placeMenu-2-3").firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Place menu on day 2")
         var tries = 0
-        while menu.exists && !menu.isHittable && tries < 4 { app.swipeUp(); pause(0.6); tries += 1 }
+        while !menu.isHittable && tries < 4 { scrollPage(); pause(0.6); tries += 1 }
         if tapWhenReady(menu, timeout: 5) {
             pause(0.8); shot("a12-place-menu")
             if tapWhenReady(app.buttons["Swap for something else"], timeout: 3) {

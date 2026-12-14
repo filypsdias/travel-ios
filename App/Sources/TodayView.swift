@@ -68,7 +68,8 @@ struct TodayView: View {
             Text(full.trip.title).font(Theme.display(30)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                 .accessibilityIdentifier("tripTitle")
             Text(full.trip.destinations ?? "").font(Theme.body).foregroundStyle(Theme.muted)
-            Text("\(Fmt.range(full.trip.startDate, full.trip.endDate)) · \(full.travellers.count) travellers")
+            let people = full.travellers.isEmpty ? (full.trip.travelers ?? 0) : full.travellers.count
+            Text("\(Fmt.range(full.trip.startDate, full.trip.endDate))\(people > 0 ? " · \(people) travellers" : "")")
                 .font(Theme.small).foregroundStyle(Theme.ink)
             Divider().padding(.vertical, 8)
             HStack(spacing: 12) {
