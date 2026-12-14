@@ -168,9 +168,9 @@ struct PlannerView: View {
         _model = State(initialValue: PlannerModel(service: service))
     }
 
-    let ideas: [(emoji: String, text: String, tint: Color)] = [
-        ("🗽", "New York with a toddler", Color(hex: 0xE5F1FF)), ("🎢", "Orlando theme parks", Color(hex: 0xFFF3CC)),
-        ("🌸", "Lisbon in spring", Color(hex: 0xFFE3EA)), ("🥩", "Buenos Aires for food", Color(hex: 0xE3F5EA)),
+    let ideas: [(icon: String, text: String, tint: Color)] = [
+        ("building.2.fill", "New York with a toddler", Theme.blue), ("ticket.fill", "Orlando theme parks", Theme.orange),
+        ("leaf.fill", "Lisbon in spring", Color(hex: 0xE0457B)), ("fork.knife", "Buenos Aires for food", Theme.green),
     ]
 
     var body: some View {
@@ -308,8 +308,8 @@ struct PlannerView: View {
                 ForEach(ideas, id: \.text) { idea in
                     Button { send(idea.text) } label: {
                         HStack(spacing: 10) {
-                            Text(idea.emoji).font(.system(size: 16))
-                                .frame(width: 34, height: 34).background(idea.tint, in: .circle)
+                            Image(systemName: idea.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(idea.tint)
+                                .frame(width: 34, height: 34).background(idea.tint.opacity(0.14), in: .circle)
                             Text(idea.text).font(.system(size: 15)).foregroundStyle(Theme.ink.opacity(0.85))
                             Spacer()
                             Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted.opacity(0.6))
