@@ -61,14 +61,15 @@ struct OnboardingView: View {
         VStack(spacing: 26) {
             art(i).frame(minHeight: 110)
             VStack(spacing: 10) {
-                Text(slides[i].title).font(.system(size: 28, weight: .bold)).multilineTextAlignment(.center)
-                Text(slides[i].text).font(.system(size: 17)).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.88))
+                Text(slides[i].title).font(.system(size: 28, weight: .bold)).foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                Text(slides[i].text).font(.system(size: 17)).foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(.white)
         }
         .padding(.horizontal, 24).padding(.vertical, 36)
         .frame(maxWidth: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.rXl))
+        .glassEffect(.regular.tint(.white.opacity(0.55)), in: .rect(cornerRadius: Theme.rXl))
         .accessibilityIdentifier("introPage-\(i)")
     }
 
@@ -78,13 +79,13 @@ struct OnboardingView: View {
         case 0: chips([("Days", "calendar"), ("Checklist", "checklist"), ("Budget", "creditcard.fill")])
         case 1:
             VStack(spacing: 10) {
-                Text("Where do you want to go?").font(.system(size: 15, weight: .medium)).foregroundStyle(.white)
+                Text("Where do you want to go?").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 16).padding(.vertical, 11)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                    .background(Theme.soft, in: .rect(cornerRadius: 18))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text("New York in May, with Theo").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text("New York in May, with Theo").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 11)
-                    .background(.white, in: .rect(cornerRadius: 18))
+                    .background(Theme.blue, in: .rect(cornerRadius: 18))
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         case 2: chips([("Central Park Zoo", "mappin.circle.fill"), ("MoMA", "mappin.circle.fill")])
@@ -95,9 +96,9 @@ struct OnboardingView: View {
     func chips(_ items: [(String, String)]) -> some View {
         HStack(spacing: 8) {
             ForEach(items, id: \.0) { t, s in
-                Label(t, systemImage: s).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Label(t, systemImage: s).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 13).padding(.vertical, 9)
-                    .glassEffect(.regular, in: .capsule)
+                    .background(.white.opacity(0.9), in: .capsule)
             }
         }
     }

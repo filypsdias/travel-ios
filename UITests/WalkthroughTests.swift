@@ -47,10 +47,13 @@ final class WalkthroughTests: XCTestCase {
         pause()
         let name = app.textFields["regName"]
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Create account form")
-        name.tap(); name.typeText("Alex")
-        let email = app.textFields["email"]
-        email.tap(); email.typeText("alex@example.com")
+        name.tap(); name.typeText("Alex\n")
+        pause(0.6)
+        app.typeText("alex@example.com\n")
+        pause(0.6)
+        app.typeText("a-long-password\n")
         pause(0.6); shot("a05-register")
+        app.swipeDown(); pause(0.6)
         let signIn = app.segmentedControls.buttons["Sign in"]
         if tapWhenReady(signIn, timeout: 3) { pause(); shot("a06-sign-in") }
         let code = app.segmentedControls.buttons["Code"]

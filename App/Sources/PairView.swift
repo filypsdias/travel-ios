@@ -172,8 +172,21 @@ struct PairView: View {
         .padding(.horizontal, 16).frame(height: 52)
         .background(.white, in: .rect(cornerRadius: Theme.rMd))
         .overlay(RoundedRectangle(cornerRadius: Theme.rMd).stroke(field == f ? Theme.blue : Theme.line, lineWidth: field == f ? 2 : 1))
-        .submitLabel(.next)
+        .submitLabel(next(after: f) == nil ? .go : .next)
+        .onSubmit {
+            if let n = next(after: f) { field = n } else { field = nil; if ready { Task { await submit() } } }
+        }
         .accessibilityIdentifier(id)
+    }
+
+    /// Return moves down the form; on the last field it submits.
+    func next(after f: Field) -> Field? {
+        switch (app.authMode, f) {
+        case (.register, .name): .email
+        case (_, .email): .password
+        case (.register, .password): .repeatPassword
+        default: nil
+        }
     }
 
     func submit() async {
