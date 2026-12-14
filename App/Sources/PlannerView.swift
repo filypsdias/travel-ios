@@ -509,6 +509,8 @@ struct PlannerView: View {
                 Menu { placeActions(di, pi, p) } label: {
                     Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 32, height: 28).contentShape(.rect)
+                        .accessibilityLabel("More for \(p.name)")
+                        .accessibilityIdentifier("placeMenu-\(di + 1)-\(pi + 1)")
                 }
                 .accessibilityIdentifier("placeMenu-\(di + 1)-\(pi + 1)")
             }

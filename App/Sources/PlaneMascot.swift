@@ -61,10 +61,10 @@ struct PlaneMascot: View {
         let bob = flying ? sin(t * 7) * 2 : sin(t * 2.2) * 4
         let tilt = flying ? -8 : sin(t * 1.1) * 2
         let wing: Double = switch mood {
-        case .idle: 4 + sin(t * 3) * 5
-        case .wave: 38 + sin(t * 13) * 22
-        case .fly: 8 + sin(t * 10) * 12
-        case .cheer: 50 + sin(t * 18) * 14
+        case .idle: -16 + sin(t * 3) * 4
+        case .wave: 4 + sin(t * 13) * 26
+        case .fly: -6 + sin(t * 10) * 10
+        case .cheer: 18 + sin(t * 18) * 14
         }
         let blinkPhase = t.truncatingRemainder(dividingBy: 3.7)
         let blink = blinkPhase < 0.14 ? max(0.1, abs(blinkPhase - 0.07) / 0.07) : 1
@@ -73,7 +73,7 @@ struct PlaneMascot: View {
         let happy = mood == .cheer
 
         return ZStack {
-            Ellipse().fill(.black.opacity(0.08)).frame(width: 112 - bob * 2, height: 12).offset(y: 66)
+            Ellipse().fill(.black.opacity(0.08)).frame(width: 112 - bob * 2, height: 12).offset(y: 72)
 
             ZStack {
                 if flying {
@@ -86,7 +86,7 @@ struct PlaneMascot: View {
                 // Far wing, peeking over the back.
                 RoundedRectangle(cornerRadius: 10).fill(Self.wing.opacity(0.75))
                     .frame(width: 46, height: 18)
-                    .rotationEffect(.degrees(-wing * 0.6 - 18), anchor: .trailing)
+                    .rotationEffect(.degrees(-wing * 0.6 - 24), anchor: .trailing)
                     .offset(x: -6, y: -34)
                 // Tail.
                 RoundedRectangle(cornerRadius: 10).fill(Self.body2)
@@ -105,12 +105,12 @@ struct PlaneMascot: View {
                     .offset(x: 86)
                 Circle().fill(Self.sun).frame(width: 16, height: 16).offset(x: 82)
 
-                // Near wing, rooted under the body; it waves and flaps.
+                // Near wing, rooted at the belly and sweeping back below it; it waves and flaps.
                 RoundedRectangle(cornerRadius: 12).fill(Self.wing)
-                    .frame(width: 68, height: 24)
+                    .frame(width: 60, height: 22)
                     .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.25)).frame(width: 46, height: 4).padding(.top, 4) }
                     .rotationEffect(.degrees(wing), anchor: .trailing)
-                    .offset(x: -22, y: 22)
+                    .offset(x: -14, y: 40)
             }
             .rotationEffect(.degrees(tilt))
             .offset(y: bob)

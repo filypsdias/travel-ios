@@ -84,7 +84,12 @@ final class WalkthroughTests: XCTestCase {
 
         XCTAssertTrue(tapWhenReady(app.buttons["dayChip-Day 2"], timeout: 3), "Day filter")
         pause(1.5)
-        let menu = app.descendants(matching: .any).matching(identifier: "placeMenu-2-1").firstMatch
+        var menu = app.descendants(matching: .any).matching(identifier: "placeMenu-2-1").firstMatch
+        if !menu.waitForExistence(timeout: 2) {
+            // Some iOS versions name a Menu after its label's symbol instead of its identifier.
+            menu = app.descendants(matching: .any).matching(identifier: "planDay-2").firstMatch
+                .descendants(matching: .any).matching(identifier: "ellipsis").firstMatch
+        }
         var tries = 0
         while !(menu.exists && menu.isHittable) && tries < 5 { scrollPage(); pause(0.6); tries += 1 }
         XCTAssertTrue(menu.exists, "Place menu on day 2")
