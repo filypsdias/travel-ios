@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var account = false
     @State private var invites: [PendingInvite] = []
     @State private var joining = false
+    @State private var answering: PendingInvite?
 
     enum Filter: String, CaseIterable { case upcoming = "Upcoming", past = "Past", all = "All"
         var symbol: String { switch self { case .upcoming: "airplane.departure"; case .past: "clock.arrow.circlepath"; case .all: "square.grid.2x2.fill" } }
@@ -40,7 +41,7 @@ struct HomeView: View {
                     OfflineBanner(service: service).frame(maxWidth: .infinity)
                     ErrorBanner(message: $error)
                     ForEach(invites) { i in
-                        InviteCard(invite: i) { Task { await accept(i) } } decline: { Task { await decline(i) } }
+                        InviteCard(invite: i) { answering = i }
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
 
@@ -101,6 +102,12 @@ struct HomeView: View {
             }
             .sheet(isPresented: $account) { AccountView(service: service) }
             .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
+            .sheet(item: $answering) { i in
+                InviteSheet(invite: i, service: service) { id in
+                    withAnimation(Theme.spring) { invites.removeAll { $0.id == i.id } }
+                    if let id { opened(id) }
+                }
+            }
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
@@ -158,15 +165,6 @@ struct HomeView: View {
             }
         }
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1).offset(y: 1) }
-    }
-
-    func accept(_ i: PendingInvite) async {
-        do { let r = try await service.acceptInvite(i.id); withAnimation { invites.removeAll { $0.id == i.id } }; opened(r.tripId) }
-        catch { withAnimation { self.error = error.localizedDescription } }
-    }
-    func decline(_ i: PendingInvite) async {
-        do { let left = try await service.declineInvite(i.id); withAnimation(Theme.spring) { invites = left } }
-        catch { withAnimation { self.error = error.localizedDescription } }
     }
 
     func load() async {

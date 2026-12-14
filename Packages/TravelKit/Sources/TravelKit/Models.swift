@@ -275,6 +275,8 @@ public struct InviteTrip: Codable, Sendable, Hashable, Identifiable {
     public var startDate: String?
     public var endDate: String?
     public var ownerName: String?
+    /// How many people are on the trip already (owner included).
+    public var memberCount: Int?
 }
 
 /// An invite waiting for this account, shown as a card on the trips page.

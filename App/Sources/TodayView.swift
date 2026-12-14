@@ -41,7 +41,10 @@ struct TodayView: View {
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $sharing) {
                 NavigationStack {
-                    PeopleView(onLeft: { sharing = false; close() })
+                    // Owners land on the invite code, with who's going one tap away; everyone else sees who's going.
+                    Group {
+                        if model.isOwner { ShareCodeView(onLeft: { sharing = false; close() }) } else { PeopleView(onLeft: { sharing = false; close() }) }
+                    }
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { sharing = false }.accessibilityIdentifier("closeShare") } }
                 }
                 .environment(model)

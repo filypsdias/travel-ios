@@ -251,7 +251,8 @@ public actor DemoService: TravelService {
     public func joinPreview(code raw: String) async throws -> JoinPreview {
         let c = ShareCodes.clean(raw)
         if let mine = code, c == mine.code { return JoinPreview(trip: DemoData.card(full.trip, owner: "Alex"), role: mine.role, memberRole: .owner, expiresAt: mine.expiresAt) }
-        guard ShareCodes.looksValid(c) else { throw APIError(status: 404, message: "That code is wrong or has expired. Ask for a new one.") }
+        // Codes starting ZZ have ended, so the walkthrough can show a code that doesn't work.
+        guard ShareCodes.looksValid(c), !c.hasPrefix("ZZ") else { throw APIError(status: 404, message: "That code is wrong or has expired. Ask for a new one.") }
         return JoinPreview(trip: DemoData.chapada, role: .editor, memberRole: nil, expiresAt: nil)
     }
     public func join(code raw: String) async throws -> JoinResult {
@@ -348,13 +349,13 @@ public enum DemoData {
         return ShareCode(code: code, link: "https://travel.example.com/j/\(code)", role: role, createdAt: f.string(from: today), expiresAt: f.string(from: today.addingTimeInterval(7 * 86_400)))
     }
     static func card(_ t: Trip, owner: String) -> InviteTrip {
-        InviteTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, ownerName: owner)
+        InviteTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, ownerName: owner, memberCount: nil)
     }
     static func summary(_ f: TripFull) -> TripSummary {
         TripSummary(id: f.trip.id, title: f.trip.title, destinations: f.trip.destinations, startDate: f.trip.startDate, endDate: f.trip.endDate, travelers: f.trip.travelers,
                     role: f.trip.role, itemCount: f.items.count, photoCount: 0, memberCount: f.members.count, cover: nil, docWarnings: nil, suggestions: 0)
     }
-    static let chapada = InviteTrip(id: 9, title: "Chapada dos Veadeiros", destinations: "Alto Paraíso de Goiás", startDate: "2027-07-09", endDate: "2027-07-12", ownerName: "Rosa")
+    static let chapada = InviteTrip(id: 9, title: "Chapada dos Veadeiros", destinations: "Alto Paraíso de Goiás", startDate: "2027-07-09", endDate: "2027-07-12", ownerName: "Rosa", memberCount: 3)
     /// Waiting on the trips page: Rosa invited Alex by email.
     static let invite = PendingInvite(id: 500, role: .editor, createdAt: nil, invitedBy: "Rosa", trip: chapada)
 
