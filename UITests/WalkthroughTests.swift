@@ -22,6 +22,13 @@ final class WalkthroughTests: XCTestCase {
         add(a)
     }
 
+    /// Back out of a page pushed inside the Everything sheet (the trips list behind it has its own nav bar).
+    func back() {
+        let b = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Everything', 'Back'}")).firstMatch
+        if b.exists && b.isHittable { b.tap() } else { app.navigationBars.buttons.allElementsBoundByIndex.first { $0.isHittable }?.tap() }
+        pause()
+    }
+
     func pause(_ s: Double = 1.2) { Thread.sleep(forTimeInterval: s) }
 
     func tab(_ name: String) {
@@ -154,12 +161,12 @@ final class WalkthroughTests: XCTestCase {
             checklist.tap(); pause(); shot("11-checklist")
             let task = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-'")).firstMatch
             if task.exists { task.tap(); pause(1.2); shot("12-checklist-done") }
-            app.navigationBars.buttons.firstMatch.tap(); pause()
+            back()
         }
         let budget = app.buttons["more-Budget"]
         if budget.waitForExistence(timeout: 5) {
             budget.tap(); pause(2); shot("13-budget")
-            app.navigationBars.buttons.firstMatch.tap(); pause()
+            back()
         }
 
         let ask = app.buttons["more-Ask AI"]

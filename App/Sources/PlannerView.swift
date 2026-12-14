@@ -272,7 +272,7 @@ struct PlannerView: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
-            .onAppear { proxy.scrollTo("end", anchor: .bottom) }
+            .onAppear { if !model.messages.isEmpty { proxy.scrollTo("end", anchor: .bottom) } }
         }
     }
 
@@ -289,7 +289,7 @@ struct PlannerView: View {
                     tile(icon: "sparkles", title: "Plan it\nfor me", detail: "Tell me the dream, I do the rest", big: true)
                         .background(LinearGradient(colors: [PlaneMascot.body1, Theme.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .overlay(alignment: .topTrailing) {
-                            PlaneMascot(mood: .wave, size: 150).rotationEffect(.degrees(-8)).offset(x: 34, y: 34).allowsHitTesting(false)
+                            PlaneMascot(mood: .wave, size: 150).rotationEffect(.degrees(-8)).offset(x: 16, y: 30).allowsHitTesting(false)
                         }
                         .clipShape(.rect(cornerRadius: 28))
                 }

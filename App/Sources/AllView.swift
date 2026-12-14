@@ -236,7 +236,7 @@ struct AllView: View {
             VStack(alignment: .leading, spacing: 4) {
                 icon(symbol, colors)
                 Spacer(minLength: 0)
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
                 content()
             }
             .modifier(TileBox())
@@ -259,7 +259,7 @@ struct AllView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
                 content()
             }
             .modifier(TileBox())
