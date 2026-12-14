@@ -147,7 +147,7 @@ final class WalkthroughTests: XCTestCase {
             app.buttons["closePass"].tap(); pause()
         }
 
-        tab("More")
+        tab("All")
         shot("10-more")
         let checklist = app.buttons["more-Checklist"]
         if checklist.waitForExistence(timeout: 5) {

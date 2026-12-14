@@ -1,0 +1,299 @@
+import SwiftUI
+import MapKit
+import TravelKit
+
+/// "Everything" — what the All tab opens: a mini trip map, the Ask bar and a bento grid of every part of the trip.
+/// The other tabs keep their pages; this only replaces the old More list.
+struct AllView: View {
+    @Environment(TripModel.self) private var model
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    var close: () -> Void
+    var open: (TripTab) -> Void
+    @State private var cacheSize = 0
+
+    let gap: CGFloat = 8, row: CGFloat = 96
+
+    var body: some View {
+        if let full = model.full {
+            ScrollView {
+                VStack(spacing: 12) {
+                    mapCard(full)
+                    NavigationLink { AskView() } label: { askBar }
+                        .buttonStyle(.press)
+                        .accessibilityIdentifier("more-Ask AI")
+                    grid(full)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .background(Theme.paper.ignoresSafeArea())
+            .navigationTitle("Everything")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Button { close() } label: { Label("All trips", systemImage: "square.grid.2x2") }
+                        Button(role: .destructive) { close(); Task { await app.signOut() } } label: {
+                            Label(model.service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right")
+                        }
+                    } label: { Image(systemName: "person.crop.circle") }
+                    .accessibilityIdentifier("allAccount")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityIdentifier("closeAll")
+                }
+            }
+        }
+    }
+
+    // MARK: - Map and Ask
+
+    func mapCard(_ full: TripFull) -> some View {
+        let stops = full.items.filter { $0.lat != nil && $0.lng != nil && $0.status != .cancelled }
+            .sorted { (($0.startDate ?? "") + ($0.startTime ?? "")) < (($1.startDate ?? "") + ($1.startTime ?? "")) }
+        let coords = stops.map { CLLocationCoordinate2D(latitude: $0.lat!, longitude: $0.lng!) }
+        return Button { open(.days) } label: {
+            Map(initialPosition: .automatic, interactionModes: []) {
+                ForEach(Array(stops.enumerated()), id: \.element.id) { i, item in
+                    Annotation("", coordinate: coords[i]) {
+                        Circle().fill(Theme.color(for: item.kind)).frame(width: 12, height: 12)
+                            .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                            .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+                    }
+                }
+                if coords.count > 1 {
+                    MapPolyline(coordinates: coords)
+                        .stroke(Theme.blue.opacity(0.85), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 7]))
+                }
+            }
+            .mapStyle(.standard(pointsOfInterest: .excludingAll))
+            .allowsHitTesting(false)
+            .frame(height: 150)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(full.trip.destinations ?? full.trip.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text("\(full.days.count) days · \(stops.count) places").font(Theme.small).foregroundStyle(Theme.muted)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                .padding(10)
+            }
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.ink)
+                    .frame(width: 32, height: 32)
+                    .glassEffect(.regular, in: .circle)
+                    .padding(10)
+            }
+            .clipShape(.rect(cornerRadius: 24))
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("allMap")
+    }
+
+    var askBar: some View {
+        HStack(spacing: 10) {
+            PlaneMascot(mood: .idle, size: 36)
+            Text("Ask about this trip…").font(.system(size: 16)).foregroundStyle(Theme.muted)
+            Spacer()
+            Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 34, height: 34).background(Theme.blue, in: .circle)
+        }
+        .padding(.leading, 12).padding(.trailing, 10)
+        .frame(height: 56)
+        .background(.white, in: .capsule)
+        .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
+    }
+
+    // MARK: - Bento
+
+    func grid(_ full: TripFull) -> some View {
+        let todo = full.tasks.filter { $0.list == .todo }, todoDone = todo.filter(\.done).count
+        let packing = full.tasks.filter { $0.list == .packing }, packed = packing.filter(\.done).count
+        let toBuy = (full.shopping ?? []).filter { !$0.bought }.count
+        let bookings = full.bookings, booked = bookings.filter { $0.status == .booked || $0.status == .done }.count
+        let warnings = full.warningCount
+        let noteCount = full.items.filter { $0.kind == .note }.count + ((full.trip.notes ?? "").isEmpty ? 0 : 1)
+
+        return VStack(spacing: gap) {
+            HStack(spacing: gap) {
+                budgetTile.frame(height: row * 2 + gap)
+                VStack(spacing: gap) {
+                    tile("Checklist", "checklist", [0xFFB547, 0xF08C00]) {
+                        progress(Double(todoDone), of: Double(todo.count), tint: Theme.orange)
+                        caption(todo.isEmpty ? "Nothing yet" : "\(todoDone) of \(todo.count) done")
+                    } destination: { ChecklistView(list: .todo) }
+                    HStack(spacing: gap) {
+                        tile("Packing", "suitcase.fill", [0xFF8FB1, 0xE0457B]) {
+                            caption(packing.isEmpty ? "Start a list" : "\(packed)/\(packing.count) packed")
+                        } destination: { ChecklistView(list: .packing) }
+                        tile("Shopping", "bag.fill", [0x5DD88B, 0x1F9D55]) {
+                            caption(toBuy == 0 ? "All bought" : "\(toBuy) to buy")
+                        } destination: { ShoppingView() }
+                    }
+                }
+            }
+            HStack(spacing: gap) {
+                tile("People", "person.2.fill", [0xA78BFA, 0x7A5AF8]) {
+                    HStack(spacing: 6) {
+                        HStack(spacing: -8) {
+                            ForEach(full.members.prefix(3)) { m in
+                                Text(String(m.name.prefix(1)).uppercased())
+                                    .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(Color(hex: [0x7A5AF8, 0x0A84FF, 0xE0457B][m.id % 3]), in: .circle)
+                                    .overlay(Circle().stroke(.white, lineWidth: 2))
+                            }
+                        }
+                        caption("\(full.members.count) \(full.members.count == 1 ? "person" : "people")")
+                    }
+                } destination: { PeopleView() }
+                HStack(spacing: gap) {
+                    tile("Notes", "note.text", [0xA3ADBD, 0x6B7689]) {
+                        caption(noteCount == 0 ? "Write one" : "\(noteCount) \(noteCount == 1 ? "note" : "notes")")
+                    } destination: { NotesView() }
+                    tile("AI", "sparkles", [0x8FC2FF, 0x0A84FF], id: "AI settings") {
+                        caption("Settings")
+                    } destination: { AISettingsView() }
+                }
+            }
+            HStack(spacing: gap) {
+                tile("Photos", "photo.on.rectangle.angled", [0x6BB8FF, 0x0A84FF]) {
+                    if full.photos.isEmpty {
+                        caption("Add the first ones")
+                    } else {
+                        HStack(spacing: 4) {
+                            ForEach(full.photos.prefix(3)) { p in
+                                RemoteImage(path: p.urls?.thumb, service: model.service)
+                                    .frame(width: 28, height: 28).clipShape(.rect(cornerRadius: 6))
+                            }
+                            caption("\(full.photos.count)")
+                        }
+                    }
+                } destination: { PhotosView() }
+                tabTile("Docs", "wallet.pass.fill", [0xFF8A8F, 0xE5484D], badge: warnings, tab: .docs) {
+                    caption(warnings == 0 ? "All good" : "\(warnings) to check")
+                }
+            }
+            HStack(spacing: gap) {
+                tabTile("Bookings", "ticket.fill", [0x6BB8FF, 0x0A84FF], badge: 0, tab: .bookings) {
+                    caption(bookings.isEmpty ? "None yet" : bookings.count == booked ? "\(booked) booked" : "\(booked) booked · \(bookings.count - booked) to book")
+                }
+                offlineTile
+            }
+        }
+    }
+
+    var budgetTile: some View {
+        let spent = model.budget?.totalSpent ?? 0, total = model.budget?.totalBudget
+        let share = total.map { $0 > 0 ? min(1, spent / $0) : 0 }
+        return NavigationLink { BudgetView() } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top) {
+                    icon("brazilianrealsign", [0x5DD88B, 0x1F9D55])
+                    Spacer()
+                    if let share {
+                        ZStack {
+                            Circle().stroke(Theme.green.opacity(0.15), lineWidth: 6)
+                            Circle().trim(from: 0, to: share).stroke(Theme.green, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
+                        }
+                        .frame(width: 40, height: 40)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(share.map { "Budget · \(Int(($0 * 100).rounded()))%" } ?? "Budget").font(Theme.small).foregroundStyle(Theme.muted)
+                Text(Fmt.money(spent)).font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.ink)
+                    .minimumScaleFactor(0.6).lineLimit(1).contentTransition(.numericText())
+                if let total { caption("of \(Fmt.money(total))") } else { caption("spent so far") }
+            }
+            .modifier(TileBox())
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("more-Budget")
+    }
+
+    var offlineTile: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            icon(model.service.isDemo ? "theatermasks.fill" : "arrow.down.circle.fill", [0xA3ADBD, 0x6B7689])
+            Spacer(minLength: 0)
+            Text(model.service.isDemo ? "Demo trip" : "Offline").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+            if let live = model.service as? LiveService {
+                caption("\(Fmt.fileSize(cacheSize)) saved").onAppear { cacheSize = live.cache.bytes }
+            } else {
+                caption("Stays on this iPhone")
+            }
+        }
+        .modifier(TileBox())
+        .frame(height: row)
+    }
+
+    // MARK: - Pieces
+
+    func tile<C: View, D: View>(_ title: String, _ symbol: String, _ colors: [UInt32], id: String? = nil,
+                                @ViewBuilder content: () -> C, @ViewBuilder destination: @escaping () -> D) -> some View {
+        NavigationLink(destination: destination) {
+            VStack(alignment: .leading, spacing: 4) {
+                icon(symbol, colors)
+                Spacer(minLength: 0)
+                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                content()
+            }
+            .modifier(TileBox())
+        }
+        .buttonStyle(.press)
+        .frame(height: row)
+        .accessibilityIdentifier("more-\(id ?? title)")
+    }
+
+    /// Docs and Bookings are tabs already: the tile switches to the tab instead of opening a copy.
+    func tabTile<C: View>(_ title: String, _ symbol: String, _ colors: [UInt32], badge: Int, tab: TripTab, @ViewBuilder content: () -> C) -> some View {
+        Button { open(tab) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .top) {
+                    icon(symbol, colors)
+                    Spacer()
+                    if badge > 0 {
+                        Text("\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                            .frame(minWidth: 22, minHeight: 22).background(Theme.red, in: .capsule)
+                    }
+                }
+                Spacer(minLength: 0)
+                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                content()
+            }
+            .modifier(TileBox())
+        }
+        .buttonStyle(.press)
+        .frame(height: row)
+        .accessibilityIdentifier("more-\(title)")
+    }
+
+    func icon(_ symbol: String, _ colors: [UInt32]) -> some View {
+        Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: 32, height: 32)
+            .background(LinearGradient(colors: colors.map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 10))
+    }
+
+    func caption(_ text: String) -> some View {
+        Text(text).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    func progress(_ value: Double, of total: Double, tint: Color) -> some View {
+        Capsule().fill(tint.opacity(0.15)).frame(height: 5)
+            .overlay(alignment: .leading) {
+                GeometryReader { g in Capsule().fill(tint).frame(width: g.size.width * (total > 0 ? value / total : 0)) }
+            }
+            .padding(.vertical, 2)
+    }
+}
+
+private struct TileBox: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.white, in: .rect(cornerRadius: 22))
+            .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
+    }
+}

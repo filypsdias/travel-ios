@@ -3,14 +3,15 @@ import TravelKit
 
 enum TripTab: Hashable { case today, days, bookings, docs, more }
 
-/// One trip: a Liquid Glass tab bar (Today, Days, Bookings, Docs, More) that shrinks while scrolling,
-/// with Ask AI floating above it.
+/// One trip: a Liquid Glass tab bar (Today, Days, Bookings, Docs, All) that shrinks while scrolling,
+/// with Ask AI floating above it. All doesn't switch pages: it opens the Everything sheet over the current tab.
 struct TripView: View {
     @State private var model: TripModel
     var summary: TripSummary
     var close: () -> Void
     @State private var tab: TripTab = .today
     @State private var askOpen = false
+    @State private var allOpen = false
 
     init(model: TripModel, summary: TripSummary, close: @escaping () -> Void) {
         _model = State(initialValue: model)
@@ -21,7 +22,7 @@ struct TripView: View {
     var body: some View {
         Group {
             if model.full != nil {
-                TabView(selection: $tab) {
+                TabView(selection: Binding(get: { tab }, set: { if $0 == .more { allOpen = true } else { tab = $0 } })) {
                     Tab("Today", systemImage: "sun.max.fill", value: TripTab.today) {
                         NavigationStack { TodayView(tab: $tab, askOpen: $askOpen, close: close) }
                     }
@@ -35,8 +36,8 @@ struct TripView: View {
                         NavigationStack { DocsView() }
                     }
                     .badge(model.full?.warningCount ?? 0)
-                    Tab("More", systemImage: "ellipsis.circle.fill", value: TripTab.more) {
-                        NavigationStack { MoreView(close: close) }
+                    Tab("All", systemImage: "square.grid.2x2.fill", value: TripTab.more) {
+                        NavigationStack { AllView(close: close, open: open) }
                     }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
@@ -55,6 +56,7 @@ struct TripView: View {
                     .accessibilityIdentifier("askAccessory")
                 }
                 .sensoryFeedback(.selection, trigger: tab)
+                .sensoryFeedback(.selection, trigger: allOpen)
             } else {
                 loading
             }
@@ -66,7 +68,18 @@ struct TripView: View {
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
+        .sheet(isPresented: $allOpen) {
+            NavigationStack { AllView(close: close, open: open) }
+                .environment(model)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
         .task { await model.load(); await model.loadBudget() }
+    }
+
+    func open(_ t: TripTab) {
+        allOpen = false
+        tab = t
     }
 
     var loading: some View {
