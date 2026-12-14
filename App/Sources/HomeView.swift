@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var open: TripSummary?
     @State private var newTrip = false
     @State private var manualTrip = false
+    @State private var account = false
 
     enum Filter: String, CaseIterable { case upcoming = "Upcoming", past = "Past", all = "All"
         var symbol: String { switch self { case .upcoming: "airplane.departure"; case .past: "clock.arrow.circlepath"; case .all: "square.grid.2x2.fill" } }
@@ -65,6 +66,8 @@ struct HomeView: View {
                         if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
                         Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
                         Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
+                        Button("Account and data", systemImage: "person.text.rectangle") { account = true }
+                            .accessibilityIdentifier("openAccount")
                         Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             Task { await app.signOut() }
                         }
@@ -85,6 +88,7 @@ struct HomeView: View {
                 NewTripView(service: service) { id in opened(id) }
                     .presentationDetents([.large])
             }
+            .sheet(isPresented: $account) { AccountView(service: service) }
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }

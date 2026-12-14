@@ -112,6 +112,22 @@ final class AppModel {
         Reminders.clearAll()
         service = nil
     }
+
+    /// The server already removed the account and its devices: forget the token and go back to the sign-in screen.
+    func accountDeleted() async {
+        (service as? LiveService)?.cache.clear()
+        Keychain.delete("device-token")
+        UserDefaults.standard.removeObject(forKey: "userName")
+        Reminders.clearAll()
+        userName = ""
+        authMode = .register
+        service = nil
+    }
+
+    /// Signed out, so this goes straight to the server address on the sign-in screen.
+    func forgotPassword(server: String, email: String) async throws {
+        try await LiveService.forgotPassword(server: try Self.serverURL(server).1, email: email)
+    }
 }
 
 enum Keychain {
