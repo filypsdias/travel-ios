@@ -104,6 +104,11 @@ public protocol TravelService: Sendable {
     func file(_ path: String) async throws -> Data
     func signOut() async
 
+    /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.
+    func notifySettings() async throws -> NotifySettings
+    func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings
+    func alertFeed() async throws -> AlertFeed
+
     /// Everything the account holds, as the JSON file the server offers for download.
     func exportAccount() async throws -> Data
     /// Delete the account. Accounts made without a password send `nil` (the server then wants "confirm": "DELETE").

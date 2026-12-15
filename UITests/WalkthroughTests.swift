@@ -197,6 +197,11 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertFalse(app.buttons["confirmDelete"].isEnabled, "Nothing is deleted without the password")
         pause(); shot("01c-delete-account")
         XCTAssertTrue(dismiss(app.buttons["cancelDelete"]), "Delete account closes")
+        // Flight alerts: the same choices as the website, and this iPhone's permission.
+        XCTAssertTrue(tapWhenReady(app.buttons["openNotifications"], timeout: 5), "Account → Notifications")
+        XCTAssertTrue(app.switches["notifyCheckin"].waitForExistence(timeout: 5), "Flight alert choices")
+        pause(); shot("01d-notifications")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(dismiss(app.buttons["closeAccount"]), "Account closes")
 
         // The wallet: the next trip in front, the pocket counting down to it.

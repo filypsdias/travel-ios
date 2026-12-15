@@ -34,6 +34,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryUsageDescription: Travel adds the photos you pick to your trip and attaches document scans.
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.filypsdias.travel.flight-alerts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.filypsdias.travel

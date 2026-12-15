@@ -21,6 +21,14 @@ struct AccountView: View {
                     }
                 }
                 Section {
+                    NavigationLink { NotificationsView(service: service) } label: {
+                        Label("Notifications", systemImage: "bell.badge")
+                    }
+                    .accessibilityIdentifier("openNotifications")
+                } footer: {
+                    Text("Flight alerts: check in, go to the airport, time changes, take-off and landing.")
+                }
+                Section {
                     ExportButton(service: service, id: "exportAccount")
                 } header: {
                     Text("Your data")

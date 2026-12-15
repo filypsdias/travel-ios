@@ -598,6 +598,42 @@ final class TravelKitTests: XCTestCase {
         XCTAssertFalse(gone.tasks?.contains { $0.goalId == food.id } ?? true)
     }
 
+
+    func testFlightAlertFeedDecodes() throws {
+        let json = """
+        {"prefs":{"checkin":{"on":true,"hours":24},"leave":{"on":false,"hours":1.5},"changes":true,"live":true,"delay":false},
+         "upcoming":[{"id":"7-checkin","item_id":7,"trip_id":2,"kind":"checkin","at":1797341400000,"title":"Your flight is near: check in","body":"LA 3540 to São Paulo takes off tomorrow at 09:30."}],
+         "recent":[],"checked":1797300000000}
+        """
+        let feed = try Coders.decoder.decode(AlertFeed.self, from: Data(json.utf8))
+        XCTAssertEqual(feed.prefs.leave, .init(on: false, hours: 1.5))
+        XCTAssertFalse(feed.prefs.delay)
+        XCTAssertEqual(feed.upcoming.first?.itemId, 7)
+        XCTAssertEqual(feed.upcoming.first?.date, Date(timeIntervalSince1970: 1_797_341_400))
+    }
+
+    func testFlightAlertPlanShowsEachOnceAndNothingStale() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func alert(_ id: String, _ kind: String, _ offset: TimeInterval) -> FlightAlert {
+            FlightAlert(id: id, itemId: 7, tripId: 2, kind: kind, at: now.addingTimeInterval(offset), title: kind, body: "")
+        }
+        let checkin = alert("7-checkin", "checkin", 3600), leave = alert("7-leave", "leave", -60)
+        let takeoff = alert("7-takeoff", "takeoff", -600), oldChange = alert("7-change-1", "change", -3 * 3600)
+        var p = AlertPlanner.plan(AlertFeed(upcoming: [checkin, leave], recent: [oldChange, takeoff]), ledger: AlertLedger(), now: now)
+        XCTAssertEqual(p.schedule.map(\.id), ["7-checkin"], "a reminder still to come is scheduled on the phone")
+        XCTAssertEqual(p.show.map(\.id), ["7-leave", "7-takeoff"], "due now and fresh alerts show; one 3 hours old doesn't")
+
+        // Next check, same list: nothing shows twice, the reminder is scheduled again (its time may have moved).
+        p = AlertPlanner.plan(AlertFeed(upcoming: [checkin, leave], recent: [takeoff]), ledger: p.ledger, now: now.addingTimeInterval(60))
+        XCTAssertEqual(p.show, [])
+        XCTAssertEqual(p.schedule.map(\.id), ["7-checkin"])
+
+        // After its time the phone already showed the scheduled reminder, so a late server list doesn't repeat it.
+        let later = now.addingTimeInterval(2 * 3600)
+        p = AlertPlanner.plan(AlertFeed(upcoming: [FlightAlert(id: "7-checkin", itemId: 7, tripId: 2, kind: "checkin", at: later, title: "", body: "")]), ledger: p.ledger, now: later)
+        XCTAssertEqual(p.show, [])
+        XCTAssertEqual(p.schedule, [])
+    }
 }
 
 /// Answers every request with the canned reply and remembers the last request (no network).
@@ -634,5 +670,6 @@ final class MockURL: URLProtocol, @unchecked Sendable {
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
+
 
 }
