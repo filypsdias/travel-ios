@@ -9,6 +9,7 @@ struct TodayView: View {
     @Binding var askOpen: Bool
     var close: () -> Void
     @State private var openItem: Item?
+    @State private var sharing = false
 
     var body: some View {
         if let full = model.full {
@@ -31,11 +32,24 @@ struct TodayView: View {
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: "\(full.trip.title) · \(Fmt.range(full.trip.startDate, full.trip.endDate))") { Image(systemName: "square.and.arrow.up") }
+                    // The owner shares from here; everyone else sees who's in and their own access.
+                    Button { sharing = true } label: { Image(systemName: model.isOwner ? "person.crop.circle.badge.plus" : "person.2") }
+                        .accessibilityLabel(model.isOwner ? "Share trip" : "People").accessibilityIdentifier("shareTrip")
                 }
             }
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(isPresented: $sharing) {
+                NavigationStack {
+                    // Owners land on the invite code, with who's going one tap away; everyone else sees who's going.
+                    Group {
+                        if model.isOwner { ShareCodeView(onLeft: { sharing = false; close() }) } else { PeopleView(onLeft: { sharing = false; close() }) }
+                    }
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { sharing = false }.accessibilityIdentifier("closeShare") } }
+                }
+                .environment(model)
+                .presentationDetents([.large])
+            }
         }
     }
 
@@ -65,6 +79,7 @@ struct TodayView: View {
     func titleBlock(_ full: TripFull) -> some View {
         let owner = full.members.first { $0.role == .owner }
         return VStack(spacing: 8) {
+            if !model.isOwner { AccessChip() }
             Text(full.trip.title).font(Theme.display(30)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                 .accessibilityIdentifier("tripTitle")
             Text(full.trip.destinations ?? "").font(Theme.body).foregroundStyle(Theme.muted)

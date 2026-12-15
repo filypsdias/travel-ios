@@ -140,8 +140,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     struct ItemBox: Decodable { var item: Item }
     struct PhotoBox: Decodable { var photo: Photo }
     struct Created: Decodable { var trip: Trip }
-    struct Invite: Decodable { var link: String }
-    struct MemberAdded: Decodable { var invite: Invite? }
+    struct SentInvites: Decodable { var invites: [SentInvite] }
+    struct Pending: Decodable { var invites: [PendingInvite] }
+    struct CodeBox: Decodable { var code: ShareCode? }
     struct Models: Decodable { var models: [String] }
 
     // MARK: endpoints (src/server.mjs)
@@ -184,13 +185,34 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     public func deletePass(_ id: Int) async throws -> [Pass] { try await write("DELETE", "/api/passes/\(id)", nil, as: Passes.self).passes }
 
-    public func addMember(trip: Int, email: String, role: Role) async throws -> String? {
-        try await write("POST", "/api/trips/\(trip)/members", ["email": .string(email), "role": .string(role.rawValue)], as: MemberAdded.self).invite?.link
+    public func inviteMember(trip: Int, email: String, role: Role) async throws -> [SentInvite] {
+        try await write("POST", "/api/trips/\(trip)/members", ["email": .string(email), "role": .string(role.rawValue)], as: SentInvites.self).invites
+    }
+    public func cancelInvite(trip: Int, invite: Int) async throws -> [SentInvite] {
+        try await write("DELETE", "/api/trips/\(trip)/invites/\(invite)", nil, as: SentInvites.self).invites
     }
     public func setRole(trip: Int, member: Int, role: Role) async throws -> [Member] {
         try await write("PATCH", "/api/trips/\(trip)/members/\(member)", ["role": .string(role.rawValue)], as: Members.self).members
     }
     public func removeMember(trip: Int, member: Int) async throws { try await write("DELETE", "/api/trips/\(trip)/members/\(member)", nil) }
+
+    public func shareCode(trip: Int) async throws -> ShareCode? { try await write("GET", "/api/trips/\(trip)/share", nil, as: CodeBox.self).code }
+    public func newShareCode(trip: Int, role: Role) async throws -> ShareCode {
+        guard let c = try await write("POST", "/api/trips/\(trip)/share", ["role": .string(role.rawValue)], as: CodeBox.self).code else { throw APIError(status: 500, message: "No code came back. Try again.") }
+        return c
+    }
+    public func setShareRole(trip: Int, role: Role) async throws -> ShareCode {
+        guard let c = try await write("PATCH", "/api/trips/\(trip)/share", ["role": .string(role.rawValue)], as: CodeBox.self).code else { throw APIError(status: 404, message: "There's no invite code. Make one first.") }
+        return c
+    }
+    public func revokeShareCode(trip: Int) async throws { try await write("DELETE", "/api/trips/\(trip)/share", nil) }
+    public func pendingInvites() async throws -> [PendingInvite] { try await write("GET", "/api/invites", nil, as: Pending.self).invites }
+    public func acceptInvite(_ id: Int) async throws -> JoinResult { try await write("POST", "/api/invites/\(id)/accept", [:], as: JoinResult.self) }
+    public func declineInvite(_ id: Int) async throws -> [PendingInvite] { try await write("POST", "/api/invites/\(id)/decline", [:], as: Pending.self).invites }
+    public func joinPreview(code: String) async throws -> JoinPreview {
+        try await write("GET", "/api/join/\(ShareCodes.clean(code))", nil, as: JoinPreview.self)
+    }
+    public func join(code: String) async throws -> JoinResult { try await write("POST", "/api/join", ["code": .string(ShareCodes.clean(code))], as: JoinResult.self) }
 
     public func uploadPhoto(trip: Int, data: Data, name: String, takenAt: Date?) async throws -> Photo {
         var q = URLComponents(); q.path = "/api/trips/\(trip)/photos"

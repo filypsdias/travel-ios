@@ -193,6 +193,93 @@ final class TravelKitTests: XCTestCase {
         catch let e as APIError { XCTAssertTrue(e.isSignedOut) }
     }
 
+    func testShareCodes() {
+        XCTAssertEqual(ShareCodes.clean(" lx7k-4p9q "), "LX7K4P9Q")
+        XCTAssertEqual(ShareCodes.clean("https://travel.example.com/j/LX7K4P9Q"), "LX7K4P9Q")
+        XCTAssertEqual(ShareCodes.clean("https://travel.example.com/#join=lx7k4p9q"), "LX7K4P9Q")
+        XCTAssertEqual(ShareCodes.display("lx7k4p9q"), "LX7K-4P9Q")
+        XCTAssertTrue(ShareCodes.looksValid("LX7K 4P9Q"))
+        XCTAssertFalse(ShareCodes.looksValid("LX7K4P9"), "too short")
+        XCTAssertFalse(ShareCodes.looksValid("LX7K4P90"), "0 is never in a code")
+        XCTAssertEqual(ShareCodes.label(.viewer), "View only")
+        XCTAssertEqual(ShareCodes.label(.editor), "Can edit")
+    }
+
+    func testDecodesSharing() throws {
+        let json = #"""
+        {"trip":{"id":3,"title":"Rio","role":"viewer"},"members":[],"items":[],"photos":[],"travellers":[],
+         "tasks":[{"id":1,"list":"packing","title":"Towels","done":true,"private":false},{"id":2,"list":"todo","title":"Mine","done":false,"private":true}],
+         "shopping":[{"id":5,"title":"Gift","bought":false,"private":true}],
+         "invites":[{"id":9,"user_id":4,"email":"bruno@example.com","name":"Bruno","role":"editor","created_at":"2026-12-14T10:00:00Z"}]}
+        """#
+        let f = try Coders.decoder.decode(TripFull.self, from: Data(json.utf8))
+        XCTAssertEqual(f.tasks.map(\.isPrivate), [false, true])
+        XCTAssertEqual(f.shopping?.first?.isPrivate, true)
+        XCTAssertEqual(f.invites?.first?.name, "Bruno")
+        let p = try Coders.decoder.decode([PendingInvite].self, from: Data(#"[{"id":1,"role":"editor","invited_by":"Alex","trip":{"id":3,"title":"Rio","owner_name":"Alex"}}]"#.utf8))
+        XCTAssertEqual(p.first?.trip.ownerName, "Alex")
+        let j = try Coders.decoder.decode(JoinPreview.self, from: Data(#"{"trip":{"id":3,"title":"Rio"},"role":"viewer","member_role":null,"expires_at":"2026-12-21T10:00:00Z"}"#.utf8))
+        XCTAssertNil(j.memberRole)
+    }
+
+    func testSharingRequests() async throws {
+        let (api, _) = mocked()
+        let code = #"{"code":{"code":"LX7K4P9Q","link":"https://travel.example.com/j/LX7K4P9Q","role":"editor","created_at":"x","expires_at":"2026-12-21T10:00:00Z"}}"#
+        MockURL.reply(201, code)
+        let c = try await api.newShareCode(trip: 3, role: .editor)
+        XCTAssertEqual(c.role, .editor)
+        XCTAssertEqual(MockURL.last?.httpMethod, "POST")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/3/share")
+        XCTAssertEqual(MockURL.lastBody, ["role": "editor"])
+
+        MockURL.reply(200, #"{"code":null}"#)
+        let none = try await api.shareCode(trip: 3)
+        XCTAssertNil(none)
+
+        MockURL.reply(201, #"{"invite":{"id":9,"email":"bruno@example.com","name":"Bruno","role":"viewer"},"invites":[{"id":9,"email":"bruno@example.com","name":"Bruno","role":"viewer"}]}"#)
+        let sent = try await api.inviteMember(trip: 3, email: "bruno@example.com", role: .viewer)
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/3/members")
+
+        MockURL.reply(200, #"{"trip_id":3,"role":"viewer","joined":true}"#)
+        let joined = try await api.join(code: "lx7k-4p9q")
+        XCTAssertEqual(joined.tripId, 3)
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/join")
+        XCTAssertEqual(MockURL.lastBody, ["code": "LX7K4P9Q"])
+
+        MockURL.reply(404, #"{"error":"That code is wrong or has expired. Ask for a new one."}"#)
+        do { _ = try await api.joinPreview(code: "AAAA-BBBB"); XCTFail("wrong code should throw") }
+        catch let e as APIError { XCTAssertEqual(e.status, 404) }
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/join/AAAABBBB")
+    }
+
+    func testDemoViewerRules() async throws {
+        let demo = DemoService()
+        let rio = try await demo.trip(8)
+        XCTAssertEqual(rio.trip.role, .viewer)
+        // A viewer's new item is private; ticking a shared item works, editing it doesn't.
+        let tasks = try await demo.addTask(trip: 8, ["title": "Snorkel", "list": "packing"])
+        XCTAssertEqual(tasks.last?.isPrivate, true)
+        _ = try await demo.updateTask(91, ["done": true])
+        do { _ = try await demo.updateTask(91, ["title": "Renamed"]); XCTFail("viewer can't rename a shared item") }
+        catch let e as APIError { XCTAssertEqual(e.status, 403) }
+        do { _ = try await demo.deleteShopping(96); XCTFail("viewer can't delete a shared item") }
+        catch let e as APIError { XCTAssertEqual(e.status, 403) }
+        let shop = try await demo.deleteShopping(98)
+        XCTAssertFalse(shop.contains { $0.id == 98 })
+        // On the family trip Alex is the owner: the invite code and email invites.
+        let code = try await demo.newShareCode(trip: 1, role: .editor)
+        XCTAssertEqual(code.role, .editor)
+        let preview = try await demo.joinPreview(code: ShareCodes.display(code.code))
+        XCTAssertEqual(preview.memberRole, .owner)
+        do { _ = try await demo.inviteMember(trip: 1, email: "someone@gmail.com", role: .viewer); XCTFail("no account") }
+        catch let e as APIError { XCTAssertEqual(e.status, 404) }
+        let pending = try await demo.pendingInvites()
+        let r = try await demo.acceptInvite(pending[0].id)
+        let all = try await demo.trips()
+        XCTAssertTrue(all.contains { $0.id == r.tripId && $0.role == .editor })
+    }
+
     func mocked() -> (LiveService, URLSession) {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURL.self]

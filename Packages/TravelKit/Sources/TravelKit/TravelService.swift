@@ -40,9 +40,26 @@ public protocol TravelService: Sendable {
 
     func deletePass(_ id: Int) async throws -> [Pass]
 
-    func addMember(trip: Int, email: String, role: Role) async throws -> String?
+    // Sharing (owner only, except leaving, joining and answering invites).
+    /// Invite an existing Travel account by email; they see it on their trips page. Returns the invites still waiting.
+    func inviteMember(trip: Int, email: String, role: Role) async throws -> [SentInvite]
+    func cancelInvite(trip: Int, invite: Int) async throws -> [SentInvite]
     func setRole(trip: Int, member: Int, role: Role) async throws -> [Member]
+    /// Remove someone, or leave the trip when `member` is you.
     func removeMember(trip: Int, member: Int) async throws
+    /// The trip's invite code, or nil when there is none (never made, expired or turned off).
+    func shareCode(trip: Int) async throws -> ShareCode?
+    /// A new code that works for 7 days, any number of times; the old one stops working.
+    func newShareCode(trip: Int, role: Role) async throws -> ShareCode
+    /// Change whether the current code joins as view only or can edit, keeping the same code.
+    func setShareRole(trip: Int, role: Role) async throws -> ShareCode
+    func revokeShareCode(trip: Int) async throws
+    func pendingInvites() async throws -> [PendingInvite]
+    func acceptInvite(_ id: Int) async throws -> JoinResult
+    func declineInvite(_ id: Int) async throws -> [PendingInvite]
+    /// What a code opens, before joining.
+    func joinPreview(code: String) async throws -> JoinPreview
+    func join(code: String) async throws -> JoinResult
 
     func uploadPhoto(trip: Int, data: Data, name: String, takenAt: Date?) async throws -> Photo
     func putPhotoVariant(_ id: Int, variant: String, jpeg: Data) async throws

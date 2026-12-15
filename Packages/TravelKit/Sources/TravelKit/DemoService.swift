@@ -10,12 +10,22 @@ public actor DemoService: TravelService {
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
     var deleted = false
+    /// Maria's trip, shared with Alex as view only.
+    var shared: TripFull
+    var left = false
+    var code: ShareCode?
+    var pending: [PendingInvite]
+    /// Trips joined in this session, from an invite or a code.
+    var joined: [PendingInvite] = []
     let today: Date
     let user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true)
 
     public init(today: Date = Date()) {
         self.today = today
         full = DemoData.trip(today: today)
+        shared = DemoData.sharedTrip
+        code = DemoData.shareCode(today: today, role: .viewer, code: "LX7K4P9Q")
+        pending = [DemoData.invite]
         budgetData = DemoData.budget
         settings = AISettings(provider: "builtin", model: "demo", hasKey: false, keyHint: nil, providers: DemoData.providers)
     }
@@ -37,8 +47,14 @@ public actor DemoService: TravelService {
                             itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: nil,
                             docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0),
                 DemoData.pastTrip]
+            + (left ? [] : [DemoData.summary(shared)])
+            + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user)) }
     }
-    public func trip(_ id: Int) async throws -> TripFull { planned[id] ?? full }
+    public func trip(_ id: Int) async throws -> TripFull {
+        if id == shared.trip.id && !left { return shared }
+        if let j = joined.first(where: { $0.trip.id == id }) { return DemoData.joinedTrip(j, me: user) }
+        return planned[id] ?? full
+    }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws {
         if let n = body["notes"]?.string { full.trip.notes = n }
@@ -81,30 +97,70 @@ public actor DemoService: TravelService {
     }
     public func deleteExpense(_ id: Int) async throws -> BudgetData { budgetData.expenses.removeAll { $0.id == id }; return budgetData }
 
+    // Tasks and shopping live on the family trip (owner) or on Maria's shared trip, where Alex is a viewer and the
+    // server's rules apply: Alex's own items are private, and on shared items Alex can only tick.
+    func withTrip<T>(_ tripId: Int, _ f: (inout TripFull) throws -> T) rethrows -> T {
+        if tripId == shared.trip.id { return try f(&shared) }
+        if planned[tripId] != nil { return try f(&planned[tripId]!) }
+        return try f(&full)
+    }
+    func tripOf(task id: Int) -> Int { shared.tasks.contains { $0.id == id } ? shared.trip.id : full.trip.id }
+    func tripOf(shop id: Int) -> Int { (shared.shopping ?? []).contains { $0.id == id } ? shared.trip.id : full.trip.id }
+    static let viewerNo = APIError(status: 403, message: "You can tick this, but only the owner and editors can change it.")
+
     public func addTask(trip: Int, _ body: Body) async throws -> [TripTask] {
-        full.tasks.append(TripTask(id: newId(), list: TaskList(rawValue: body["list"]?.string ?? "") ?? .todo, title: body["title"]?.string ?? "To-do",
-                                   notes: body["notes"]?.string, dueDate: body["due_date"]?.string, remindDate: body["remind_date"]?.string, remindTime: body["remind_time"]?.string, done: false))
-        return full.tasks
+        let id = newId()
+        return withTrip(trip) { t in
+            let mine = t.trip.role == .viewer || body["private"] == .bool(true)
+            t.tasks.append(TripTask(id: id, list: TaskList(rawValue: body["list"]?.string ?? "") ?? .todo, title: body["title"]?.string ?? "To-do",
+                                    notes: body["notes"]?.string, dueDate: body["due_date"]?.string, remindDate: body["remind_date"]?.string, remindTime: body["remind_time"]?.string,
+                                    done: false, private: mine))
+            return t.tasks
+        }
     }
     public func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask] {
-        if let i = full.tasks.firstIndex(where: { $0.id == id }) {
-            if case .bool(let d)? = body["done"] { full.tasks[i].done = d }
-            if let t = body["title"]?.string { full.tasks[i].title = t }
+        try withTrip(tripOf(task: id)) { t in
+            guard let i = t.tasks.firstIndex(where: { $0.id == id }) else { return t.tasks }
+            if t.trip.role == .viewer && !t.tasks[i].isPrivate && Set(body.keys) != ["done"] { throw Self.viewerNo }
+            if case .bool(let d)? = body["done"] { t.tasks[i].done = d }
+            if let v = body["title"]?.string { t.tasks[i].title = v }
+            return t.tasks
         }
-        return full.tasks
     }
-    public func deleteTask(_ id: Int) async throws -> [TripTask] { full.tasks.removeAll { $0.id == id }; return full.tasks }
+    public func deleteTask(_ id: Int) async throws -> [TripTask] {
+        try withTrip(tripOf(task: id)) { t in
+            if t.trip.role == .viewer, t.tasks.first(where: { $0.id == id })?.isPrivate == false { throw Self.viewerNo }
+            t.tasks.removeAll { $0.id == id }
+            return t.tasks
+        }
+    }
 
     public func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem] {
-        full.shopping = (full.shopping ?? []) + [ShopItem(id: newId(), title: body["title"]?.string ?? "Item", url: body["url"]?.string, store: nil, price: body["price"]?.number,
-                                                          currency: body["currency"]?.string ?? "USD", qty: Int(body["qty"]?.number ?? 1), who: nil, notes: body["notes"]?.string, bought: false)]
-        return full.shopping ?? []
+        let id = newId()
+        return withTrip(trip) { t in
+            let mine = t.trip.role == .viewer || body["private"] == .bool(true)
+            t.shopping = (t.shopping ?? []) + [ShopItem(id: id, title: body["title"]?.string ?? "Item", url: body["url"]?.string, store: nil, price: body["price"]?.number,
+                                                        currency: body["currency"]?.string ?? "USD", qty: Int(body["qty"]?.number ?? 1), who: nil, notes: body["notes"]?.string,
+                                                        bought: false, private: mine)]
+            return t.shopping ?? []
+        }
     }
     public func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem] {
-        if let i = full.shopping?.firstIndex(where: { $0.id == id }), case .bool(let b)? = body["bought"] { full.shopping?[i].bought = b }
-        return full.shopping ?? []
+        try withTrip(tripOf(shop: id)) { t in
+            guard let i = t.shopping?.firstIndex(where: { $0.id == id }) else { return t.shopping ?? [] }
+            if t.trip.role == .viewer && t.shopping?[i].isPrivate == false { throw APIError(status: 403, message: "Only the owner and editors can change the shared list.") }
+            if case .bool(let b)? = body["bought"] { t.shopping?[i].bought = b }
+            if let v = body["title"]?.string { t.shopping?[i].title = v }
+            return t.shopping ?? []
+        }
     }
-    public func deleteShopping(_ id: Int) async throws -> [ShopItem] { full.shopping?.removeAll { $0.id == id }; return full.shopping ?? [] }
+    public func deleteShopping(_ id: Int) async throws -> [ShopItem] {
+        try withTrip(tripOf(shop: id)) { t in
+            if t.trip.role == .viewer, t.shopping?.first(where: { $0.id == id })?.isPrivate == false { throw APIError(status: 403, message: "Only the owner and editors can change the shared list.") }
+            t.shopping?.removeAll { $0.id == id }
+            return t.shopping ?? []
+        }
+    }
 
     public func addTraveller(trip: Int, name: String?, isSelf: Bool) async throws -> [Traveller] {
         full.travellers.append(Traveller(id: newId(), name: isSelf ? "Alex" : (name ?? "Traveller"), sort: full.travellers.count, userId: isSelf ? 1 : nil,
@@ -145,15 +201,66 @@ public actor DemoService: TravelService {
 
     public func deletePass(_ id: Int) async throws -> [Pass] { full.passes?.removeAll { $0.id == id }; return full.passes ?? [] }
 
-    public func addMember(trip: Int, email: String, role: Role) async throws -> String? {
-        full.members.append(Member(id: newId(), email: email, name: email.components(separatedBy: "@").first?.capitalized ?? email, role: role, hasPassword: false))
-        return "https://example.com/#setup=demo"
+    public func inviteMember(trip: Int, email: String, role: Role) async throws -> [SentInvite] {
+        let e = email.trimmingCharacters(in: .whitespaces).lowercased()
+        guard e.contains("@"), e.contains(".") else { throw APIError(status: 400, message: "Enter a valid email address.") }
+        // In the demo, addresses at example.com have accounts; anything else gets the server's answer for "no account".
+        guard e.hasSuffix("@example.com") else { throw APIError(status: 404, message: "No Travel account uses that email. Send them the invite code instead.") }
+        if full.members.contains(where: { $0.email == e }) { throw APIError(status: 409, message: "They're already on this trip.") }
+        if (full.invites ?? []).contains(where: { $0.email == e }) { throw APIError(status: 409, message: "You already invited them.") }
+        let name = e.components(separatedBy: "@").first?.capitalized ?? e
+        full.invites = (full.invites ?? []) + [SentInvite(id: newId(), userId: nil, email: e, name: name, role: role, createdAt: nil)]
+        return full.invites ?? []
     }
+    public func cancelInvite(trip: Int, invite: Int) async throws -> [SentInvite] { full.invites?.removeAll { $0.id == invite }; return full.invites ?? [] }
     public func setRole(trip: Int, member: Int, role: Role) async throws -> [Member] {
-        if let i = full.members.firstIndex(where: { $0.id == member }) { full.members[i].role = role }
+        guard let i = full.members.firstIndex(where: { $0.id == member }) else { throw APIError(status: 404, message: "Not shared with that person.") }
+        if role == .owner {
+            // Handing over the trip: the old owner stays on as an editor, as on the server.
+            if let o = full.members.firstIndex(where: { $0.role == .owner }) { full.members[o].role = .editor }
+            full.trip.role = member == user.id ? .owner : .editor
+        }
+        full.members[i].role = role
         return full.members
     }
-    public func removeMember(trip: Int, member: Int) async throws { full.members.removeAll { $0.id == member } }
+    public func removeMember(trip: Int, member: Int) async throws {
+        if trip == shared.trip.id { left = true; return }
+        full.members.removeAll { $0.id == member }
+    }
+
+    public func shareCode(trip: Int) async throws -> ShareCode? { code }
+    public func newShareCode(trip: Int, role: Role) async throws -> ShareCode {
+        let c = DemoData.shareCode(today: today, role: role, code: code == nil || code?.code == "LX7K4P9Q" ? "M3RT6WQA" : "LX7K4P9Q")
+        code = c
+        return c
+    }
+    public func setShareRole(trip: Int, role: Role) async throws -> ShareCode {
+        guard var c = code else { throw APIError(status: 404, message: "There's no invite code. Make one first.") }
+        c.role = role; code = c
+        return c
+    }
+    public func revokeShareCode(trip: Int) async throws { code = nil }
+    public func pendingInvites() async throws -> [PendingInvite] { pending }
+    public func acceptInvite(_ id: Int) async throws -> JoinResult {
+        guard let i = pending.first(where: { $0.id == id }) else { throw APIError(status: 404, message: "Invite not found.") }
+        pending.removeAll { $0.id == id }
+        joined.append(i)
+        return JoinResult(tripId: i.trip.id, role: i.role, joined: true)
+    }
+    public func declineInvite(_ id: Int) async throws -> [PendingInvite] { pending.removeAll { $0.id == id }; return pending }
+    public func joinPreview(code raw: String) async throws -> JoinPreview {
+        let c = ShareCodes.clean(raw)
+        if let mine = code, c == mine.code { return JoinPreview(trip: DemoData.card(full.trip, owner: "Alex"), role: mine.role, memberRole: .owner, expiresAt: mine.expiresAt) }
+        // Codes starting ZZ have ended, so the walkthrough can show a code that doesn't work.
+        guard ShareCodes.looksValid(c), !c.hasPrefix("ZZ") else { throw APIError(status: 404, message: "That code is wrong or has expired. Ask for a new one.") }
+        return JoinPreview(trip: DemoData.chapada, role: .editor, memberRole: nil, expiresAt: nil)
+    }
+    public func join(code raw: String) async throws -> JoinResult {
+        let p = try await joinPreview(code: raw)
+        if let r = p.memberRole { return JoinResult(tripId: p.trip.id, role: r, joined: false) }
+        if !joined.contains(where: { $0.trip.id == p.trip.id }) { joined.append(PendingInvite(id: newId(), role: p.role, invitedBy: p.trip.ownerName ?? "", trip: p.trip)) }
+        return JoinResult(tripId: p.trip.id, role: p.role, joined: true)
+    }
 
     public func uploadPhoto(trip: Int, data: Data, name: String, takenAt: Date?) async throws -> Photo {
         let p = Photo(id: newId(), caption: "", takenAt: nil, width: nil, height: nil, urls: nil)
@@ -235,6 +342,59 @@ public enum DemoData {
         AIProviderInfo(id: "gemini", label: "Gemini (Google)", needsKey: true, defaultModel: "gemini-2.5-flash", keyUrl: "https://aistudio.google.com/apikey"),
     ]
 
+    // MARK: Sharing
+
+    static func shareCode(today: Date, role: Role, code: String) -> ShareCode {
+        let f = ISO8601DateFormatter()
+        return ShareCode(code: code, link: "https://travel.example.com/j/\(code)", role: role, createdAt: f.string(from: today), expiresAt: f.string(from: today.addingTimeInterval(7 * 86_400)))
+    }
+    static func card(_ t: Trip, owner: String) -> InviteTrip {
+        InviteTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, ownerName: owner, memberCount: nil)
+    }
+    static func summary(_ f: TripFull) -> TripSummary {
+        TripSummary(id: f.trip.id, title: f.trip.title, destinations: f.trip.destinations, startDate: f.trip.startDate, endDate: f.trip.endDate, travelers: f.trip.travelers,
+                    role: f.trip.role, itemCount: f.items.count, photoCount: 0, memberCount: f.members.count, cover: nil, docWarnings: nil, suggestions: 0)
+    }
+    static let chapada = InviteTrip(id: 9, title: "Chapada dos Veadeiros", destinations: "Alto Paraíso de Goiás", startDate: "2027-07-09", endDate: "2027-07-12", ownerName: "Rosa", memberCount: 3)
+    /// Waiting on the trips page: Rosa invited Alex by email.
+    static let invite = PendingInvite(id: 500, role: .editor, createdAt: nil, invitedBy: "Rosa", trip: chapada)
+
+    static func joinedTrip(_ i: PendingInvite, me: User) -> TripFull {
+        let trip = Trip(id: i.trip.id, title: i.trip.title, destinations: i.trip.destinations, startDate: i.trip.startDate, endDate: i.trip.endDate, travelers: 3,
+                        notes: "", coverPhotoId: nil, cover: nil, role: i.role, updatedAt: nil)
+        let members = [Member(id: 3, email: "grandma@example.com", name: i.invitedBy.isEmpty ? "Rosa" : i.invitedBy, role: .owner, hasPassword: true),
+                       Member(id: me.id, email: me.email, name: me.name, role: i.role, hasPassword: true)]
+        return TripFull(trip: trip, members: members, items: [], photos: [], travellers: [], tasks: [], shopping: [], passes: [], fx: nil)
+    }
+
+    /// Maria's weekend in Rio, shared with Alex as view only: shared items plus Alex's own private ones.
+    static let sharedTrip: TripFull = {
+        let trip = Trip(id: 8, title: "Rio long weekend", destinations: "Rio de Janeiro", startDate: "2027-06-03", endDate: "2027-06-06", travelers: 4,
+                        notes: "Maria's cousin's wedding on Saturday. Beach on Friday if it's sunny.", coverPhotoId: nil, cover: nil, role: .viewer, updatedAt: nil)
+        var stay = item(80, .hotel, .booked, "Copacabana Flat", "2027-06-03", "14:00", end: "2027-06-06", endTime: "11:00", loc: "Copacabana", conf: "CF-2231", price: 2_640,
+                        lat: -22.9711, lng: -43.1822)
+        stay.tripId = 8
+        var wedding = item(81, .activity, .planned, "Wedding", "2027-06-05", "16:00", loc: "Santa Teresa", lat: -22.9196, lng: -43.1886)
+        wedding.tripId = 8
+        let members = [Member(id: 2, email: "maria@example.com", name: "Maria", role: .owner, hasPassword: true),
+                       Member(id: 1, email: "alex@example.com", name: "Alex", role: .viewer, hasPassword: true),
+                       Member(id: 4, email: "bruno@example.com", name: "Bruno", role: .editor, hasPassword: true)]
+        let tasks = [
+            TripTask(id: 90, list: .packing, title: "Wedding outfits", done: true),
+            TripTask(id: 91, list: .packing, title: "Beach towels", done: false),
+            TripTask(id: 92, list: .packing, title: "Kids' sandals", done: false),
+            TripTask(id: 93, list: .packing, title: "My running shoes", done: false, private: true),
+            TripTask(id: 94, list: .todo, title: "Buy the wedding gift", dueDate: "2027-05-28", done: false),
+            TripTask(id: 95, list: .todo, title: "Charge the camera", done: false, private: true),
+        ]
+        let shopping = [
+            ShopItem(id: 96, title: "Wedding gift", url: nil, store: "Tok&Stok", price: 450, currency: "BRL", qty: 1, who: "Maria", notes: nil, bought: false),
+            ShopItem(id: 97, title: "Sunscreen", url: nil, store: nil, price: 60, currency: "BRL", qty: 2, who: nil, notes: nil, bought: true),
+            ShopItem(id: 98, title: "Havaianas for me", url: nil, store: nil, price: 70, currency: "BRL", qty: 1, who: nil, notes: nil, bought: false, private: true),
+        ]
+        return TripFull(trip: trip, members: members, items: [stay, wedding], photos: [], travellers: [], tasks: tasks, shopping: shopping, passes: [], fx: nil)
+    }()
+
     static let pastTrip = TripSummary(id: 7, title: "Lisbon & Porto", destinations: "Lisbon, Porto", startDate: "2026-05-03", endDate: "2026-05-12", travelers: 4, role: .owner,
                                       itemCount: 18, photoCount: 42, memberCount: 2, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0)
 
@@ -307,7 +467,8 @@ public enum DemoData {
                        Member(id: 2, email: "maria@example.com", name: "Maria", role: .editor, hasPassword: true),
                        Member(id: 3, email: "grandma@example.com", name: "Rosa", role: .viewer, hasPassword: false)]
         return TripFull(trip: trip, members: members, items: items, photos: [], travellers: travellers, tasks: tasks, shopping: shopping, passes: [pass, pass2],
-                        fx: FX(rate: 5.42, quoted: "2026-12-14"))
+                        fx: FX(rate: 5.42, quoted: "2026-12-14"),
+                        invites: [SentInvite(id: 501, userId: 5, email: "bruno@example.com", name: "Bruno", role: .editor, createdAt: nil)])
     }
 
     public static let budget = BudgetData(

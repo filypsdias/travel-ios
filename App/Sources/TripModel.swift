@@ -16,6 +16,12 @@ final class TripModel {
 
     var trip: Trip? { full?.trip }
     var canEdit: Bool { trip?.role != .viewer }
+    /// Only the owner shares the trip, changes who's in and the trip's settings.
+    var isOwner: Bool { trip?.role == .owner }
+    var ownerName: String { full?.members.first { $0.role == .owner }?.name ?? "" }
+    /// Viewers can tick anything (their ticks are their own) and change only what they added themselves.
+    func canChange(_ t: TripTask) -> Bool { canEdit || t.isPrivate }
+    func canChange(_ s: ShopItem) -> Bool { canEdit || s.isPrivate }
 
     func load() async {
         loading = full == nil
@@ -58,9 +64,11 @@ final class TripModel {
     }
 
     // MARK: Checklist
-    func addTask(_ title: String, list: TaskList, due: String? = nil) async {
+    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false) async {
         await run {
-            let tasks = try await service.addTask(trip: id, ["title": .string(title), "list": .string(list.rawValue), "due_date": .text(due)])
+            var body: Fields = ["title": .string(title), "list": .string(list.rawValue), "due_date": .text(due)]
+            if onlyMe { body["private"] = .bool(true) }
+            let tasks = try await service.addTask(trip: id, body)
             withAnimation(Theme.spring) { full?.tasks = tasks }
         }
     }

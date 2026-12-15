@@ -15,6 +15,9 @@ struct HomeView: View {
     @State private var newTrip = false
     @State private var manualTrip = false
     @State private var account = false
+    @State private var invites: [PendingInvite] = []
+    @State private var joining = false
+    @State private var answering: PendingInvite?
 
     enum Filter: String, CaseIterable { case upcoming = "Upcoming", past = "Past", all = "All"
         var symbol: String { switch self { case .upcoming: "airplane.departure"; case .past: "clock.arrow.circlepath"; case .all: "square.grid.2x2.fill" } }
@@ -37,6 +40,10 @@ struct HomeView: View {
                     filterTabs
                     OfflineBanner(service: service).frame(maxWidth: .infinity)
                     ErrorBanner(message: $error)
+                    ForEach(invites) { i in
+                        InviteCard(invite: i) { answering = i }
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
 
                     if !loaded {
                         ForEach(0..<2, id: \.self) { _ in
@@ -66,6 +73,7 @@ struct HomeView: View {
                         if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
                         Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
                         Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
+                        Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
                         Button("Account and data", systemImage: "person.text.rectangle") { account = true }
                             .accessibilityIdentifier("openAccount")
                         Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -73,6 +81,10 @@ struct HomeView: View {
                         }
                     } label: { Image(systemName: "person.crop.circle") }
                     .accessibilityIdentifier("accountMenu")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { joining = true } label: { Image(systemName: "key.horizontal") }
+                        .accessibilityLabel("Join with code").accessibilityIdentifier("joinTrip")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { newTrip = true } label: { Image(systemName: "plus") }
@@ -89,6 +101,13 @@ struct HomeView: View {
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $account) { AccountView(service: service) }
+            .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
+            .sheet(item: $answering) { i in
+                InviteSheet(invite: i, service: service) { id in
+                    withAnimation(Theme.spring) { invites.removeAll { $0.id == i.id } }
+                    if let id { opened(id) }
+                }
+            }
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
@@ -151,7 +170,9 @@ struct HomeView: View {
     func load() async {
         do {
             let t = try await service.trips()
-            withAnimation(Theme.spring) { trips = t; loaded = true }
+            // Invites are extra: a failure here shouldn't hide the trips.
+            let inv = (try? await service.pendingInvites()) ?? invites
+            withAnimation(Theme.spring) { trips = t; invites = inv; loaded = true }
         } catch {
             loaded = true
             if let e = error as? APIError, e.isSignedOut { await app.signOut(); return }
@@ -196,7 +217,7 @@ struct TripCard: View {
                 HStack {
                     Text(trip.title).font(Theme.title).foregroundStyle(Theme.ink)
                     Spacer()
-                    if let r = trip.role, r != .owner { Badge(text: r.rawValue, color: Theme.muted) }
+                    if let r = trip.role, r != .owner { Badge(text: ShareCodes.label(r), color: Theme.muted) }
                 }
                 Text(trip.destinations ?? "").font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1)
                 Text("\(Fmt.range(trip.startDate, trip.endDate))\(trip.travelers.map { " · \($0) travellers" } ?? "")")
