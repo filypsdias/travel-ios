@@ -1,0 +1,577 @@
+import SwiftUI
+import UIKit
+import CoreImage.CIFilterBuiltins
+import TravelKit
+
+// The trips list as a travel wallet: every trip is a coloured pass tucked into a stitched leather pocket,
+// the next trip at the front. Tapping a pass pulls it out as a boarding pass; the rest fold into a stack.
+
+enum Wallet {
+    static let passHeight: CGFloat = 210
+    static let peek: CGFloat = 56
+    static let frontPeek: CGFloat = 104
+    static let avatarColors: [Color] = [Color(hex: 0x0A84FF), Color(hex: 0xFF9F0A), Color(hex: 0x34C759), Color(hex: 0xBF5AF2)]
+    static let label = Color(hex: 0x98A2B3)
+    static let warn = Color(hex: 0xFF9F0A)
+
+    static func isPast(_ t: TripSummary, today: String = Fmt.today()) -> Bool { (t.endDate ?? t.startDate ?? "9999") < today }
+
+    /// Front to back: upcoming trips soonest first, then past trips newest first.
+    static func order(_ trips: [TripSummary]) -> [TripSummary] {
+        let today = Fmt.today()
+        let upcoming = trips.filter { !isPast($0, today: today) }.sorted { ($0.startDate ?? "~") < ($1.startDate ?? "~") }
+        let past = trips.filter { isPast($0, today: today) }.sorted { ($0.startDate ?? "") > ($1.startDate ?? "") }
+        return upcoming + past
+    }
+
+    static let monthYear: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.timeZone = Fmt.tz; f.dateFormat = "MMM yyyy"; return f }()
+
+    /// The pass's small line: dates, past, or whose trip it is.
+    static func meta(_ t: TripSummary) -> String {
+        let month = Fmt.date(t.startDate).map { monthYear.string(from: $0) } ?? ""
+        if isPast(t) { return [month, "Past"].filter { !$0.isEmpty }.joined(separator: " · ") }
+        if let r = t.role, r != .owner {
+            let owner = t.members?.first.map { "\($0)'s trip" } ?? ShareCodes.label(r)
+            return [month, owner].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+        let range = Fmt.range(t.startDate, t.endDate)
+        return range.isEmpty ? (t.destinations ?? "") : range
+    }
+
+    /// Where the trip goes, for "86 days to Lisbon".
+    static func place(_ t: TripSummary) -> String { t.passRoute.toCity ?? t.destinations ?? t.title }
+
+    static func docs(_ t: TripSummary) -> Int { (t.docWarnings?.bad ?? 0) + (t.docWarnings?.warn ?? 0) }
+
+    static func greeting(_ name: String, now: Date = Date()) -> String {
+        let h = Calendar.current.component(.hour, from: now)
+        let hello = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"
+        let first = name.split(separator: " ").first.map(String.init) ?? ""
+        return first.isEmpty ? hello : "\(hello), \(first)"
+    }
+
+    static func initials(_ name: String) -> String {
+        String(name.split(separator: " ").prefix(1).compactMap(\.first)).uppercased()
+    }
+}
+
+extension View {
+    /// Matched geometry, skipped when Reduce Motion is on (the screens crossfade instead).
+    @ViewBuilder func walletMatch(_ id: Int, in ns: Namespace.ID, enabled: Bool) -> some View {
+        if enabled { matchedGeometryEffect(id: id, in: ns) } else { self }
+    }
+}
+
+// MARK: - Pieces
+
+/// The sky behind the header: blue fading into the page, with a dotted flight path.
+struct WalletSky: View {
+    var height: CGFloat = 300
+    var body: some View {
+        LinearGradient(stops: [.init(color: Color(hex: 0x2F8BFF), location: 0), .init(color: Color(hex: 0x5FB2FF), location: 0.58),
+                               .init(color: Theme.paper, location: 1)], startPoint: .top, endPoint: .bottom)
+            .overlay {
+                GeometryReader { g in
+                    let w = g.size.width, h = g.size.height
+                    Path { p in
+                        p.move(to: CGPoint(x: -10, y: h * 0.77))
+                        p.addCurve(to: CGPoint(x: w * 0.67, y: h * 0.4), control1: CGPoint(x: w * 0.23, y: h * 0.63), control2: CGPoint(x: w * 0.51, y: h * 0.7))
+                        p.addCurve(to: CGPoint(x: w + 20, y: h * 0.1), control1: CGPoint(x: w * 0.82, y: h * 0.1), control2: CGPoint(x: w * 0.92, y: h * 0.17))
+                    }
+                    .stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 8]))
+                }
+            }
+            .frame(height: height)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+    }
+}
+
+struct WalletAvatars: View {
+    var names: [String]
+    var size: CGFloat = 24
+    var body: some View {
+        HStack(spacing: -7) {
+            ForEach(Array(names.prefix(4).enumerated()), id: \.offset) { i, n in
+                Text(Wallet.initials(n)).font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Wallet.avatarColors[i % Wallet.avatarColors.count], in: .circle)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(names.joined(separator: ", "))
+    }
+}
+
+/// One coloured pass. The front one wears its cover photo; the others a gradient of their own.
+struct WalletPass: View {
+    var trip: TripSummary
+    var service: any TravelService
+    var photo = false
+    var compact = false
+    var showRoute = false
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if photo {
+                CoverImage(title: trip.title, destinations: trip.destinations, cover: trip.cover, seed: trip.id, service: service)
+                    .clipped()
+                    .overlay(LinearGradient(colors: [Color(red: 10 / 255, green: 50 / 255, blue: 120 / 255).opacity(0.75),
+                                                     Color(red: 10 / 255, green: 50 / 255, blue: 120 / 255).opacity(0.25)], startPoint: .top, endPoint: .bottom))
+            } else {
+                Covers.gradient(seed: trip.id)
+            }
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(trip.title).font(.system(size: compact ? 15 : 17, weight: .heavy)).lineLimit(1)
+                    if !compact { Text(Wallet.meta(trip)).font(.system(size: 12, weight: .semibold)).opacity(0.85).lineLimit(1) }
+                }
+                Spacer(minLength: 4)
+                iata.font(.system(size: compact ? 13 : 15, weight: .heavy)).tracking(0.6).lineLimit(1)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.top, compact ? 10 : 14)
+        }
+        .clipShape(.rect(cornerRadius: 20))
+        .shadow(color: Theme.ink.opacity(0.3), radius: 7, y: -3)
+    }
+
+    var iata: Text {
+        let r = trip.passRoute
+        guard let to = r.to else { return Text(r.from) }
+        return showRoute ? Text("\(r.from) \(Image(systemName: "airplane")) \(to)") : Text(to)
+    }
+}
+
+/// The dark stitched pocket in front of the passes: the countdown to the next trip and what's left to do.
+struct WalletPocket: View {
+    var next: TripSummary?
+    var trips: [TripSummary]
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(RadialGradient(colors: [Color(hex: 0x2B2F38), Color(hex: 0x16181D)], center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 360))
+                .shadow(color: Theme.ink.opacity(0.55), radius: 22, y: 18)
+            RoundedRectangle(cornerRadius: 23)
+                .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                .padding(9)
+            content.padding(.horizontal, 26).padding(.bottom, 24)
+        }
+        .frame(height: 214)
+        .overlay(alignment: .top) {
+            UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22)
+                .fill(Color(hex: 0x22252C))
+                .frame(height: 40)
+                .padding(.horizontal, 64)
+                .offset(y: -18)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("walletPocket")
+    }
+
+    var upcoming: [TripSummary] { trips.filter { !Wallet.isPast($0) } }
+
+    var content: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(next == nil ? "No trip planned" : "Next trip").textCase(.uppercase)
+                .font(.system(size: 11, weight: .semibold)).tracking(0.7).foregroundStyle(Wallet.label)
+            HStack(alignment: .lastTextBaseline) {
+                countdown
+                Spacer(minLength: 8)
+                if let names = next?.members, !names.isEmpty { WalletAvatars(names: names) }
+            }
+            .padding(.top, 6)
+            HStack(spacing: 8) {
+                chip(trips.count, "trip", "trips")
+                chip(upcoming.reduce(0) { $0 + ($1.todoOpen ?? 0) }, "to-do", "to-dos", warn: true)
+                chip(upcoming.reduce(0) { $0 + Wallet.docs($1) }, "doc to check", "docs to check")
+            }
+            .padding(.top, 14)
+        }
+        .foregroundStyle(.white)
+    }
+
+    @ViewBuilder var countdown: some View {
+        if let next {
+            let d = Fmt.daysUntil(next.startDate) ?? 0
+            let big = d > 0 ? "\(d)" : "Now"
+            let small = d > 1 ? " days to \(Wallet.place(next))" : d == 1 ? " day to \(Wallet.place(next))" : " in \(Wallet.place(next))"
+            Text("\(Text(big).font(.system(size: 40, weight: .heavy)).tracking(-1.2))\(Text(small).font(.system(size: 15, weight: .semibold)).foregroundStyle(Wallet.label))")
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityIdentifier("walletCountdown")
+        } else {
+            Text("Where to next?").font(.system(size: 28, weight: .heavy))
+        }
+    }
+
+    @ViewBuilder func chip(_ n: Int, _ one: String, _ many: String, warn: Bool = false) -> some View {
+        if n > 0 {
+            Text("\(n) \(n == 1 ? one : many)").font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                .foregroundStyle(warn ? Color(hex: 0xFFB340) : Color(hex: 0xE4E7EC))
+                .padding(.horizontal, 11).frame(height: 28)
+                .background(warn ? Wallet.warn.opacity(0.15) : .white.opacity(0.08), in: .capsule)
+        }
+    }
+}
+
+/// Passes stacked back to front, then the pocket over the front one. Each pass's button covers only the strip
+/// that shows, so a tap lands on the pass you see.
+struct WalletStack: View {
+    var passes: [TripSummary]
+    var trips: [TripSummary]
+    var service: any TravelService
+    var ns: Namespace.ID
+    var matched: Bool
+    var tap: (TripSummary) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            let backToFront = Array(passes.reversed())
+            ForEach(backToFront) { t in
+                let front = t.id == backToFront.last?.id
+                Button { tap(t) } label: {
+                    Color.clear
+                        .frame(height: front ? Wallet.frontPeek : Wallet.peek)
+                        .overlay(alignment: .top) {
+                            WalletPass(trip: t, service: service, photo: front, showRoute: front)
+                                .walletMatch(t.id, in: ns, enabled: matched)
+                                .frame(height: Wallet.passHeight)
+                                .allowsHitTesting(false) // the front pass's photo overflows its peek; taps belong to the visible strip
+                        }
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.press)
+                .padding(.horizontal, 12)
+                .accessibilityLabel("\(t.title), \(Wallet.meta(t))")
+                .accessibilityIdentifier("trip-\(t.id)")
+            }
+            WalletPocket(next: passes.first { !Wallet.isPast($0) }, trips: trips)
+        }
+    }
+}
+
+// MARK: - Boarding pass
+
+/// The pass pulled out: photo band, route with the plane, the trip's numbers and its invite code.
+struct BoardingPass: View {
+    var trip: TripSummary
+    var isNext: Bool
+    var service: any TravelService
+    var code: ShareCode?
+    var share: () -> Void
+    var open: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            band
+            route.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 14)
+            Perforation()
+            facts.padding(.horizontal, 20).padding(.vertical, 14)
+            Perforation()
+            footer.padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 18)
+        }
+        .background(.white)
+        .clipShape(.rect(cornerRadius: 26))
+        .shadow(color: Theme.ink.opacity(0.35), radius: 30, y: 18)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("boardingPass")
+    }
+
+    var pill: String {
+        let d = Fmt.daysUntil(trip.startDate)
+        if Wallet.isPast(trip) { return "Past trip" }
+        if let d, d <= 0 { return "Happening now" }
+        let inDays = d.map { $0 == 1 ? "tomorrow" : "in \($0) days" } ?? ""
+        if isNext { return ["Next trip", inDays].filter { !$0.isEmpty }.joined(separator: " · ") }
+        return inDays.prefix(1).uppercased() + String(inDays.dropFirst())
+    }
+
+    var band: some View {
+        CoverImage(title: trip.title, destinations: trip.destinations, cover: trip.cover, seed: trip.id, service: service)
+            .overlay(LinearGradient(colors: [Color(red: 10 / 255, green: 30 / 255, blue: 80 / 255).opacity(0.15),
+                                             Color(red: 10 / 255, green: 30 / 255, blue: 80 / 255).opacity(0.55)], startPoint: .top, endPoint: .bottom))
+            .frame(height: 150)
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                if !pill.isEmpty {
+                    Text(pill).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 11).frame(height: 28)
+                        .background(.white.opacity(0.9), in: .capsule)
+                        .padding(14)
+                        .accessibilityIdentifier("passCountdown")
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if let names = trip.members, !names.isEmpty { WalletAvatars(names: names).padding(14) }
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(trip.title).font(.system(size: 26, weight: .heavy)).tracking(-0.5).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 18).padding(.bottom, 14)
+                    .accessibilityIdentifier("passTitle")
+            }
+    }
+
+    var route: some View {
+        let r = trip.passRoute
+        return HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(r.from).font(.system(size: 36, weight: .heavy)).tracking(-0.7)
+                Text(r.fromCity ?? "").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            RouteArc().frame(maxWidth: .infinity)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(r.to ?? "—").font(.system(size: 36, weight: .heavy)).tracking(-0.7)
+                Text(trip.destinations?.replacingOccurrences(of: ", ", with: " · ") ?? r.toCity ?? "")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("From \(r.fromCity ?? r.from) to \(r.toCity ?? r.to ?? "")")
+        .accessibilityIdentifier("passRoute")
+    }
+
+    var facts: some View {
+        let days = Fmt.days(from: trip.startDate, to: trip.endDate).count
+        let todo = trip.todoOpen ?? 0, docs = Wallet.docs(trip)
+        return Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 12) {
+            GridRow {
+                fact("Depart", Fmt.weekdayDate(trip.startDate).nonEmpty ?? "—")
+                fact("Return", Fmt.weekdayDate(trip.endDate).nonEmpty ?? "—")
+                fact("Days", days > 0 ? "\(days)" : "—")
+            }
+            GridRow {
+                fact("Plans", trip.bookedCount.map { "\($0) booked" } ?? "\(trip.itemCount ?? 0) saved")
+                fact("To-dos", todo > 0 ? "\(todo) left" : "All done", warn: todo > 0)
+                fact("Docs", docs > 0 ? "\(docs) to check" : "All good", warn: docs > 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    func fact(_ k: String, _ v: String, warn: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(k).textCase(.uppercase).font(.system(size: 11, weight: .semibold)).tracking(0.6).foregroundStyle(Wallet.label)
+            Text(v).font(.system(size: 14, weight: .bold)).foregroundStyle(warn ? Wallet.warn : Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    var footer: some View {
+        HStack(spacing: 14) {
+            if trip.role == .owner, let code {
+                QRCode(text: code.link).frame(width: 62, height: 62)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Invite code").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                    Text(ShareCodes.display(code.code)).font(.system(size: 12.5, weight: .bold)).tracking(1).foregroundStyle(Theme.ink)
+                        .accessibilityIdentifier("passCode")
+                }
+                .onTapGesture(perform: share)
+            } else if trip.role == .owner {
+                Button(action: share) {
+                    Label("Share", systemImage: "person.crop.circle.badge.plus").font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.blue).padding(.horizontal, 14).frame(height: 40)
+                        .background(Theme.soft, in: .capsule)
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("passShare")
+            } else if let r = trip.role {
+                Label(ShareCodes.label(r), systemImage: r == .viewer ? "eye" : "pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 0)
+            Button(action: open) {
+                Text("Open trip ›").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 16).frame(height: 40)
+                    .background(Theme.blue, in: .capsule)
+            }
+            .buttonStyle(.press)
+            .accessibilityIdentifier("openTrip")
+        }
+    }
+}
+
+/// The dashed tear line with a notch cut out on each side.
+struct Perforation: View {
+    var body: some View {
+        Line().stroke(Color(hex: 0xE4E7EC), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+            .frame(height: 2)
+            .padding(.horizontal, 16)
+            .overlay(alignment: .leading) { Circle().fill(Theme.paper).frame(width: 22, height: 22).offset(x: -11) }
+            .overlay(alignment: .trailing) { Circle().fill(Theme.paper).frame(width: 22, height: 22).offset(x: 11) }
+            .accessibilityHidden(true)
+    }
+    struct Line: Shape {
+        func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
+    }
+}
+
+/// A dotted arc between the airports, with the plane flying along it.
+struct RouteArc: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var t: CGFloat = 0.58
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let a = CGPoint(x: 2, y: h - 4), c = CGPoint(x: w / 2, y: -h * 0.2), b = CGPoint(x: w - 2, y: h - 4)
+            ZStack {
+                Path { p in p.move(to: a); p.addQuadCurve(to: b, control: c) }
+                    .stroke(Color(hex: 0xCFD8E3), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 5]))
+                PlaneMascot(mood: .fly, size: 40)
+                    .modifier(AlongArc(t: t, a: a, c: c, b: b))
+            }
+        }
+        .frame(height: 44)
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            t = 0.05
+            withAnimation(.easeOut(duration: 1.4).delay(0.25)) { t = 0.58 }
+        }
+    }
+}
+
+/// Places a view at fraction `t` of a quadratic curve, tilted along it.
+struct AlongArc: ViewModifier, Animatable {
+    var t: CGFloat
+    var a: CGPoint, c: CGPoint, b: CGPoint
+    var animatableData: CGFloat { get { t } set { t = newValue } }
+    func body(content: Content) -> some View {
+        let u = 1 - t
+        let p = CGPoint(x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+        let dx = 2 * u * (c.x - a.x) + 2 * t * (b.x - c.x), dy = 2 * u * (c.y - a.y) + 2 * t * (b.y - c.y)
+        return content.rotationEffect(.radians(Double(atan2(dy, dx))) + .degrees(6)).position(p)
+    }
+}
+
+/// The join link as a QR code, drawn crisp.
+struct QRCode: View {
+    var text: String
+    var body: some View {
+        Group {
+            if let img = Self.image(text) {
+                Image(uiImage: img).interpolation(.none).resizable().scaledToFit()
+            } else {
+                Image(systemName: "qrcode").resizable().scaledToFit().foregroundStyle(Theme.ink)
+            }
+        }
+        .padding(5)
+        .background(.white, in: .rect(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xE4E7EC)))
+        .accessibilityLabel("QR code to join the trip")
+        .accessibilityIdentifier("passQR")
+    }
+
+    static func image(_ text: String) -> UIImage? {
+        let f = CIFilter.qrCodeGenerator()
+        f.message = Data(text.utf8)
+        f.correctionLevel = "M"
+        guard let out = f.outputImage, let cg = CIContext().createCGImage(out, from: out.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+/// The pulled-out pass, with the other passes folded into a stack at the bottom.
+struct BoardingPassScreen: View {
+    var trip: TripSummary
+    var ordered: [TripSummary]
+    var service: any TravelService
+    var ns: Namespace.ID
+    var matched: Bool
+    var codeVersion: Int
+    var back: () -> Void
+    var open: () -> Void
+    var share: () -> Void
+    var switchTo: (TripSummary) -> Void
+    @State private var code: ShareCode?
+    @State private var drag: CGFloat = 0
+
+    var others: [TripSummary] { Array(ordered.filter { $0.id != trip.id }.prefix(4)) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button(action: back) {
+                    Label("Wallet", systemImage: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 13).frame(height: 36)
+                        .glassEffect(.regular.tint(.white.opacity(0.2)).interactive(), in: .capsule)
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("walletBack")
+                Spacer()
+            }
+            .padding(.horizontal, 22).padding(.top, 8)
+
+            BoardingPass(trip: trip, isNext: trip.id == ordered.first { !Wallet.isPast($0) }?.id, service: service, code: code, share: share, open: open)
+                .walletMatch(trip.id, in: ns, enabled: matched)
+                .padding(.horizontal, 18).padding(.top, 22)
+                .offset(y: max(0, drag))
+                .scaleEffect(1 - min(max(drag, 0), 300) / 3000)
+                .gesture(
+                    DragGesture(minimumDistance: 12)
+                        .onChanged { v in drag = v.translation.height }
+                        .onEnded { v in
+                            if v.translation.height > 120 || v.predictedEndTranslation.height > 260 { back() }
+                            withAnimation(Theme.spring) { drag = 0 }
+                        }
+                )
+
+            Spacer(minLength: 16)
+
+            if !others.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(others) { t in
+                        let last = t.id == others.last?.id
+                        Button { switchTo(t) } label: {
+                            Color.clear.frame(height: last ? 62 : 32)
+                                .overlay(alignment: .top) {
+                                    WalletPass(trip: t, service: service, compact: true)
+                                        .walletMatch(t.id, in: ns, enabled: matched)
+                                        .frame(height: 62)
+                                }
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.press)
+                        .accessibilityLabel("Switch to \(t.title)")
+                        .accessibilityIdentifier("stack-\(t.id)")
+                    }
+                }
+                .padding(.horizontal, 30)
+                Text("Tap the stack to switch trips · Pull down to put the pass back")
+                    .font(.system(size: 12)).foregroundStyle(Wallet.label).padding(.top, 8).padding(.bottom, 6)
+            }
+        }
+        .task(id: "\(trip.id)-\(codeVersion)") {
+            code = trip.role == .owner ? (try? await service.shareCode(trip: trip.id)) ?? nil : nil
+        }
+    }
+}
+
+/// The owner's invite code screen opened straight from the boarding pass.
+struct PassShareSheet: View {
+    @State var model: TripModel
+    var done: () -> Void
+    var left: () -> Void
+    var body: some View {
+        NavigationStack {
+            Group {
+                if model.full == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+                else { ShareCodeView(onLeft: left) }
+            }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done", action: done).accessibilityIdentifier("closeShare") } }
+        }
+        .environment(model)
+        .task { await model.load() }
+        .presentationDetents([.large])
+    }
+}
+
+extension String {
+    var nonEmpty: String? { isEmpty ? nil : self }
+}

@@ -57,9 +57,70 @@ public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
     public var cover: PhotoURLs?
     public var docWarnings: DocWarnings?
     public var suggestions: Int?
+    /// Wallet pass extras (server 6088f05+). Older servers leave them out, so each is optional.
+    /// Up to four member names, owner first.
+    public var members: [String]?
+    public var bookedCount: Int?
+    public var todoOpen: Int?
+    public var route: TripRoute?
     /// Where the cover comes from: "auto" (a landmark photo picked from the trip's name), "picked", "photo" (one of the trip's own) or "none".
     public var headerMode: String?
     public var headerCredit: HeaderCredit?
+}
+
+/// The trip's route on its pass: the first flight's airports, else home to the first destination.
+public struct TripRoute: Codable, Sendable, Hashable {
+    public var from: String
+    public var to: String?
+    public var fromCity: String?
+    public var toCity: String?
+    public init(from: String, to: String?, fromCity: String?, toCity: String?) {
+        self.from = from; self.to = to; self.fromCity = fromCity; self.toCity = toCity
+    }
+
+    public static let home = "BSB"
+    static let cities: [String: String] = [
+        "BSB": "Brasília", "GRU": "São Paulo", "CGH": "São Paulo", "GIG": "Rio de Janeiro", "SDU": "Rio de Janeiro", "LIS": "Lisbon", "OPO": "Porto",
+        "MIA": "Miami", "MCO": "Orlando", "JFK": "New York", "ATL": "Atlanta", "IAD": "Washington", "SSA": "Salvador", "REC": "Recife", "FOR": "Fortaleza",
+        "FLN": "Florianópolis", "POA": "Porto Alegre", "CNF": "Belo Horizonte", "MAD": "Madrid", "CDG": "Paris", "LHR": "London", "FCO": "Rome", "EZE": "Buenos Aires",
+    ]
+    static let codes: [String: String] = [
+        "brasilia": "BSB", "sao paulo": "GRU", "rio de janeiro": "GIG", "rio": "GIG", "lisbon": "LIS", "lisboa": "LIS", "porto": "OPO", "miami": "MIA",
+        "orlando": "MCO", "new york": "JFK", "atlanta": "ATL", "washington": "IAD", "salvador": "SSA", "recife": "REC", "fortaleza": "FOR",
+        "florianopolis": "FLN", "porto alegre": "POA", "belo horizonte": "CNF", "madrid": "MAD", "paris": "CDG", "london": "LHR", "rome": "FCO",
+        "buenos aires": "EZE",
+    ]
+
+    /// The city name an airport code stands for, if it's one we know.
+    public static func city(_ code: String?) -> String? { code.flatMap { cities[$0.uppercased()] } }
+
+    /// A route from a trip's destinations, for servers that don't send one: home to the first destination.
+    public static func guess(destinations: String?, title: String = "") -> TripRoute {
+        let first = (destinations ?? "").split(whereSeparator: { ",;·/&".contains($0) }).first
+            .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        let name = first.isEmpty ? title : first
+        let plain = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        var to = codes[plain]
+        if to == nil, let key = codes.keys.sorted(by: { $0.count > $1.count }).first(where: { plain.hasPrefix($0) }) { to = codes[key] }
+        if to == nil {
+            let letters = plain.filter { $0.isLetter }
+            if letters.count >= 3 { to = String(letters.prefix(3)).uppercased() }
+        }
+        return TripRoute(from: home, to: to, fromCity: cities[home], toCity: first.isEmpty ? city(to) : first)
+    }
+}
+
+extension TripSummary {
+    /// The route to draw: the server's, filled in from the destinations where it's missing.
+    public var passRoute: TripRoute {
+        let guess = TripRoute.guess(destinations: destinations, title: title)
+        guard var r = route else { return guess }
+        if r.from.isEmpty { r.from = TripRoute.home }
+        if r.fromCity?.isEmpty ?? true { r.fromCity = TripRoute.city(r.from) ?? r.from }
+        if r.to?.isEmpty ?? true { r.to = guess.to }
+        if r.toCity?.isEmpty ?? true { r.toCity = TripRoute.city(r.to) ?? guess.toCity }
+        return r
+    }
 }
 
 public struct Trip: Codable, Sendable, Hashable, Identifiable {

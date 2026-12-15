@@ -1,17 +1,21 @@
 import SwiftUI
 import TravelKit
 
-/// Trips list, Airbnb style: top category tabs, a search-style pill and big photo cards.
-/// Opening a trip zooms the card into the full trip.
+/// Trips list as a travel wallet: each trip is a pass in a stitched pocket, the next one at the front.
+/// Tapping a pass pulls it out as a boarding pass; Open trip zooms into the full trip.
 struct HomeView: View {
     var service: any TravelService
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var zoom
+    @Namespace private var wallet
     @State private var trips: [TripSummary] = []
     @State private var loaded = false
     @State private var error: String?
-    @State private var filter: Filter = .upcoming
     @State private var open: TripSummary?
+    @State private var pulled: TripSummary?
+    @State private var sharing: TripSummary?
+    @State private var codeVersion = 0
     @State private var newTrip = false
     @State private var manualTrip = false
     @State private var account = false
@@ -19,79 +23,26 @@ struct HomeView: View {
     @State private var joining = false
     @State private var answering: PendingInvite?
 
-    enum Filter: String, CaseIterable { case upcoming = "Upcoming", past = "Past", all = "All"
-        var symbol: String { switch self { case .upcoming: "airplane.departure"; case .past: "clock.arrow.circlepath"; case .all: "square.grid.2x2.fill" } }
-    }
-
-    var shown: [TripSummary] {
-        let t = Fmt.today()
-        switch filter {
-        case .upcoming: return trips.filter { ($0.endDate ?? $0.startDate ?? "9999") >= t }.sorted { ($0.startDate ?? "~") < ($1.startDate ?? "~") }
-        case .past: return trips.filter { ($0.endDate ?? $0.startDate ?? "9999") < t }.sorted { ($0.startDate ?? "") > ($1.startDate ?? "") }
-        case .all: return trips
-        }
-    }
+    var ordered: [TripSummary] { Wallet.order(trips) }
+    var motion: Animation { reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.5, dampingFraction: 0.84) }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    searchPill
-                    filterTabs
-                    OfflineBanner(service: service).frame(maxWidth: .infinity)
-                    ErrorBanner(message: $error)
-                    ForEach(invites) { i in
-                        InviteCard(invite: i) { answering = i }
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-
-                    if !loaded {
-                        ForEach(0..<2, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: Theme.rLg).fill(Theme.line.opacity(0.6)).frame(height: 300)
-                        }
-                        .redacted(reason: .placeholder)
-                    } else if shown.isEmpty {
-                        EmptyState(symbol: "suitcase.rolling.fill", title: filter == .past ? "No past trips yet" : "No trips planned",
-                                   text: "Tap + and tell the AI where you want to go, or add the trip yourself. Everyone you invite sees it here too.")
-                    }
-                    ForEach(shown) { trip in
-                        Button { open = trip } label: { TripCard(trip: trip, service: service) }
-                            .buttonStyle(.press)
-                            .matchedTransitionSource(id: trip.id, in: zoom)
-                            .accessibilityIdentifier("trip-\(trip.id)")
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 32)
-            }
-            .screenBackground()
-            .navigationTitle("Trips")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
-                        if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
-                        Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
-                        Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
-                        Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
-                        Button("Account and data", systemImage: "person.text.rectangle") { account = true }
-                            .accessibilityIdentifier("openAccount")
-                        Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                            Task { await app.signOut() }
-                        }
-                    } label: { Image(systemName: "person.crop.circle") }
-                    .accessibilityIdentifier("accountMenu")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { joining = true } label: { Image(systemName: "key.horizontal") }
-                        .accessibilityLabel("Join with code").accessibilityIdentifier("joinTrip")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { newTrip = true } label: { Image(systemName: "plus") }
-                        .accessibilityIdentifier("newTrip")
+            ZStack(alignment: .top) {
+                Theme.paper.ignoresSafeArea()
+                WalletSky(height: pulled == nil ? 300 : 240)
+                if let pulled, let current = trips.first(where: { $0.id == pulled.id }) {
+                    BoardingPassScreen(trip: current, ordered: ordered, service: service, ns: wallet, matched: !reduceMotion, codeVersion: codeVersion,
+                                       back: { put() }, open: { open = current }, share: { sharing = current },
+                                       switchTo: { t in withAnimation(motion) { self.pulled = t } })
+                        .matchedTransitionSource(id: current.id, in: zoom)
+                        .transition(.opacity)
+                        .zIndex(1)
+                } else {
+                    list.transition(.opacity)
                 }
             }
-            .refreshable { await load() }
+            .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
             .fullScreenCover(isPresented: $newTrip) {
                 PlannerView(service: service) { id in opened(id) }
@@ -108,31 +59,135 @@ struct HomeView: View {
                     if let id { opened(id) }
                 }
             }
+            .sheet(item: $sharing, onDismiss: { codeVersion += 1 }) { t in
+                PassShareSheet(model: TripModel(id: t.id, service: service), done: { sharing = nil },
+                               left: { sharing = nil; pulled = nil; Task { await load() } })
+            }
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
             .fullScreenCover(item: $open) { trip in
-                TripView(model: TripModel(id: trip.id, service: service), summary: trip) { open = nil; Task { await load() } }
+                TripView(model: TripModel(id: trip.id, service: service), summary: trip) { open = nil; pulled = nil; Task { await load() } }
                     .navigationTransition(.zoom(sourceID: trip.id, in: zoom))
             }
         }
     }
 
-    var searchPill: some View {
-        Button { newTrip = true } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
-                Text("Where do you want to go?").font(.system(size: 16, weight: .semibold))
+    var list: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                OfflineBanner(service: service).frame(maxWidth: .infinity).padding(.top, 12)
+                ErrorBanner(message: $error)
+
+                Group {
+                    if !loaded {
+                        RoundedRectangle(cornerRadius: 30).fill(Theme.ink.opacity(0.85)).frame(height: 300)
+                            .redacted(reason: .placeholder)
+                    } else if ordered.isEmpty {
+                        VStack(spacing: 0) {
+                            Button { newTrip = true } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
+                                    Text("Where do you want to go?").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                                }
+                                .frame(maxWidth: .infinity).frame(height: 64)
+                                .background(.white, in: .rect(cornerRadius: 20))
+                                .padding(.horizontal, 12)
+                                .frame(height: Wallet.frontPeek, alignment: .top)
+                            }
+                            .buttonStyle(.press)
+                            .accessibilityIdentifier("planTrip")
+                            WalletPocket(next: nil, trips: [])
+                        }
+                    } else {
+                        WalletStack(passes: ordered, trips: trips, service: service, ns: wallet, matched: !reduceMotion) { t in
+                            withAnimation(motion) { pulled = t }
+                        }
+                    }
+                }
+                .padding(.top, 26)
+
+                if !invites.isEmpty {
+                    Text("Shared with you").textCase(.uppercase)
+                        .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
+                        .padding(.leading, 4).padding(.top, 28).padding(.bottom, 9)
+                    VStack(spacing: 9) {
+                        ForEach(invites) { i in
+                            InviteCard(invite: i) { answering = i }
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                }
+                if loaded && !ordered.isEmpty {
+                    Text("Tap a pass to pull it out").font(.system(size: 12)).foregroundStyle(Wallet.label)
+                        .frame(maxWidth: .infinity).padding(.top, 14)
+                }
             }
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity).frame(height: 56)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 32)
         }
-        .buttonStyle(.press)
-        .padding(.top, 4)
-        .accessibilityIdentifier("planTrip")
+        .scrollIndicators(.hidden)
+        .refreshable { await load() }
     }
+
+    var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Menu {
+                Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
+                if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
+                Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
+                Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
+                Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
+                Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
+                Button("Account and data", systemImage: "person.text.rectangle") { account = true }
+                    .accessibilityIdentifier("openAccount")
+                Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                    Task { await app.signOut() }
+                }
+            } label: {
+                Group {
+                    if app.userName.isEmpty { Image(systemName: "person.fill").font(.system(size: 17, weight: .semibold)) }
+                    else { Text(Wallet.initials(app.userName)).font(.system(size: 17, weight: .bold)) }
+                }
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .glassEffect(.regular.tint(.white.opacity(0.2)).interactive(), in: .rect(cornerRadius: 11))
+            }
+            .accessibilityLabel("Account")
+            .accessibilityIdentifier("accountMenu")
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text(Wallet.greeting(app.userName)).font(.system(size: 13, weight: .medium)).opacity(0.85)
+                    .accessibilityIdentifier("greeting")
+                Text("Your trips").font(.system(size: 24, weight: .heavy)).tracking(-0.5)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .foregroundStyle(.white)
+            Spacer(minLength: 6)
+
+            Button { joining = true } label: {
+                Label("Join", systemImage: "key.horizontal").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 13).frame(height: 38)
+                    .glassEffect(.regular.tint(.white.opacity(0.2)).interactive(), in: .capsule)
+            }
+            .buttonStyle(.press)
+            .accessibilityLabel("Join with code").accessibilityIdentifier("joinTrip")
+
+            Button { newTrip = true } label: {
+                Image(systemName: "plus").font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 38, height: 38)
+                    .background(.white, in: .circle)
+            }
+            .buttonStyle(.press)
+            .accessibilityLabel("New trip").accessibilityIdentifier("newTrip")
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 8)
+    }
+
+    /// Put the pulled-out pass back in the wallet.
+    func put() { withAnimation(motion) { pulled = nil } }
 
     /// A trip was just made: refresh, then zoom into it once the planner has slid away.
     func opened(_ id: Int) {
@@ -141,30 +196,6 @@ struct HomeView: View {
             try? await Task.sleep(nanoseconds: 600_000_000)
             if let t = trips.first(where: { $0.id == id }) { open = t }
         }
-    }
-
-    var filterTabs: some View {
-        HStack(spacing: 0) {
-            ForEach(Filter.allCases, id: \.self) { f in
-                Button { withAnimation(Theme.spring) { filter = f } } label: {
-                    VStack(spacing: 6) {
-                        Image(systemName: f.symbol).font(.system(size: 26))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(filter == f ? Theme.blue : Theme.muted)
-                            .symbolEffect(.bounce, value: filter == f)
-                            .frame(height: 34)
-                        Text(f.rawValue).font(.system(size: 13, weight: filter == f ? .semibold : .regular))
-                            .foregroundStyle(filter == f ? Theme.ink : Theme.muted)
-                        Capsule().fill(filter == f ? Theme.ink : .clear).frame(width: 36, height: 2)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .sensoryFeedback(.selection, trigger: filter)
-            }
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1).offset(y: 1) }
     }
 
     func load() async {
@@ -178,54 +209,6 @@ struct HomeView: View {
             if let e = error as? APIError, e.isSignedOut { await app.signOut(); return }
             withAnimation { self.error = error.localizedDescription }
         }
-    }
-}
-
-struct TripCard: View {
-    var trip: TripSummary
-    var service: any TravelService
-
-    var countdown: String? {
-        guard let d = Fmt.daysUntil(trip.startDate) else { return nil }
-        if d > 1 { return "In \(d) days" }
-        if d == 1 { return "Tomorrow" }
-        if let e = Fmt.daysUntil(trip.endDate), e >= 0 { return "Happening now" }
-        return nil
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CoverImage(title: trip.title, destinations: trip.destinations, cover: trip.cover, seed: trip.id, service: service)
-                .frame(height: 240)
-                .clipShape(.rect(cornerRadius: Theme.rLg))
-                .overlay(alignment: .topLeading) {
-                    if let countdown {
-                        Text(countdown).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .glassEffect(.regular, in: .capsule)
-                            .padding(12)
-                    }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if let w = trip.docWarnings, w.bad + w.warn > 0 {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(w.bad > 0 ? Theme.red : Theme.orange)
-                            .padding(10).glassEffect(.regular, in: .circle).padding(12)
-                    }
-                }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(trip.title).font(Theme.title).foregroundStyle(Theme.ink)
-                    Spacer()
-                    if let r = trip.role, r != .owner { Badge(text: ShareCodes.label(r), color: Theme.muted) }
-                }
-                Text(trip.destinations ?? "").font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1)
-                Text("\(Fmt.range(trip.startDate, trip.endDate))\(trip.travelers.map { " · \($0) travellers" } ?? "")")
-                    .font(Theme.small).foregroundStyle(Theme.ink)
-            }
-            .padding(.horizontal, 4)
-        }
-        .contentShape(.rect)
     }
 }
 
