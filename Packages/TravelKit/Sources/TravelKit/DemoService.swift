@@ -9,6 +9,8 @@ public actor DemoService: TravelService {
     var settings: AISettings
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
+    /// Trips deleted in this session.
+    var removed: Set<Int> = []
     var deleted = false
     /// Maria's trip, shared with Alex as view only.
     var shared: TripFull
@@ -46,12 +48,13 @@ public actor DemoService: TravelService {
             DemoData.wallet(TripSummary(id: p.trip.id, title: p.trip.title, destinations: p.trip.destinations, startDate: p.trip.startDate, endDate: p.trip.endDate, travelers: p.trip.travelers,
                         role: .owner, itemCount: p.items.count, photoCount: 0, memberCount: 1, cover: nil, docWarnings: nil, suggestions: 0), p, me: user)
         }
-        return made + [DemoData.wallet(TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
+        return (made + [DemoData.wallet(TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
                             itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: t.cover,
                             docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0, headerMode: t.headerMode, headerCredit: t.headerCredit), full, me: user),
                 DemoData.pastTrip]
             + (left ? [] : [DemoData.summary(shared, me: user)])
             + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user), me: user) }
+        ).filter { !removed.contains($0.id) }
     }
     public func trip(_ id: Int) async throws -> TripFull {
         if id == shared.trip.id && !left { return shared }
@@ -102,7 +105,10 @@ public actor DemoService: TravelService {
         full.trip.headerMode = mode
         full.trip.headerCredit = HeaderCredit(file: o.file, title: o.title, artist: o.artist, license: o.license, page: o.page)
     }
-    public func deleteTrip(_ id: Int) async throws {}
+    public func deleteTrip(_ id: Int) async throws {
+        planned[id] = nil
+        removed.insert(id)
+    }
 
     public func addItem(trip: Int, _ body: Body) async throws -> Item {
         let item = Item(id: newId(), kind: ItemKind(rawValue: body["kind"]?.string ?? "") ?? .activity, status: ItemStatus(rawValue: body["status"]?.string ?? "") ?? .idea,

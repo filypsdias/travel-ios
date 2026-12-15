@@ -12,6 +12,7 @@ struct AllView: View {
     var open: (TripTab) -> Void
     @State private var cacheSize = 0
     @State private var account = false
+    @State private var deleting = false
 
     let gap: CGFloat = 8, row: CGFloat = 96
 
@@ -27,6 +28,17 @@ struct AllView: View {
                         .buttonStyle(.press)
                         .accessibilityIdentifier("more-AI Concierge")
                     grid(full)
+                    if model.isOwner {
+                        Button { deleting = true } label: {
+                            Label("Delete trip", systemImage: "trash")
+                                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.red)
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .background(.white, in: .capsule)
+                        }
+                        .buttonStyle(.press)
+                        .padding(.top, 12)
+                        .accessibilityIdentifier("deleteTrip")
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
@@ -50,6 +62,7 @@ struct AllView: View {
                 }
             }
             .sheet(isPresented: $account) { AccountView(service: model.service) }
+            .sheet(isPresented: $deleting) { DeleteTripSheet { close() }.environment(model) }
         }
     }
 

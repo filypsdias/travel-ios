@@ -140,6 +140,16 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(old.draft?.goals, [])
     }
 
+    func testDemoDeleteTripRemovesIt() async throws {
+        let demo = DemoService(today: Fmt.date("2027-01-01")!)
+        let before = try await demo.trips().map(\.id)
+        XCTAssertTrue(before.contains(1))
+        try await demo.deleteTrip(1)
+        let after = try await demo.trips().map(\.id)
+        XCTAssertFalse(after.contains(1))
+        XCTAssertEqual(after.count, before.count - 1)
+    }
+
     func testDemoPlannerTickBoxesMakeConciergeGoals() async throws {
         let demo = DemoService(today: Fmt.date("2027-01-01")!)
         var draft: PlanDraft? = nil

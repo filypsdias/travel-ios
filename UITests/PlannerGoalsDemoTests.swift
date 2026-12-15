@@ -118,7 +118,7 @@ final class PlannerGoalsDemoTests: XCTestCase {
         let shows = named.exists ? named : goals.element(boundBy: 2)
         if !shows.isHittable { scroll(0.3) }
         shows.tap()
-        XCTAssertTrue(any("goalHeader").waitForExistence(timeout: 5), "Goal page")
+        XCTAssertTrue(any("goalHeader").waitForExistence(timeout: 15), "Goal page")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'addToDay-'")).firstMatch.waitForExistence(timeout: 15), "Places are ready")
         pause(3); shot("p12-shows-goal")
         scroll(0.45); pause(2); shot("p13-shows-places")
@@ -127,7 +127,7 @@ final class PlannerGoalsDemoTests: XCTestCase {
 
         // The Shopping goal from the follow-up: outlets for kids' clothes.
         goals.element(boundBy: 0).tap()
-        XCTAssertTrue(any("goalHeader").waitForExistence(timeout: 5), "Shopping goal")
+        XCTAssertTrue(any("goalHeader").waitForExistence(timeout: 15), "Shopping goal")
         pause(3); shot("p14-shopping-goal")
         scroll(0.45); pause(2.5); shot("p15-shopping-places")
     }

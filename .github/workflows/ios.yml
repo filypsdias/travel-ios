@@ -90,7 +90,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -146,6 +146,25 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Planner.xcresult --output-path artifacts/planner-screenshots || true
           exit $STATUS
 
+      - name: Slide to delete demo (recorded)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/slide.mov &
+          REC=$!
+          sleep 2
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Slide.xcresult \
+            -only-testing:TravelUITests/SlideToDeleteDemoTests > slide.log 2>&1
+          STATUS=$?
+          kill -INT $REC; wait $REC
+          tail -60 slide.log
+          xcrun xcresulttool export attachments --path artifacts/Slide.xcresult --output-path artifacts/slide-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -160,6 +179,9 @@ jobs:
             artifacts/planner.mov
             artifacts/planner-screenshots
             planner.log
+            artifacts/slide.mov
+            artifacts/slide-screenshots
+            slide.log
             build.log
             test.log
             concierge.log
