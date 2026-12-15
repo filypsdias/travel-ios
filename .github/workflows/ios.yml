@@ -89,11 +89,31 @@ jobs:
           sleep 2
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult > test.log 2>&1
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
+            -skip-testing:TravelUITests/ConciergeDemoTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
           xcrun xcresulttool export attachments --path artifacts/Tests.xcresult --output-path artifacts/screenshots || true
+          exit $STATUS
+
+      - name: AI Concierge demo (recorded)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/concierge.mov &
+          REC=$!
+          sleep 2
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Concierge.xcresult \
+            -only-testing:TravelUITests/ConciergeDemoTests > concierge.log 2>&1
+          STATUS=$?
+          kill -INT $REC; wait $REC
+          tail -60 concierge.log
+          xcrun xcresulttool export attachments --path artifacts/Concierge.xcresult --output-path artifacts/concierge-screenshots || true
           exit $STATUS
 
       - name: Upload
@@ -104,8 +124,11 @@ jobs:
           path: |
             artifacts/walkthrough.mov
             artifacts/screenshots
+            artifacts/concierge.mov
+            artifacts/concierge-screenshots
             build.log
             test.log
+            concierge.log
           if-no-files-found: ignore
 
       - name: Upload project

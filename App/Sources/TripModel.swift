@@ -11,6 +11,8 @@ final class TripModel {
     var error: String?
     var loading = false
     var chat: [ChatMessage] = []
+    /// The last Concierge decision, for Undo.
+    var undo: UndoNote?
 
     init(id: Int, service: any TravelService) { self.id = id; self.service = service }
 
@@ -99,6 +101,117 @@ final class TripModel {
         await run { let s = try await service.deleteShopping(id); withAnimation { full?.shopping = s } }
     }
 
+    func setShopping(_ id: Int, _ body: Fields) async {
+        await run { let s = try await service.updateShopping(id, body); withAnimation(Theme.spring) { full?.shopping = s } }
+    }
+
+    // MARK: AI Concierge
+    var goals: [Goal] { full?.goals ?? [] }
+    func goal(_ id: Int) -> Goal? { full?.goals?.first { $0.id == id } }
+    private func put(_ g: Goal) {
+        withAnimation(Theme.spring) {
+            if let i = full?.goals?.firstIndex(where: { $0.id == g.id }) { full?.goals?[i] = g } else { full?.goals = (full?.goals ?? []) + [g] }
+        }
+    }
+
+    /// A new goal: the server starts searching at once. Returns its id.
+    func addGoal(_ body: Fields) async -> Int? {
+        var id: Int?
+        await run { let g = try await service.addGoal(trip: self.id, body); put(g); id = g.id }
+        return id
+    }
+    /// While a goal searches; once it's done, the lists are reloaded for its suggestions.
+    func refreshGoal(_ id: Int) async {
+        let was = goal(id)?.status
+        guard let g = try? await service.goal(id) else { return }
+        put(g)
+        if was == .working || was == .new, !g.isWorking { await load() }
+    }
+    func editGoal(_ id: Int, _ body: Fields) async -> Bool {
+        await run {
+            put(try await service.updateGoal(id, body))
+            put(try await service.searchGoal(id, widen: false))
+        }
+    }
+    func searchGoal(_ id: Int, widen: Bool = false) async {
+        await run { put(try await service.searchGoal(id, widen: widen)) }
+    }
+    func deleteGoal(_ id: Int) async {
+        await run {
+            let r = try await service.deleteGoal(id)
+            withAnimation(Theme.spring) {
+                full?.goals = r.goals
+                if let s = r.shopping { full?.shopping = s }
+                if let t = r.tasks { full?.tasks = t }
+            }
+        }
+    }
+    func dismissPlace(goal: Int, place: Int, _ dismissed: Bool = true) async {
+        await run { let c = try await service.setGoalPlace(goal: goal, place: place, dismissed: dismissed); put(c.goal) }
+        if dismissed, let p = self.goal(goal)?.places?.first(where: { $0.id == place }) {
+            note("Hidden: \(p.name)") { await self.dismissPlace(goal: goal, place: place, false) }
+        }
+    }
+    @discardableResult
+    func schedule(goal: Int, place: Int, date: String?, time: String?) async -> Bool {
+        await run {
+            let r = try await service.scheduleGoalPlace(goal: goal, place: place, date: date, time: time)
+            put(r.goal)
+            withAnimation(Theme.spring) { full?.items.append(r.item) }
+        }
+    }
+
+    /// Accept or dismiss a suggested item; Undo puts it back as a suggestion.
+    func decide(_ s: ShopItem, _ mark: AIMark) async {
+        let ok = await run {
+            let list = try await service.updateShopping(s.id, ["ai": .string(mark.rawValue)])
+            withAnimation(Theme.spring) { full?.shopping = list }
+        }
+        guard ok else { return }
+        if let g = s.goalId { await refreshGoal(g) }
+        note(mark == .accepted ? "Added to Shopping: \(s.title)" : "Dismissed: \(s.title)") {
+            let list = try? await self.service.updateShopping(s.id, ["ai": "pending"])
+            if let list { withAnimation(Theme.spring) { self.full?.shopping = list } }
+            if let g = s.goalId { await self.refreshGoal(g) }
+        }
+    }
+    func decide(_ t: TripTask, _ mark: AIMark) async {
+        let ok = await run {
+            let list = try await service.updateTask(t.id, ["ai": .string(mark.rawValue)])
+            withAnimation(Theme.spring) { full?.tasks = list }
+        }
+        guard ok else { return }
+        if let g = t.goalId { await refreshGoal(g) }
+        note(mark == .accepted ? "Added to Checklist: \(t.title)" : "Dismissed: \(t.title)") {
+            let list = try? await self.service.updateTask(t.id, ["ai": "pending"])
+            if let list { withAnimation(Theme.spring) { self.full?.tasks = list } }
+            if let g = t.goalId { await self.refreshGoal(g) }
+        }
+    }
+    func note(_ text: String, revert: @escaping @MainActor () async -> Void) {
+        withAnimation(Theme.spring) { undo = UndoNote(text: text, revert: revert) }
+    }
+
+    // Shopping lists
+    func addList(_ name: String) async -> Int? {
+        var made: Int?
+        await run {
+            let lists = try await service.addShopList(trip: id, name: name)
+            withAnimation(Theme.spring) { full?.shopLists = lists }
+            made = lists.first { $0.name == name.trimmingCharacters(in: .whitespaces) }?.id
+        }
+        return made
+    }
+    func renameList(_ id: Int, _ name: String) async {
+        await run { let l = try await service.renameShopList(id, name: name); withAnimation { full?.shopLists = l } }
+    }
+    func deleteList(_ id: Int) async {
+        await run {
+            let r = try await service.deleteShopList(id)
+            withAnimation(Theme.spring) { full?.shopLists = r.shopLists; if let s = r.shopping { full?.shopping = s } }
+        }
+    }
+
     // MARK: Budget
     @discardableResult
     func addExpense(_ body: Fields) async -> Bool {
@@ -157,3 +270,10 @@ final class TripModel {
     }
 }
 typealias Fields = [String: JSON]
+
+/// "Added to Shopping: … · Undo" after a Concierge decision.
+struct UndoNote: Identifiable {
+    let id = UUID()
+    var text: String
+    var revert: @MainActor () async -> Void
+}

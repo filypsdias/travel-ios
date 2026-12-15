@@ -165,7 +165,7 @@ struct TodayView: View {
             SectionTitle(title: "Trip at a glance")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 NavigationLink { ChecklistView(list: .todo) } label: {
-                    Tile(symbol: "checklist", color: Theme.blue, value: "\(full.tasks.filter { $0.list == .todo && !$0.done }.count)", label: "To-dos left")
+                    Tile(symbol: "checklist", color: Theme.blue, value: "\(full.tasks.filter { $0.list == .todo && $0.counts && !$0.done }.count)", label: "To-dos left")
                 }
                 NavigationLink { BudgetView() } label: {
                     Tile(symbol: "brazilianrealsign.circle.fill", color: Theme.green,
@@ -177,7 +177,7 @@ struct TodayView: View {
                 }
                 NavigationLink { ChecklistView(list: .packing) } label: {
                     Tile(symbol: "suitcase.fill", color: Color(hex: 0x7A5AF8),
-                         value: "\(full.tasks.filter { $0.list == .packing && $0.done }.count)/\(full.tasks.filter { $0.list == .packing }.count)", label: "Packed")
+                         value: "\(full.tasks.filter { $0.list == .packing && $0.counts && $0.done }.count)/\(full.tasks.filter { $0.list == .packing && $0.counts }.count)", label: "Packed")
                 }
             }
             .buttonStyle(.press)

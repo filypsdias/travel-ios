@@ -29,6 +29,22 @@ public protocol TravelService: Sendable {
     func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem]
     func deleteShopping(_ id: Int) async throws -> [ShopItem]
 
+    // AI Concierge (owner and editors change; everyone sees).
+    /// A new goal; the server starts its search at once (status "working"). Poll `goal` until it's done.
+    func addGoal(trip: Int, _ body: Body) async throws -> Goal
+    func goal(_ id: Int) async throws -> Goal
+    func updateGoal(_ id: Int, _ body: Body) async throws -> Goal
+    func deleteGoal(_ id: Int) async throws -> GoalsLeft
+    /// Search again; `widen` looks twice as far.
+    func searchGoal(_ id: Int, widen: Bool) async throws -> Goal
+    func setGoalPlace(goal: Int, place: Int, dismissed: Bool) async throws -> GoalChange
+    /// Add to day: the place becomes an idea on that day, with its map position.
+    func scheduleGoalPlace(goal: Int, place: Int, date: String?, time: String?) async throws -> GoalScheduled
+    func addShopList(trip: Int, name: String) async throws -> [ShopList]
+    func renameShopList(_ id: Int, name: String) async throws -> [ShopList]
+    /// Its items go back to the general list.
+    func deleteShopList(_ id: Int) async throws -> ShopListsChange
+
     func addTraveller(trip: Int, name: String?, isSelf: Bool) async throws -> [Traveller]
     func renameTraveller(_ id: Int, name: String) async throws -> [Traveller]
     func removeTraveller(_ id: Int) async throws -> [Traveller]

@@ -23,6 +23,9 @@ struct AllView: View {
                     NavigationLink { AskView() } label: { askBar }
                         .buttonStyle(.press)
                         .accessibilityIdentifier("more-Ask AI")
+                    NavigationLink { ConciergeView() } label: { conciergeCard(full) }
+                        .buttonStyle(.press)
+                        .accessibilityIdentifier("more-AI Concierge")
                     grid(full)
                 }
                 .padding(.horizontal, 16)
@@ -109,12 +112,37 @@ struct AllView: View {
         .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
     }
 
+    /// The AI Concierge: its goals and how many suggestions wait for a yes or no.
+    func conciergeCard(_ full: TripFull) -> some View {
+        let goals = full.goals ?? []
+        let waiting = (full.shopping ?? []).filter(\.isSuggestion).count + full.tasks.filter(\.isSuggestion).count
+        return HStack(spacing: 12) {
+            Image(systemName: "sparkles").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 42, height: 42)
+                .background(LinearGradient(colors: [Color(hex: 0x5AC8FA), Theme.blue, Color(hex: 0x7A5AF8)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("AI Concierge").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(goals.isEmpty ? "The best places for what you want from the trip" : goals.map(\.title).joined(separator: " · "))
+                    .font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if waiting > 0 {
+                Text("\(waiting) new").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 4).background(Theme.blue, in: .capsule)
+            }
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+        }
+        .padding(12)
+        .background(.white, in: .rect(cornerRadius: 22))
+        .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
+    }
+
     // MARK: - Bento
 
     func grid(_ full: TripFull) -> some View {
-        let todo = full.tasks.filter { $0.list == .todo }, todoDone = todo.filter(\.done).count
-        let packing = full.tasks.filter { $0.list == .packing }, packed = packing.filter(\.done).count
-        let toBuy = (full.shopping ?? []).filter { !$0.bought }.count
+        let todo = full.tasks.filter { $0.list == .todo && $0.counts }, todoDone = todo.filter(\.done).count
+        let packing = full.tasks.filter { $0.list == .packing && $0.counts }, packed = packing.filter(\.done).count
+        let toBuy = (full.shopping ?? []).filter { $0.counts && !$0.bought }.count
         let bookings = full.bookings, booked = bookings.filter { $0.status == .booked || $0.status == .done }.count
         let warnings = full.warningCount
         let noteCount = full.items.filter { $0.kind == .note }.count + ((full.trip.notes ?? "").isEmpty ? 0 : 1)

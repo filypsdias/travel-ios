@@ -17,12 +17,15 @@ public actor DemoService: TravelService {
     var pending: [PendingInvite]
     /// Trips joined in this session, from an invite or a code.
     var joined: [PendingInvite] = []
+    /// When each new goal's search started: the demo plays "working" for a few seconds, then shows the places.
+    var goalStarted: [Int: Date] = [:]
     let today: Date
     let user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true)
 
     public init(today: Date = Date()) {
         self.today = today
         full = DemoData.trip(today: today)
+        DemoData.addConcierge(&full)
         shared = DemoData.sharedTrip
         code = DemoData.shareCode(today: today, role: .viewer, code: "LX7K4P9Q")
         pending = [DemoData.invite]
@@ -53,7 +56,12 @@ public actor DemoService: TravelService {
     public func trip(_ id: Int) async throws -> TripFull {
         if id == shared.trip.id && !left { return shared }
         if let j = joined.first(where: { $0.trip.id == id }) { return DemoData.joinedTrip(j, me: user) }
-        return planned[id] ?? full
+        if let p = planned[id] { return p }
+        for g in full.goals ?? [] where g.status == .working { try advance(g.id) }
+        // Dismissed suggestions are kept for Undo but, as on the server, not listed.
+        var f = full
+        f.shopping = visibleShopping; f.tasks = visibleTasks
+        return f
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws {
@@ -153,9 +161,17 @@ public actor DemoService: TravelService {
         try withTrip(tripOf(task: id)) { t in
             guard let i = t.tasks.firstIndex(where: { $0.id == id }) else { return t.tasks }
             if t.trip.role == .viewer && !t.tasks[i].isPrivate && Set(body.keys) != ["done"] { throw Self.viewerNo }
-            if case .bool(let d)? = body["done"] { t.tasks[i].done = d }
+            if let v = body["ai"]?.string {
+                guard t.tasks[i].ai != nil, let m = AIMark(rawValue: v) else { throw APIError(status: 400, message: "Only AI suggestions can be accepted or dismissed.") }
+                t.tasks[i].ai = m
+            }
+            if case .bool(let d)? = body["done"] {
+                if d && t.tasks[i].ai == .pending { throw APIError(status: 400, message: "Accept the suggestion first.") }
+                t.tasks[i].done = d
+            }
             if let v = body["title"]?.string { t.tasks[i].title = v }
-            return t.tasks
+            Self.retotal(&t)
+            return t.tasks.filter { $0.ai != .dismissed }
         }
     }
     public func deleteTask(_ id: Int) async throws -> [TripTask] {
@@ -170,9 +186,9 @@ public actor DemoService: TravelService {
         let id = newId()
         return withTrip(trip) { t in
             let mine = t.trip.role == .viewer || body["private"] == .bool(true)
-            t.shopping = (t.shopping ?? []) + [ShopItem(id: id, title: body["title"]?.string ?? "Item", url: body["url"]?.string, store: nil, price: body["price"]?.number,
-                                                        currency: body["currency"]?.string ?? "USD", qty: Int(body["qty"]?.number ?? 1), who: nil, notes: body["notes"]?.string,
-                                                        bought: false, private: mine)]
+            t.shopping = (t.shopping ?? []) + [ShopItem(id: id, title: body["title"]?.string ?? "Item", url: body["url"]?.string, store: body["store"]?.string, price: body["price"]?.number,
+                                                        currency: body["currency"]?.string ?? "USD", qty: Int(body["qty"]?.number ?? 1), who: body["who"]?.string, notes: body["notes"]?.string,
+                                                        bought: false, private: mine, listId: body["list_id"]?.number.map(Int.init), weightKg: body["weight_kg"]?.number)]
             return t.shopping ?? []
         }
     }
@@ -180,9 +196,19 @@ public actor DemoService: TravelService {
         try withTrip(tripOf(shop: id)) { t in
             guard let i = t.shopping?.firstIndex(where: { $0.id == id }) else { return t.shopping ?? [] }
             if t.trip.role == .viewer && t.shopping?[i].isPrivate == false { throw APIError(status: 403, message: "Only the owner and editors can change the shared list.") }
-            if case .bool(let b)? = body["bought"] { t.shopping?[i].bought = b }
+            if let v = body["ai"]?.string {
+                guard t.shopping?[i].ai != nil, let m = AIMark(rawValue: v) else { throw APIError(status: 400, message: "Only AI suggestions can be accepted or dismissed.") }
+                t.shopping?[i].ai = m
+            }
+            if case .bool(let b)? = body["bought"] {
+                if b && t.shopping?[i].ai == .pending { throw APIError(status: 400, message: "Accept the suggestion first.") }
+                t.shopping?[i].bought = b
+            }
             if let v = body["title"]?.string { t.shopping?[i].title = v }
-            return t.shopping ?? []
+            if let v = body["list_id"] { t.shopping?[i].listId = v.number.map(Int.init) }
+            if let v = body["weight_kg"] { t.shopping?[i].weightKg = v.number }
+            Self.retotal(&t)
+            return (t.shopping ?? []).filter { $0.ai != .dismissed }
         }
     }
     public func deleteShopping(_ id: Int) async throws -> [ShopItem] {
