@@ -362,6 +362,7 @@ struct GoalView: View {
                 ForEach(tasks) { SuggestionRow(task: $0) }
             }
             .card(radius: 22)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("goalSuggestions")
         }
     }
@@ -472,7 +473,7 @@ struct PlaceCard: View {
             if let a = place.address, !a.isEmpty {
                 Text(a).font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.leading, 42)
             }
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 if let url = mapsURL { Link(destination: url) { Label("Map", systemImage: "map") } }
                 if let w = place.website, let url = URL(string: w), !w.isEmpty { Link(destination: url) { Label("Website", systemImage: "safari") } }
                 Spacer()
@@ -489,6 +490,7 @@ struct PlaceCard: View {
                     } else {
                         Button(action: onSchedule) {
                             Label("Add to day", systemImage: "calendar.badge.plus").font(.system(size: 14, weight: .semibold))
+                                .lineLimit(1).fixedSize()
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .foregroundStyle(rank == 1 ? .white : Theme.blue)
                                 .background(rank == 1 ? Theme.blue : Theme.soft, in: .capsule)

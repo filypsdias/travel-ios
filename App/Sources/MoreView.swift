@@ -82,7 +82,6 @@ struct ChecklistView: View {
                 } header: {
                     Label("Suggested by the AI Concierge", systemImage: "sparkles")
                 } footer: { Text("Not on the list until you accept. They don't count in the progress.") }
-                .accessibilityIdentifier("checklistSuggestions")
             }
             if !model.isOwner, model.trip != nil {
                 Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
@@ -284,7 +283,6 @@ struct ShoppingView: View {
                 } header: {
                     Label("Suggested by the AI Concierge", systemImage: "sparkles")
                 } footer: { Text("Not on the list until you accept. They stay out of the totals.") }
-                .accessibilityIdentifier("shoppingSuggestions")
             }
             if items.isEmpty && suggested.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
             if !model.canEdit {

@@ -144,7 +144,7 @@ final class ConciergeDemoTests: XCTestCase {
 
         // Where the suggestions wait: Shopping (with lists and meters) and the Checklist.
         if tapWhenReady(app.buttons["more-Shopping"], timeout: 5) {
-            XCTAssertTrue(any("shoppingSuggestions").waitForExistence(timeout: 5) || app.buttons["list-All"].waitForExistence(timeout: 3), "Shopping")
+            XCTAssertTrue(app.buttons["list-All"].waitForExistence(timeout: 3), "Shopping")
             pause(2.5)
             shot("c19-shopping")
             if tapWhenReady(app.buttons["list-Grandma's list"], timeout: 3) { pause(2); shot("c20-grandmas-list") }
