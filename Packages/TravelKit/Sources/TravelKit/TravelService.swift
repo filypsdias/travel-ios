@@ -61,6 +61,14 @@ public protocol TravelService: Sendable {
     func joinPreview(code: String) async throws -> JoinPreview
     func join(code: String) async throws -> JoinResult
 
+    // Trip photo (owner only). Using one of the trip's own photos is `updateTrip` with "cover_photo_id".
+    /// Landscape photos for the cover: of the trip's place and sights, or of `query` when the owner typed something.
+    func headerOptions(trip: Int, query: String) async throws -> HeaderOptions
+    /// Put this Wikimedia Commons file ("File:…") on the trip; the server downloads and keeps it.
+    func setHeader(trip: Int, file: String) async throws
+    /// Go back to the photo picked automatically from the trip's name.
+    func autoHeader(trip: Int) async throws
+
     func uploadPhoto(trip: Int, data: Data, name: String, takenAt: Date?) async throws -> Photo
     func putPhotoVariant(_ id: Int, variant: String, jpeg: Data) async throws
     func deletePhoto(_ id: Int) async throws

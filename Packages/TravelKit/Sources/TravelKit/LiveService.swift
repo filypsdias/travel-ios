@@ -214,6 +214,14 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
     public func join(code: String) async throws -> JoinResult { try await write("POST", "/api/join", ["code": .string(ShareCodes.clean(code))], as: JoinResult.self) }
 
+    public func headerOptions(trip: Int, query: String) async throws -> HeaderOptions {
+        var q = URLComponents(); q.path = "/api/trips/\(trip)/header"
+        if !query.trimmingCharacters(in: .whitespaces).isEmpty { q.queryItems = [URLQueryItem(name: "q", value: query)] }
+        return try await write("GET", q.string!, nil, as: HeaderOptions.self) // a search, never kept for offline
+    }
+    public func setHeader(trip: Int, file: String) async throws { try await write("PUT", "/api/trips/\(trip)/header", ["file": .string(file)]) }
+    public func autoHeader(trip: Int) async throws { try await write("PUT", "/api/trips/\(trip)/header", ["auto": .bool(true)]) }
+
     public func uploadPhoto(trip: Int, data: Data, name: String, takenAt: Date?) async throws -> Photo {
         var q = URLComponents(); q.path = "/api/trips/\(trip)/photos"
         q.queryItems = [URLQueryItem(name: "name", value: name)] + (takenAt.map { [URLQueryItem(name: "taken_at", value: ISO8601DateFormatter().string(from: $0))] } ?? [])
