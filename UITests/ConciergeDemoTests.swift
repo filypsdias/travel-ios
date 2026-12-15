@@ -55,7 +55,12 @@ final class ConciergeDemoTests: XCTestCase {
     func testConcierge() throws {
         app.launchArguments = ["-demo"]
         app.launch()
-        XCTAssertTrue(tapWhenReady(app.buttons["trip-1"], timeout: 15), "Demo trip")
+        // The wallet: pull out the Miami pass, then Open trip.
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Demo trip")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens")
         pause(2)
 
