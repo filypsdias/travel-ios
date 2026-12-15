@@ -7,12 +7,14 @@ import TravelKit
 /// the chat and draft are kept on the phone so closing the screen doesn't lose them.
 @MainActor @Observable
 final class PlannerModel {
-    struct Saved: Codable { var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String] }
+    struct Saved: Codable { var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String]; var multi: Bool? }
 
     let service: any TravelService
     var messages: [ChatMessage] = []
     var draft: PlanDraft?
     var chips: [String] = []
+    /// The chips are tick boxes: pick all that apply, or Other with a few words.
+    var multi = false
     var thinking = false
     var creating = false
     var locating = false
@@ -29,7 +31,7 @@ final class PlannerModel {
     init(service: any TravelService) {
         self.service = service
         if let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
-            messages = s.messages; draft = s.draft; chips = s.chips
+            messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
         }
     }
 
@@ -38,11 +40,11 @@ final class PlannerModel {
     func save() {
         guard let k = storeKey else { return }
         if messages.isEmpty && draft == nil { UserDefaults.standard.removeObject(forKey: k); return }
-        if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips)) { UserDefaults.standard.set(data, forKey: k) }
+        if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi)) { UserDefaults.standard.set(data, forKey: k) }
     }
 
     func reset() {
-        messages = []; draft = nil; chips = []; error = nil; tried = []
+        messages = []; draft = nil; chips = []; multi = false; error = nil; tried = []
         save()
     }
 
@@ -52,7 +54,7 @@ final class PlannerModel {
         guard !q.isEmpty, !thinking else { return true }
         withAnimation(Theme.spring) {
             messages.append(ChatMessage(role: "user", content: q))
-            chips = []; error = nil; thinking = true
+            chips = []; multi = false; error = nil; thinking = true
         }
         defer { withAnimation(Theme.spring) { thinking = false }; save() }
         do {
@@ -60,6 +62,7 @@ final class PlannerModel {
             withAnimation(Theme.spring) {
                 messages.append(ChatMessage(role: "assistant", content: r.reply))
                 chips = r.chips ?? []
+                multi = r.multi ?? false
                 if var d = r.draft { fill(&d); draft = d }
             }
             Task { await locate() }
@@ -239,7 +242,11 @@ struct PlannerView: View {
                         Label(e, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
                             .transition(.opacity)
                     }
-                    if !model.chips.isEmpty && !model.thinking {
+                    if model.multi && !model.chips.isEmpty && !model.thinking {
+                        Picks(options: model.chips) { send($0) }
+                            .id(model.messages.count)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    } else if !model.chips.isEmpty && !model.thinking {
                         ScrollView(.horizontal) {
                             HStack(spacing: 8) {
                                 ForEach(model.chips, id: \.self) { c in
@@ -256,6 +263,9 @@ struct PlannerView: View {
                         }
                         .scrollIndicators(.hidden)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+                    if !model.hasDays, !model.thinking, let d = model.draft, !d.goals.isEmpty {
+                        concierge(d)
                     }
                     if model.hasDays && !model.thinking, let d = model.draft {
                         Button { withAnimation(Theme.spring) { tab = .plan } } label: {
@@ -437,6 +447,7 @@ struct PlannerView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ErrorBanner(message: $model.error).padding(.horizontal, -16)
                     summary(d)
+                    if !d.goals.isEmpty { concierge(d) }
                     map(d)
                     dayChips(d)
                     ForEach(Array(d.days.enumerated()), id: \.offset) { di, day in
@@ -493,6 +504,30 @@ struct PlannerView: View {
             }
         }
         .card()
+    }
+
+    /// What the AI Concierge starts looking for as soon as the trip is created.
+    func concierge(_ d: PlanDraft) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("The AI Concierge will search for", systemImage: "sparkles")
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.blue)
+            ForEach(Array(d.goals.enumerated()), id: \.offset) { _, g in
+                let kind = GoalKind(rawValue: g.kind) ?? .custom
+                HStack(spacing: 10) {
+                    GoalIcon(kind: kind, size: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(g.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                        if !g.prompt.isEmpty { Text(g.prompt).font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(2) }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Text("Real places near you, ranked by fit, ready on the trip's AI Concierge page.")
+                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: 22)
+        .accessibilityIdentifier("plannerConcierge")
     }
 
     func map(_ d: PlanDraft) -> some View {
@@ -614,5 +649,120 @@ struct PlannerView: View {
         .disabled(model.creating || n == 0)
         .padding(.horizontal, 16).padding(.bottom, 8)
         .accessibilityIdentifier("createPlannedTrip")
+    }
+}
+
+/// "Pick all that apply": tick boxes for the planner's question, an Other box that opens a short text field,
+/// and Continue, which sends the picks as one answer ("Shopping, Attractions, Other: a Broadway show").
+struct Picks: View {
+    var options: [String]
+    var send: (String) -> Void
+    @State private var picked: [String] = []
+    @State private var other = false
+    @State private var otherText = ""
+    @FocusState private var otherFocused: Bool
+
+    var answer: [String] {
+        let o = otherText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return picked + (other && !o.isEmpty ? ["Other: \(o)"] : [])
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pick all that apply").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted)
+            Flow(spacing: 8) {
+                ForEach(options, id: \.self) { o in
+                    box(o, on: picked.contains(o)) {
+                        if let i = picked.firstIndex(of: o) { picked.remove(at: i) } else { picked.append(o) }
+                    }
+                    .accessibilityIdentifier("pick-\(o)")
+                }
+                box("Other", on: other) {
+                    other.toggle()
+                    otherFocused = other
+                }
+                .accessibilityIdentifier("pick-Other")
+            }
+            if other {
+                TextField("Tell me in a few words, e.g. jazz clubs", text: $otherText)
+                    .focused($otherFocused)
+                    .submitLabel(.done)
+                    .padding(.horizontal, 14).padding(.vertical, 11)
+                    .background(.white, in: .rect(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.blue.opacity(0.4), lineWidth: 1))
+                    .accessibilityLabel("Something else")
+                    .accessibilityIdentifier("pickOtherText")
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+            Button { send(answer.joined(separator: ", ")) } label: {
+                Text(answer.count > 1 ? "Continue with \(answer.count)" : "Continue")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(maxWidth: .infinity).padding(.vertical, 4)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(answer.isEmpty)
+            .accessibilityIdentifier("picksContinue")
+        }
+        .animation(Theme.spring, value: picked)
+        .animation(Theme.spring, value: other)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pick all that apply")
+    }
+
+    func box(_ title: String, on: Bool, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            HStack(spacing: 7) {
+                Image(systemName: on ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(on ? Theme.blue : Theme.muted)
+                    .contentTransition(.symbolEffect(.replace))
+                Text(title).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(on ? Theme.soft : .white.opacity(0.9), in: .capsule)
+            .overlay(Capsule().stroke(on ? Theme.blue.opacity(0.5) : Theme.line, lineWidth: 1))
+        }
+        .buttonStyle(.press)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityValue(on ? "Ticked" : "Not ticked")
+    }
+}
+
+/// Lays its children out in rows, wrapping to the next line when a row is full.
+struct Flow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: rows.map(\.width).max() ?? 0, height: rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            if !rows[rows.count - 1].items.isEmpty && rows[rows.count - 1].width + spacing + size.width > width { rows.append(Row()) }
+            var r = rows[rows.count - 1]
+            r.width += (r.items.isEmpty ? 0 : spacing) + size.width
+            r.height = max(r.height, size.height)
+            r.items.append(i)
+            rows[rows.count - 1] = r
+        }
+        return rows
     }
 }

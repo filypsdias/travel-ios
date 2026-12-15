@@ -128,7 +128,9 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["chip-Relaxed"].waitForExistence(timeout: 10))
         pause(); shot("a09-planner-questions")
         app.buttons["chip-Relaxed"].tap()
-        XCTAssertTrue(tapWhenReady(app.buttons["chip-Parks and playgrounds"]))
+        // "What would you like?" is tick boxes: pick one, then Continue.
+        XCTAssertTrue(tapWhenReady(app.buttons["pick-Parks and playgrounds"]), "Interests are tick boxes")
+        XCTAssertTrue(tapWhenReady(app.buttons["picksContinue"], timeout: 3))
         XCTAssertTrue(app.staticTexts["planTitle"].waitForExistence(timeout: 15), "Draft appears on the Plan tab")
         pause(3); shot("a10-planner-draft")
         scrollPage(); pause(1.2); shot("a11-planner-days")

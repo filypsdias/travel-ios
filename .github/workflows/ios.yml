@@ -90,7 +90,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -122,6 +122,30 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Concierge.xcresult --output-path artifacts/concierge-screenshots || true
           exit $STATUS
 
+      - name: Planner goals demo (recorded)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/planner.mov &
+          REC=$!
+          sleep 2
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Planner.xcresult \
+            -only-testing:TravelUITests/PlannerGoalsDemoTests > planner.log 2>&1
+          STATUS=$?
+          kill -INT $REC; wait $REC
+          tail -60 planner.log
+          mkdir -p artifacts/crashes
+          find ~/Library/Logs/DiagnosticReports -name 'Travel*' -mmin -10 2>/dev/null | head -3 | while read f; do
+            cp "$f" artifacts/crashes/
+            echo "== $f"; head -c 6000 "$f"
+          done
+          xcrun xcresulttool export attachments --path artifacts/Planner.xcresult --output-path artifacts/planner-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -133,6 +157,9 @@ jobs:
             artifacts/concierge.mov
             artifacts/concierge-screenshots
             artifacts/crashes
+            artifacts/planner.mov
+            artifacts/planner-screenshots
+            planner.log
             build.log
             test.log
             concierge.log

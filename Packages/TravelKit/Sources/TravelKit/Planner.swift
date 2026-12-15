@@ -47,6 +47,29 @@ public struct PlanDay: Codable, Sendable, Hashable {
     }
 }
 
+/// Something the family wants from the trip ("Shopping: kids' clothes at the outlets"). Create trip turns each
+/// one into an AI Concierge goal, and its search starts at once.
+public struct PlanGoal: Codable, Sendable, Hashable {
+    /// shopping, food, kids, sights, outdoors or custom.
+    public var kind: String
+    public var title: String
+    public var prompt: String
+    /// Map types to search ("mall", "shows"…); empty lets the server pick.
+    public var types: [String]
+
+    public init(kind: String, title: String, prompt: String = "", types: [String] = []) {
+        self.kind = kind; self.title = title; self.prompt = prompt; self.types = types
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? "custom"
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        prompt = try c.decodeIfPresent(String.self, forKey: .prompt) ?? ""
+        types = (try? c.decodeIfPresent([String].self, forKey: .types)) ?? []
+    }
+}
+
 /// What the planner knows so far and the day-by-day draft. Nothing is saved until Create trip.
 public struct PlanDraft: Codable, Sendable, Hashable {
     public var title: String
@@ -58,12 +81,14 @@ public struct PlanDraft: Codable, Sendable, Hashable {
     public var budgetBrl: Double?
     public var pace: String?
     public var interests: [String]
+    /// What the AI Concierge will search for once the trip is created.
+    public var goals: [PlanGoal]
     public var days: [PlanDay]
 
     public init(title: String = "", destination: String = "", startDate: String? = nil, endDate: String? = nil, travelers: Int? = nil, kids: String = "",
-                budgetBrl: Double? = nil, pace: String? = nil, interests: [String] = [], days: [PlanDay] = []) {
+                budgetBrl: Double? = nil, pace: String? = nil, interests: [String] = [], goals: [PlanGoal] = [], days: [PlanDay] = []) {
         self.title = title; self.destination = destination; self.startDate = startDate; self.endDate = endDate; self.travelers = travelers
-        self.kids = kids; self.budgetBrl = budgetBrl; self.pace = pace; self.interests = interests; self.days = days
+        self.kids = kids; self.budgetBrl = budgetBrl; self.pace = pace; self.interests = interests; self.goals = goals; self.days = days
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +102,7 @@ public struct PlanDraft: Codable, Sendable, Hashable {
         budgetBrl = try c.decodeIfPresent(Double.self, forKey: .budgetBrl)
         pace = try c.decodeIfPresent(String.self, forKey: .pace)
         interests = try c.decodeIfPresent([String].self, forKey: .interests) ?? []
+        goals = (try? c.decodeIfPresent([PlanGoal].self, forKey: .goals)) ?? []
         days = try c.decodeIfPresent([PlanDay].self, forKey: .days) ?? []
     }
 
@@ -94,10 +120,14 @@ public struct PlanDraft: Codable, Sendable, Hashable {
 public struct PlanReply: Codable, Sendable {
     public var reply: String
     public var chips: [String]?
+    /// The chips are tick boxes (pick all that apply, or Other with a few words), not single answers.
+    public var multi: Bool?
+    /// The message wasn't about the trip, so the planner steered back to it and changed nothing.
+    public var offTopic: Bool?
     public var draft: PlanDraft?
     public var provider: String?
     public var model: String?
-    public init(reply: String, chips: [String]? = nil, draft: PlanDraft? = nil, provider: String? = nil, model: String? = nil) {
-        self.reply = reply; self.chips = chips; self.draft = draft; self.provider = provider; self.model = model
+    public init(reply: String, chips: [String]? = nil, multi: Bool? = nil, offTopic: Bool? = nil, draft: PlanDraft? = nil, provider: String? = nil, model: String? = nil) {
+        self.reply = reply; self.chips = chips; self.multi = multi; self.offTopic = offTopic; self.draft = draft; self.provider = provider; self.model = model
     }
 }
