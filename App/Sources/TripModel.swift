@@ -110,7 +110,10 @@ final class TripModel {
     func goal(_ id: Int) -> Goal? { full?.goals?.first { $0.id == id } }
     private func put(_ g: Goal) {
         withAnimation(Theme.spring) {
-            if let i = full?.goals?.firstIndex(where: { $0.id == g.id }) { full?.goals?[i] = g } else { full?.goals = (full?.goals ?? []) + [g] }
+            // Build the new list first: reading `full` inside its own optional-chained write trips Swift's exclusivity check.
+            var list = full?.goals ?? []
+            if let i = list.firstIndex(where: { $0.id == g.id }) { list[i] = g } else { list.append(g) }
+            full?.goals = list
         }
     }
 

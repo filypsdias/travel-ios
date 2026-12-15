@@ -50,6 +50,16 @@ final class WalkthroughTests: XCTestCase {
         w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)))
     }
 
+    /// Taps a sheet's close button until the sheet is really gone: a tap during the opening animation can be lost.
+    func dismiss(_ button: XCUIElement) -> Bool {
+        for _ in 0..<3 {
+            guard button.waitForExistence(timeout: 3) else { return true }
+            if button.isHittable { button.tap() }
+            if button.waitForNonExistence(timeout: 3) { pause(0.6); return true }
+        }
+        return !button.exists
+    }
+
     func tapWhenReady(_ e: XCUIElement, timeout: Double = 10) -> Bool {
         guard e.waitForExistence(timeout: timeout) else { return false }
         e.tap(); return true
@@ -184,10 +194,8 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.secureTextFields["deletePassword"].exists, "Delete account asks for the password")
         XCTAssertFalse(app.buttons["confirmDelete"].isEnabled, "Nothing is deleted without the password")
         pause(); shot("01c-delete-account")
-        XCTAssertTrue(tapWhenReady(app.buttons["cancelDelete"], timeout: 3))
-        pause()
-        XCTAssertTrue(tapWhenReady(app.buttons["closeAccount"], timeout: 3))
-        pause()
+        XCTAssertTrue(dismiss(app.buttons["cancelDelete"]), "Delete account closes")
+        XCTAssertTrue(dismiss(app.buttons["closeAccount"]), "Account closes")
 
         // The wallet: the next trip in front, the pocket counting down to it.
         XCTAssertTrue(app.descendants(matching: .any)["walletPocket"].exists, "The pocket shows the next trip")
