@@ -29,6 +29,13 @@ final class WalkthroughTests: XCTestCase {
         pause()
     }
 
+    /// Close the trip; if it opens on its pass, go back to the wallet's list of trips.
+    func closeToWallet() -> Bool {
+        guard tapWhenReady(app.buttons["closeTrip"], timeout: 5) else { return false }
+        if app.buttons["walletBack"].waitForExistence(timeout: 2.5) { app.buttons["walletBack"].tap(); pause(0.8) }
+        return true
+    }
+
     func pause(_ s: Double = 1.2) { Thread.sleep(forTimeInterval: s) }
 
     func tab(_ name: String) {
@@ -351,7 +358,7 @@ final class WalkthroughTests: XCTestCase {
         if app.navigationBars.buttons["BackButton"].exists { app.navigationBars.buttons["BackButton"].firstMatch.tap(); pause() }
         XCTAssertTrue(tapWhenReady(app.buttons["closeShare"], timeout: 5))
         pause()
-        XCTAssertTrue(tapWhenReady(app.buttons["closeTrip"], timeout: 5))
+        XCTAssertTrue(closeToWallet())
         pause(1.5)
 
         // Join with a code. One that has ended turns the boxes red.
@@ -388,7 +395,7 @@ final class WalkthroughTests: XCTestCase {
             back()
         }
         if tapWhenReady(app.buttons["closeAll"], timeout: 3) { pause() }
-        XCTAssertTrue(tapWhenReady(app.buttons["closeTrip"], timeout: 5))
+        XCTAssertTrue(closeToWallet())
         pause(1.5)
 
         // Rosa's invite: the card opens it in full; accepting shows "You're in", then opens the trip.
