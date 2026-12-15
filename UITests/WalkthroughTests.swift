@@ -48,6 +48,19 @@ final class WalkthroughTests: XCTestCase {
         e.tap(); return true
     }
 
+    /// Passes overlap in the wallet: tap near the top of one, on the strip that shows.
+    func tapPass(_ id: String, timeout: Double = 10) -> Bool {
+        let e = app.buttons[id]
+        guard e.waitForExistence(timeout: timeout) else { return false }
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); return true
+    }
+
+    /// Trips wallet → pull a pass out → Open trip.
+    func openTrip(_ id: Int) -> Bool {
+        guard tapPass("trip-\(id)") else { return false }
+        return tapWhenReady(app.buttons["openTrip"], timeout: 5)
+    }
+
     /// Trips list → account menu → Account and data.
     func openAccount() -> Bool {
         guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
@@ -97,7 +110,7 @@ final class WalkthroughTests: XCTestCase {
         pause(); shot("a07-pair-code")
         XCTAssertTrue(tapWhenReady(app.buttons["tryDemo"]), "Demo from the sign-in screen")
 
-        XCTAssertTrue(tapWhenReady(app.buttons["planTrip"], timeout: 15), "Home has Where do you want to go?")
+        XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "The wallet's New button plans a trip")
         XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")
         pause(1.5); shot("a08-planner-start")
         XCTAssertTrue(tapWhenReady(app.buttons["New York with a toddler"]))
@@ -169,7 +182,19 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["closeAccount"], timeout: 3))
         pause()
 
-        trip.tap()
+        // The wallet: the next trip in front, the pocket counting down to it.
+        XCTAssertTrue(app.descendants(matching: .any)["walletPocket"].exists, "The pocket shows the next trip")
+        pause(); shot("w01-wallet")
+        XCTAssertTrue(tapPass("trip-1"), "Pull out the Miami pass")
+        XCTAssertTrue(app.buttons["openTrip"].waitForExistence(timeout: 5), "The boarding pass has Open trip")
+        XCTAssertTrue(app.descendants(matching: .any)["passCode"].waitForExistence(timeout: 5), "The owner sees the invite code")
+        pause(2); shot("w02-pass-out")
+        XCTAssertTrue(tapPass("stack-8", timeout: 5), "Switch trips from the stack")
+        XCTAssertTrue(app.staticTexts["Rio long weekend"].waitForExistence(timeout: 5), "Rio's pass is out")
+        pause(2); shot("w03-pass-switched")
+        XCTAssertTrue(tapPass("stack-1", timeout: 5), "Back to Miami from the stack")
+        pause()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5))
 
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
         pause(2.5)
@@ -258,7 +283,7 @@ final class WalkthroughTests: XCTestCase {
         pause(1.5); shot("s01-trips-invite")
 
         // Owner: the share sheet opens on the invite code.
-        XCTAssertTrue(tapWhenReady(app.buttons["trip-1"]))
+        XCTAssertTrue(openTrip(1), "Pull out the pass, then Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
         pause(1.5)
         XCTAssertTrue(tapWhenReady(app.buttons["shareTrip"]), "Share button in the trip's toolbar")
@@ -305,8 +330,7 @@ final class WalkthroughTests: XCTestCase {
         pause()
 
         // Viewer: Maria's trip, view only. Ticks are personal and new items are private.
-        app.swipeUp(); pause(0.6)
-        XCTAssertTrue(tapWhenReady(app.buttons["trip-8"]), "Maria's shared trip is on the list")
+        XCTAssertTrue(openTrip(8), "Maria's shared trip is in the wallet")
         XCTAssertTrue(app.descendants(matching: .any)["accessChip"].waitForExistence(timeout: 15), "View only chip on the trip")
         pause(1.5); shot("s09-viewer-today")
         tab("All")

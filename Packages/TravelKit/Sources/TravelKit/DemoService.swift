@@ -40,15 +40,15 @@ public actor DemoService: TravelService {
         if deleted { throw APIError(status: 401, message: "Signed out") }
         let t = full.trip
         let made = planned.values.sorted { $0.trip.id > $1.trip.id }.map { p in
-            TripSummary(id: p.trip.id, title: p.trip.title, destinations: p.trip.destinations, startDate: p.trip.startDate, endDate: p.trip.endDate, travelers: p.trip.travelers,
-                        role: .owner, itemCount: p.items.count, photoCount: 0, memberCount: 1, cover: nil, docWarnings: nil, suggestions: 0)
+            DemoData.wallet(TripSummary(id: p.trip.id, title: p.trip.title, destinations: p.trip.destinations, startDate: p.trip.startDate, endDate: p.trip.endDate, travelers: p.trip.travelers,
+                        role: .owner, itemCount: p.items.count, photoCount: 0, memberCount: 1, cover: nil, docWarnings: nil, suggestions: 0), p, me: user)
         }
-        return made + [TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
+        return made + [DemoData.wallet(TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
                             itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: nil,
-                            docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0),
+                            docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0), full, me: user),
                 DemoData.pastTrip]
-            + (left ? [] : [DemoData.summary(shared)])
-            + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user)) }
+            + (left ? [] : [DemoData.summary(shared, me: user)])
+            + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user), me: user) }
     }
     public func trip(_ id: Int) async throws -> TripFull {
         if id == shared.trip.id && !left { return shared }
@@ -351,9 +351,26 @@ public enum DemoData {
     static func card(_ t: Trip, owner: String) -> InviteTrip {
         InviteTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, ownerName: owner, memberCount: nil)
     }
-    static func summary(_ f: TripFull) -> TripSummary {
-        TripSummary(id: f.trip.id, title: f.trip.title, destinations: f.trip.destinations, startDate: f.trip.startDate, endDate: f.trip.endDate, travelers: f.trip.travelers,
-                    role: f.trip.role, itemCount: f.items.count, photoCount: 0, memberCount: f.members.count, cover: nil, docWarnings: nil, suggestions: 0)
+    static func summary(_ f: TripFull, me: User) -> TripSummary {
+        wallet(TripSummary(id: f.trip.id, title: f.trip.title, destinations: f.trip.destinations, startDate: f.trip.startDate, endDate: f.trip.endDate, travelers: f.trip.travelers,
+                           role: f.trip.role, itemCount: f.items.count, photoCount: 0, memberCount: f.members.count, cover: nil, docWarnings: nil, suggestions: 0), f, me: me)
+    }
+    /// The wallet pass fields the server works out (6088f05): names owner first, booked plans, open to-dos and the route.
+    static func wallet(_ s: TripSummary, _ f: TripFull, me: User) -> TripSummary {
+        var s = s
+        let names = f.members.sorted { ($0.role == .owner ? 0 : 1) < ($1.role == .owner ? 0 : 1) }.map(\.name)
+        s.members = Array((names.isEmpty ? [me.name] : names).prefix(4))
+        s.bookedCount = f.items.filter { $0.status == .booked || $0.status == .done }.count
+        s.todoOpen = f.tasks.filter { $0.list == .todo && !$0.done }.count
+        let flight = f.items.filter { $0.kind == .flight && $0.status != .cancelled }.sorted { ($0.startDate ?? "~") < ($1.startDate ?? "~") }.first
+        let ends = (flight?.location ?? "").components(separatedBy: "→").map { $0.trimmingCharacters(in: .whitespaces).uppercased() }
+        let guess = TripRoute.guess(destinations: s.destinations, title: s.title)
+        if ends.count == 2, ends.allSatisfy({ $0.count == 3 }) {
+            s.route = TripRoute(from: ends[0], to: ends[1], fromCity: TripRoute.city(ends[0]) ?? ends[0], toCity: TripRoute.city(ends[1]) ?? guess.toCity)
+        } else {
+            s.route = guess
+        }
+        return s
     }
     static let chapada = InviteTrip(id: 9, title: "Chapada dos Veadeiros", destinations: "Alto Paraíso de Goiás", startDate: "2027-07-09", endDate: "2027-07-12", ownerName: "Rosa", memberCount: 3)
     /// Waiting on the trips page: Rosa invited Alex by email.
@@ -396,7 +413,9 @@ public enum DemoData {
     }()
 
     static let pastTrip = TripSummary(id: 7, title: "Lisbon & Porto", destinations: "Lisbon, Porto", startDate: "2026-05-03", endDate: "2026-05-12", travelers: 4, role: .owner,
-                                      itemCount: 18, photoCount: 42, memberCount: 2, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0)
+                                      itemCount: 18, photoCount: 42, memberCount: 2, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0,
+                                      members: ["Alex", "Maria"], bookedCount: 14, todoOpen: 0,
+                                      route: TripRoute(from: "BSB", to: "LIS", fromCity: "Brasília", toCity: "Lisbon"))
 
     static func item(_ id: Int, _ kind: ItemKind, _ status: ItemStatus, _ title: String, _ date: String, _ time: String? = nil, end: String? = nil, endTime: String? = nil,
                      loc: String, conf: String? = nil, price: Double? = nil, cur: String = "BRL", lat: Double, lng: Double, notes: String? = nil) -> Item {

@@ -222,6 +222,50 @@ final class TravelKitTests: XCTestCase {
         XCTAssertNil(j.memberRole)
     }
 
+    func testDecodesWalletPass() throws {
+        let json = #"""
+        {"trips":[{"id":4,"title":"Lisbon & Porto","destinations":"Lisbon, Porto","role":"owner","members":["Ana","Rui"],"booked_count":3,"todo_open":2,
+                   "route":{"from":"GRU","to":"OPO","from_city":"São Paulo","to_city":"Porto"}},
+                  {"id":5,"title":"Rio","destinations":"Rio de Janeiro","route":{"from":"BSB","to":null,"from_city":"Brasília","to_city":"Rio de Janeiro"}}]}
+        """#
+        struct Trips: Decodable { var trips: [TripSummary] }
+        let t = try Coders.decoder.decode(Trips.self, from: Data(json.utf8)).trips
+        XCTAssertEqual(t[0].members, ["Ana", "Rui"])
+        XCTAssertEqual(t[0].bookedCount, 3)
+        XCTAssertEqual(t[0].todoOpen, 2)
+        XCTAssertEqual(t[0].route, TripRoute(from: "GRU", to: "OPO", fromCity: "São Paulo", toCity: "Porto"))
+        XCTAssertEqual(t[0].passRoute.to, "OPO", "the server's route wins")
+        XCTAssertNil(t[1].route?.to)
+        XCTAssertEqual(t[1].passRoute.to, "GIG", "a missing airport comes from the destination")
+        XCTAssertEqual(t[1].passRoute.toCity, "Rio de Janeiro")
+    }
+
+    func testOldServerTripsDecodeWithoutWalletFields() throws {
+        let json = #"[{"id":2,"title":"Miami","destinations":"Miami, Orlando","start_date":"2027-04-22","member_count":2}]"#
+        let t = try Coders.decoder.decode([TripSummary].self, from: Data(json.utf8))
+        XCTAssertNil(t[0].members)
+        XCTAssertNil(t[0].bookedCount)
+        XCTAssertNil(t[0].todoOpen)
+        XCTAssertNil(t[0].route)
+        XCTAssertEqual(t[0].passRoute, TripRoute(from: "BSB", to: "MIA", fromCity: "Brasília", toCity: "Miami"), "home to the first destination")
+        XCTAssertEqual(TripRoute.guess(destinations: "São Paulo").to, "GRU")
+        XCTAssertEqual(TripRoute.guess(destinations: "Gramado").to, "GRA", "unknown places use their first letters")
+        XCTAssertNil(TripRoute.guess(destinations: nil).to)
+    }
+
+    func testDemoTripsCarryWalletFields() async throws {
+        let trips = try await DemoService().trips()
+        let miami = try XCTUnwrap(trips.first { $0.id == 1 })
+        XCTAssertEqual(miami.route?.from, "BSB")
+        XCTAssertEqual(miami.route?.to, "MIA", "the first flight's airports")
+        XCTAssertNotNil(miami.bookedCount)
+        XCTAssertNotNil(miami.todoOpen)
+        XCTAssertFalse(miami.members?.isEmpty ?? true)
+        let rio = try XCTUnwrap(trips.first { $0.id == 8 })
+        XCTAssertEqual(rio.members?.first, "Maria", "owner first")
+        XCTAssertEqual(rio.passRoute.to, "GIG")
+    }
+
     func testSharingRequests() async throws {
         let (api, _) = mocked()
         let code = #"{"code":{"code":"LX7K4P9Q","link":"https://travel.example.com/j/LX7K4P9Q","role":"editor","created_at":"x","expires_at":"2026-12-21T10:00:00Z"}}"#
