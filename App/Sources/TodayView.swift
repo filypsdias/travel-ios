@@ -10,6 +10,7 @@ struct TodayView: View {
     var close: () -> Void
     @State private var openItem: Item?
     @State private var sharing = false
+    @State private var pickingPhoto = false
 
     var body: some View {
         if let full = model.full {
@@ -39,6 +40,7 @@ struct TodayView: View {
             }
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
             .sheet(isPresented: $sharing) {
                 NavigationStack {
                     // Owners land on the invite code, with who's going one tap away; everyone else sees who's going.
@@ -56,7 +58,8 @@ struct TodayView: View {
     func hero(_ full: TripFull) -> some View {
         let photos = Array(full.photos.prefix(3))
         return ZStack {
-            if photos.count >= 3 {
+            // The trip photo when there is one (automatic, picked or the family's own), else the family's photos.
+            if full.trip.cover == nil && photos.count >= 3 {
                 // Airbnb-style photo grid: one big, two stacked.
                 HStack(spacing: 3) {
                     RemoteImage(path: photos[0].urls?.display ?? photos[0].urls?.thumb, service: model.service)
@@ -74,6 +77,17 @@ struct TodayView: View {
         }
         .frame(height: 340)
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Theme.rXl, bottomTrailingRadius: Theme.rXl))
+        .overlay(alignment: .bottomTrailing) {
+            if model.isOwner {
+                Button { pickingPhoto = true } label: {
+                    Image(systemName: "camera.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .frame(width: 44, height: 44)
+                }
+                .glassPill()
+                .padding(18)
+                .accessibilityLabel("Change trip photo").accessibilityIdentifier("changeHeader")
+            }
+        }
     }
 
     func titleBlock(_ full: TripFull) -> some View {
@@ -82,6 +96,7 @@ struct TodayView: View {
             if !model.isOwner { AccessChip() }
             Text(full.trip.title).font(Theme.display(30)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                 .accessibilityIdentifier("tripTitle")
+            if let c = full.trip.headerCredit { PhotoCredit(credit: c) }
             Text(full.trip.destinations ?? "").font(Theme.body).foregroundStyle(Theme.muted)
             let people = full.travellers.isEmpty ? (full.trip.travelers ?? 0) : full.travellers.count
             Text("\(Fmt.range(full.trip.startDate, full.trip.endDate))\(people > 0 ? " · \(people) travellers" : "")")

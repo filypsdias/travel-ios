@@ -63,6 +63,9 @@ public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
     public var bookedCount: Int?
     public var todoOpen: Int?
     public var route: TripRoute?
+    /// Where the cover comes from: "auto" (a landmark photo picked from the trip's name), "picked", "photo" (one of the trip's own) or "none".
+    public var headerMode: String?
+    public var headerCredit: HeaderCredit?
 }
 
 /// The trip's route on its pass: the first flight's airports, else home to the first destination.
@@ -132,6 +135,50 @@ public struct Trip: Codable, Sendable, Hashable, Identifiable {
     public var cover: PhotoURLs?
     public var role: Role?
     public var updatedAt: String?
+    public var headerMode: String?
+    public var headerCredit: HeaderCredit?
+    /// The cover follows the trip's name until the owner picks one (nil while the server is still looking).
+    public var headerIsAutomatic: Bool { headerMode == nil || headerMode == "auto" || headerMode == "none" }
+}
+
+// MARK: Trip photo (src/headers.mjs)
+
+/// Who took the cover photo, shown under the trip's title (Wikimedia Commons asks for it).
+public struct HeaderCredit: Codable, Sendable, Hashable {
+    public var file: String
+    public var title: String?
+    public var artist: String?
+    public var license: String?
+    public var page: String?
+    public var source: String?
+    public init(file: String, title: String? = nil, artist: String? = nil, license: String? = nil, page: String? = nil, source: String? = "Wikimedia Commons") {
+        self.file = file; self.title = title; self.artist = artist; self.license = license; self.page = page; self.source = source
+    }
+    /// "Photo: Jane Doe · CC BY-SA 4.0 · Wikimedia Commons"
+    public var line: String { "Photo: " + [artist, license, source ?? "Wikimedia Commons"].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ") }
+}
+
+/// A landscape photo the owner can put on the trip.
+public struct HeaderOption: Codable, Sendable, Hashable, Identifiable {
+    public var file: String
+    public var title: String?
+    public var artist: String?
+    public var license: String?
+    public var page: String?
+    public var preview: String?
+    public var width: Int?
+    public var height: Int?
+    public var id: String { file }
+    public init(file: String, title: String? = nil, artist: String? = nil, license: String? = nil, page: String? = nil, preview: String? = nil, width: Int? = nil, height: Int? = nil) {
+        self.file = file; self.title = title; self.artist = artist; self.license = license; self.page = page; self.preview = preview; self.width = width; self.height = height
+    }
+}
+
+public struct HeaderOptions: Codable, Sendable, Hashable {
+    /// What was searched: the owner's words, or the trip's place when they typed nothing.
+    public var query: String
+    public var options: [HeaderOption]
+    public init(query: String, options: [HeaderOption]) { self.query = query; self.options = options }
 }
 
 public struct Member: Codable, Sendable, Hashable, Identifiable {

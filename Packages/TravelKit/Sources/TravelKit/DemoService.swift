@@ -44,8 +44,8 @@ public actor DemoService: TravelService {
                         role: .owner, itemCount: p.items.count, photoCount: 0, memberCount: 1, cover: nil, docWarnings: nil, suggestions: 0), p, me: user)
         }
         return made + [DemoData.wallet(TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
-                            itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: nil,
-                            docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0), full, me: user),
+                            itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: t.cover,
+                            docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0, headerMode: t.headerMode, headerCredit: t.headerCredit), full, me: user),
                 DemoData.pastTrip]
             + (left ? [] : [DemoData.summary(shared, me: user)])
             + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user), me: user) }
@@ -59,6 +59,37 @@ public actor DemoService: TravelService {
     public func updateTrip(_ id: Int, _ body: Body) async throws {
         if let n = body["notes"]?.string { full.trip.notes = n }
         if let t = body["title"]?.string { full.trip.title = t }
+        if let v = body["cover_photo_id"] {
+            // One of the trip's own photos on the cover, or none: back to the automatic one (src/trips.mjs).
+            if let pid = v.number.map(Int.init), let p = full.photos.first(where: { $0.id == pid }) {
+                full.trip.coverPhotoId = pid; full.trip.cover = p.urls; full.trip.headerMode = "photo"; full.trip.headerCredit = nil
+            } else {
+                full.trip.coverPhotoId = nil; useHeader(DemoData.autoHeader, mode: "auto")
+            }
+        }
+    }
+
+    // Trip photo: three made-up Commons results built from the app's bundled covers (see CREDITS.md).
+    public func headerOptions(trip: Int, query: String) async throws -> HeaderOptions {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return HeaderOptions(query: "Miami & Orlando", options: DemoData.headerOptions) }
+        let words = q.lowercased().split(separator: " ").map(String.init)
+        let hits = DemoData.headerOptions.filter { o in words.contains { w in ((o.title ?? "") + " " + o.file).lowercased().contains(w) } }
+        return HeaderOptions(query: q, options: hits)
+    }
+    public func setHeader(trip: Int, file: String) async throws {
+        guard let o = DemoData.headerOptions.first(where: { $0.file == file }) else { throw APIError(status: 400, message: "That photo isn't on Wikimedia Commons any more.") }
+        full.trip.coverPhotoId = nil
+        useHeader(o, mode: "picked")
+    }
+    public func autoHeader(trip: Int) async throws {
+        full.trip.coverPhotoId = nil
+        useHeader(DemoData.autoHeader, mode: "auto")
+    }
+    func useHeader(_ o: HeaderOption, mode: String) {
+        full.trip.cover = PhotoURLs(thumb: o.preview, display: o.preview, original: o.preview)
+        full.trip.headerMode = mode
+        full.trip.headerCredit = HeaderCredit(file: o.file, title: o.title, artist: o.artist, license: o.license, page: o.page)
     }
     public func deleteTrip(_ id: Int) async throws {}
 
@@ -482,13 +513,32 @@ public enum DemoData {
         let trip = Trip(id: 1, title: "Miami & Orlando", destinations: "Miami, Orlando", startDate: "2027-04-22", endDate: "2027-05-02", travelers: 4,
                         notes: "Toddler-friendly pace: one big thing in the morning, nap after lunch, pool or park late afternoon.\n\nRental: ask for two car seats at the counter.",
                         coverPhotoId: nil, cover: nil, role: .owner, updatedAt: nil)
+        var t = trip
+        let o = autoHeader
+        t.cover = PhotoURLs(thumb: o.preview, display: o.preview, original: o.preview); t.headerMode = "auto"
+        t.headerCredit = HeaderCredit(file: o.file, title: o.title, artist: o.artist, license: o.license, page: o.page)
+        // Two photos from the trip, so the trip photo picker has some of the family's own to offer.
+        let photos = [Photo(id: 801, caption: "Beach morning", takenAt: "2027-04-23", width: 1280, height: 853, urls: PhotoURLs(thumb: "asset:cover-miami", display: "asset:cover-miami", original: nil)),
+                      Photo(id: 802, caption: "The castle", takenAt: "2027-04-27", width: 1280, height: 853, urls: PhotoURLs(thumb: "asset:cover-orlando", display: "asset:cover-orlando", original: nil))]
         let members = [Member(id: 1, email: "alex@example.com", name: "Alex", role: .owner, hasPassword: true),
                        Member(id: 2, email: "maria@example.com", name: "Maria", role: .editor, hasPassword: true),
                        Member(id: 3, email: "grandma@example.com", name: "Rosa", role: .viewer, hasPassword: false)]
-        return TripFull(trip: trip, members: members, items: items, photos: [], travellers: travellers, tasks: tasks, shopping: shopping, passes: [pass, pass2],
+        return TripFull(trip: t, members: members, items: items, photos: photos, travellers: travellers, tasks: tasks, shopping: shopping, passes: [pass, pass2],
                         fx: FX(rate: 5.42, quoted: "2026-12-14"),
                         invites: [SentInvite(id: 501, userId: 5, email: "bruno@example.com", name: "Bruno", role: .editor, createdAt: nil)])
     }
+
+    /// Bundled covers dressed up as Wikimedia Commons results. "asset:" paths are drawn from the app's own images.
+    public static let headerOptions = [
+        HeaderOption(file: "File:Cinderella Castle (demo).jpg", title: "Cinderella Castle", artist: "Katie Rommel-Esham", license: "CC BY-SA 4.0",
+                     page: "https://commons.wikimedia.org/wiki/Category:Cinderella_Castle", preview: "asset:cover-orlando", width: 1280, height: 853),
+        HeaderOption(file: "File:Matheson Hammock Clouds (demo).jpg", title: "Matheson Hammock Clouds", artist: "Anish Patel", license: "CC BY-SA 4.0",
+                     page: "https://commons.wikimedia.org/wiki/Category:Matheson_Hammock_Park", preview: "asset:cover-miami", width: 1280, height: 853),
+        HeaderOption(file: "File:Le tram 28 (demo).jpg", title: "Le tram 28, Lisbon", artist: "Yvesdebxl", license: "CC BY-SA 4.0",
+                     page: "https://commons.wikimedia.org/wiki/Category:Lisbon_tram_line_28", preview: "asset:cover-lisbon", width: 1280, height: 853),
+    ]
+    /// What the server would pick on its own for "Miami & Orlando".
+    public static var autoHeader: HeaderOption { headerOptions[0] }
 
     public static let budget = BudgetData(
         categories: [BudgetCategory(id: "flights", budget: 18_000, spent: 17_640), BudgetCategory(id: "hotels", budget: 17_000, spent: 16_020),

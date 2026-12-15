@@ -276,6 +276,47 @@ final class WalkthroughTests: XCTestCase {
     /// Sharing in the demo: the owner's invite code screen, who's going (email invite, member menu), joining with a
     /// code (a wrong one shakes, a right one sends the plane round the sky, then shows the trip), Maria's trip seen as
     /// view only, and Rosa's invite waiting on the trips page.
+    /// The owner changes the trip's photo: Commons photos of the place, a search, a pick, and back to automatic.
+    func testTripPhoto() throws {
+        launch(["-demo"])
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-1"], timeout: 15))
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
+        let credit = app.descendants(matching: .any)["headerCredit"].firstMatch
+        XCTAssertTrue(credit.waitForExistence(timeout: 5), "The automatic photo is credited under the title")
+        XCTAssertTrue(credit.label.contains("Katie Rommel-Esham"), credit.label)
+        pause(1.5); shot("h01-hero-with-credit")
+
+        XCTAssertTrue(tapWhenReady(app.buttons["changeHeader"], timeout: 5), "Camera button on the trip photo")
+        let options = app.buttons.matching(identifier: "headerOption")
+        XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 10), "Commons photos of the trip's place")
+        XCTAssertEqual(options.count, 3)
+        XCTAssertEqual(app.buttons["headerAuto"].value as? String, "Selected", "Automatic is ticked")
+        let field = app.textFields["headerSearch"]
+        XCTAssertEqual(field.value as? String, "Miami & Orlando", "The search starts from the trip's place")
+        pause(1.5); shot("h02-picker")
+
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20))
+        field.typeText("tram\n")
+        let tram = app.buttons.matching(NSPredicate(format: "identifier == 'headerOption' AND label CONTAINS 'tram'")).firstMatch
+        XCTAssertTrue(tram.waitForExistence(timeout: 10), "Searching finds the Lisbon tram")
+        pause(1.5); shot("h03-search-results")
+
+        tram.tap()
+        XCTAssertTrue(app.buttons["changeHeader"].waitForExistence(timeout: 10), "The sheet closes after a pick")
+        let picked = NSPredicate(format: "label CONTAINS 'Yvesdebxl'")
+        expectation(for: picked, evaluatedWith: app.descendants(matching: .any)["headerCredit"].firstMatch)
+        waitForExpectations(timeout: 10)
+        pause(1.5); shot("h04-picked")
+
+        XCTAssertTrue(tapWhenReady(app.buttons["changeHeader"], timeout: 5))
+        XCTAssertTrue(tapWhenReady(app.buttons["headerAuto"], timeout: 10), "Back to automatic")
+        XCTAssertTrue(app.buttons["changeHeader"].waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "label CONTAINS 'Katie Rommel-Esham'"), evaluatedWith: app.descendants(matching: .any)["headerCredit"].firstMatch)
+        waitForExpectations(timeout: 10)
+        pause(1.5); shot("h05-automatic")
+    }
+
     func testSharing() throws {
         launch(["-demo"])
         let inviteCard = app.buttons["invite-500"]

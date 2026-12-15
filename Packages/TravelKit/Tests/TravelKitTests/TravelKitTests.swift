@@ -297,6 +297,72 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(MockURL.last?.url?.path, "/api/join/AAAABBBB")
     }
 
+    func testTripPhotoRequests() async throws {
+        let (api, _) = mocked()
+        MockURL.reply(200, #"{"query":"South Beach","options":[{"file":"File:South Beach.jpg","title":"South Beach","artist":"Jane Doe","license":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:South_Beach.jpg","preview":"https://upload.wikimedia.org/x/500px-South_Beach.jpg","width":4000,"height":2600}]}"#)
+        let o = try await api.headerOptions(trip: 3, query: "South Beach")
+        XCTAssertEqual(o.query, "South Beach")
+        XCTAssertEqual(o.options.first?.id, "File:South Beach.jpg")
+        XCTAssertEqual(o.options.first?.width, 4000)
+        XCTAssertEqual(MockURL.last?.httpMethod, "GET")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/3/header")
+        XCTAssertEqual(MockURL.last?.url?.query, "q=South%20Beach")
+
+        _ = try await api.headerOptions(trip: 3, query: "  ")
+        XCTAssertNil(MockURL.last?.url?.query, "no words: the server searches the trip's place")
+
+        let trip = #"{"trip":{"id":3,"title":"Miami","header_mode":"picked","cover":{"display":"/headers/3?v=2"},"header_credit":{"file":"File:South Beach.jpg","artist":"Jane Doe","license":"CC BY-SA 4.0","page":"https://commons.wikimedia.org/wiki/File:South_Beach.jpg","source":"Wikimedia Commons"}},"members":[],"items":[],"photos":[],"travellers":[],"tasks":[]}"#
+        MockURL.reply(200, trip)
+        try await api.setHeader(trip: 3, file: "File:South Beach.jpg")
+        XCTAssertEqual(MockURL.last?.httpMethod, "PUT")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/3/header")
+        XCTAssertEqual(MockURL.lastBody, ["file": "File:South Beach.jpg"])
+
+        MockURL.reply(200, trip)
+        try await api.autoHeader(trip: 3)
+        XCTAssertEqual(MockURL.lastBody, ["auto": true])
+
+        let full = try Coders.decoder.decode(TripFull.self, from: Data(trip.utf8))
+        XCTAssertEqual(full.trip.headerMode, "picked")
+        XCTAssertFalse(full.trip.headerIsAutomatic)
+        XCTAssertEqual(full.trip.headerCredit?.line, "Photo: Jane Doe · CC BY-SA 4.0 · Wikimedia Commons")
+        // Older servers send neither: the cover is automatic.
+        XCTAssertTrue(try fixture().trip.headerIsAutomatic)
+    }
+
+    func testDemoTripPhoto() async throws {
+        let demo = DemoService()
+        var t = try await demo.trip(1).trip
+        XCTAssertEqual(t.headerMode, "auto")
+        XCTAssertEqual(t.headerCredit?.artist, "Katie Rommel-Esham")
+
+        let all = try await demo.headerOptions(trip: 1, query: "")
+        XCTAssertEqual(all.query, "Miami & Orlando")
+        XCTAssertEqual(all.options.count, 3)
+        let lisbon = try await demo.headerOptions(trip: 1, query: "tram")
+        XCTAssertEqual(lisbon.options.map(\.title), ["Le tram 28, Lisbon"])
+
+        try await demo.setHeader(trip: 1, file: lisbon.options[0].file)
+        t = try await demo.trip(1).trip
+        XCTAssertEqual(t.headerMode, "picked")
+        XCTAssertEqual(t.cover?.display, "asset:cover-lisbon")
+        XCTAssertEqual(t.headerCredit?.line, "Photo: Yvesdebxl · CC BY-SA 4.0 · Wikimedia Commons")
+        let summary = try await demo.trips().first { $0.id == 1 }
+        XCTAssertEqual(summary?.cover?.display, "asset:cover-lisbon")
+
+        try await demo.updateTrip(1, ["cover_photo_id": 801])
+        t = try await demo.trip(1).trip
+        XCTAssertEqual(t.headerMode, "photo")
+        XCTAssertEqual(t.coverPhotoId, 801)
+        XCTAssertNil(t.headerCredit, "the family's own photo needs no credit")
+
+        try await demo.autoHeader(trip: 1)
+        t = try await demo.trip(1).trip
+        XCTAssertTrue(t.headerIsAutomatic)
+        XCTAssertNil(t.coverPhotoId)
+        XCTAssertEqual(t.cover?.display, "asset:cover-orlando")
+    }
+
     func testDemoViewerRules() async throws {
         let demo = DemoService()
         let rio = try await demo.trip(8)
