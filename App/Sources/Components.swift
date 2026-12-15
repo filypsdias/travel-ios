@@ -14,6 +14,8 @@ final class ImageCache {
 }
 
 /// Loads a photo or file through the signed-in service (Bearer token, offline copy).
+/// Two other kinds of path: "asset:name" draws one of the app's bundled images (demo mode), and an https address
+/// (a Wikimedia Commons preview) is fetched plainly, so the device's sign-in never goes to another site.
 struct RemoteImage: View {
     var path: String?
     var service: any TravelService
@@ -31,12 +33,22 @@ struct RemoteImage: View {
         }
         .task(id: path) {
             guard let path else { return }
+            if path.hasPrefix("asset:") { image = UIImage(named: String(path.dropFirst(6))); return }
             if let hit = ImageCache.shared.get(path) { image = hit; return }
-            if let data = try? await service.file(path), let ui = UIImage(data: data) {
+            if let data = try? await Self.load(path, service), let ui = UIImage(data: data) {
                 ImageCache.shared.set(path, ui)
                 withAnimation(.easeOut(duration: 0.25)) { image = ui }
             }
         }
+    }
+
+    static func load(_ path: String, _ service: any TravelService) async throws -> Data {
+        guard path.hasPrefix("https://"), let url = URL(string: path) else { return try await service.file(path) }
+        var req = URLRequest(url: url, timeoutInterval: 30)
+        req.setValue("TravelApp/1.0 (iOS; family trip planner)", forHTTPHeaderField: "User-Agent")
+        let (data, res) = try await URLSession.shared.data(for: req)
+        guard (res as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
     }
 }
 

@@ -124,6 +124,20 @@ final class TripModel {
         }
     }
 
+    // MARK: Trip photo (owner only)
+    func headerOptions(_ query: String) async throws -> HeaderOptions { try await service.headerOptions(trip: id, query: query) }
+    /// A Commons photo, one of the trip's own (`photo`), or nil for the automatic one; then the cover is reloaded.
+    @discardableResult
+    func setCover(file: String? = nil, photo: Int? = nil) async -> Bool {
+        await run {
+            if let file { try await service.setHeader(trip: id, file: file) }
+            else if let photo { try await service.updateTrip(id, ["cover_photo_id": .number(Double(photo))]) }
+            else { try await service.autoHeader(trip: id) }
+            let f = try await service.trip(id)
+            withAnimation(Theme.spring) { full = f }
+        }
+    }
+
     // MARK: Ask AI
     func ask(_ text: String) async {
         let msg = ChatMessage(role: "user", content: text)
