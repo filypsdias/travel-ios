@@ -117,6 +117,7 @@ struct WalletPass: View {
         ZStack(alignment: .topLeading) {
             if photo {
                 CoverImage(title: trip.title, destinations: trip.destinations, cover: trip.cover, seed: trip.id, service: service)
+                    .clipped()
                     .overlay(LinearGradient(colors: [Color(red: 10 / 255, green: 50 / 255, blue: 120 / 255).opacity(0.75),
                                                      Color(red: 10 / 255, green: 50 / 255, blue: 120 / 255).opacity(0.25)], startPoint: .top, endPoint: .bottom))
             } else {
@@ -240,6 +241,7 @@ struct WalletStack: View {
                             WalletPass(trip: t, service: service, photo: front, showRoute: front)
                                 .walletMatch(t.id, in: ns, enabled: matched)
                                 .frame(height: Wallet.passHeight)
+                                .allowsHitTesting(false) // the front pass's photo overflows its peek; taps belong to the visible strip
                         }
                         .contentShape(.rect)
                 }
