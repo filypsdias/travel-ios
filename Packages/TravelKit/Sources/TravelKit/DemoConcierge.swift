@@ -11,17 +11,17 @@ extension DemoService {
         let prefs = DemoData.prefs(body["prefs"]?.object ?? [:], kind: kind)
         let title = body["title"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? DemoData.goalTitle(kind)
         var g = Goal(id: id, tripId: trip, kind: kind, title: title, prompt: body["prompt"]?.string ?? "", prefs: prefs, lang: "en", status: .working,
-                     step: "Finding places on the map…", origin: DemoData.hotel, rankedBy: nil, totals: GoalTotals(bagKg: Double(prefs.bags) * 23),
+                     step: "Finding places on the map…", origin: planned[trip] != nil ? DemoData.newYork : DemoData.hotel, rankedBy: nil, totals: GoalTotals(bagKg: Double(prefs.bags) * 23),
                      guidance: kind == .shopping ? DemoData.guidance : nil, attribution: "© OpenStreetMap contributors", places: [])
         g.status = body["search"] == .bool(false) ? .new : .working
         goalStarted[id] = Date()
-        full.goals = (full.goals ?? []) + [g]
+        withTrip(trip) { $0.goals = ($0.goals ?? []) + [g] }
         return g
     }
 
     public func goal(_ id: Int) async throws -> Goal {
         try advance(id)
-        guard let g = full.goals?.first(where: { $0.id == id }) else { throw APIError(status: 404, message: "Goal not found.") }
+        guard let g = withTrip(tripOf(goal: id), { $0.goals?.first(where: { $0.id == id }) }) else { throw APIError(status: 404, message: "Goal not found.") }
         return g
     }
 
@@ -31,15 +31,18 @@ extension DemoService {
             if let v = body["prompt"]?.string { g.prompt = v }
             if let p = body["prefs"]?.object { g.prefs = DemoData.prefs(p, kind: g.kind) }
         }
-        DemoService.retotal(&full)
+        withTrip(tripOf(goal: id)) { DemoService.retotal(&$0) }
         return try await goal(id)
     }
 
     public func deleteGoal(_ id: Int) async throws -> GoalsLeft {
-        full.goals?.removeAll { $0.id == id }
-        full.shopping?.removeAll { $0.goalId == id && $0.ai == .pending }
-        full.tasks.removeAll { $0.goalId == id && $0.ai == .pending }
-        return GoalsLeft(goals: full.goals ?? [], shopping: visibleShopping, tasks: visibleTasks)
+        let tid = tripOf(goal: id)
+        withTrip(tid) { t in
+            t.goals?.removeAll { $0.id == id }
+            t.shopping?.removeAll { $0.goalId == id && $0.ai == .pending }
+            t.tasks.removeAll { $0.goalId == id && $0.ai == .pending }
+        }
+        return GoalsLeft(goals: withTrip(tid) { $0.goals ?? [] }, shopping: visibleShopping(tid), tasks: visibleTasks(tid))
     }
 
     public func searchGoal(_ id: Int, widen: Bool) async throws -> Goal {
@@ -56,15 +59,16 @@ extension DemoService {
             guard let i = g.places?.firstIndex(where: { $0.id == place }) else { return }
             g.places?[i].dismissed = dismissed
         }
-        return GoalChange(goal: try await self.goal(goal), shopping: visibleShopping, tasks: visibleTasks)
+        return GoalChange(goal: try await self.goal(goal), shopping: visibleShopping(tripOf(goal: goal)), tasks: visibleTasks(tripOf(goal: goal)))
     }
 
     public func scheduleGoalPlace(goal: Int, place: Int, date: String?, time: String?) async throws -> GoalScheduled {
-        guard let g = full.goals?.first(where: { $0.id == goal }), let p = g.places?.first(where: { $0.id == place }) else { throw APIError(status: 404, message: "Place not found.") }
+        let tid = tripOf(goal: goal)
+        guard let g = withTrip(tid, { $0.goals?.first(where: { $0.id == goal }) }), let p = g.places?.first(where: { $0.id == place }) else { throw APIError(status: 404, message: "Place not found.") }
         let food = g.kind == .food || ["restaurant", "cafe", "fast_food"].contains(p.category ?? "")
         let item = Item(id: newId(), kind: food ? .food : .activity, status: .idea, title: p.name, startDate: date, startTime: time, address: p.address,
                         notes: "\(g.title): \(p.reasons.joined(separator: " · "))\nFound by the AI Concierge · © OpenStreetMap contributors", lat: p.lat, lng: p.lng)
-        full.items.append(item)
+        withTrip(tid) { $0.items.append(item) }
         try mutateGoal(goal) { g in
             guard let i = g.places?.firstIndex(where: { $0.id == place }) else { return }
             g.places?[i].itemId = item.id; g.places?[i].dismissed = false
@@ -91,23 +95,36 @@ extension DemoService {
 
     // MARK: helpers
 
-    var visibleShopping: [ShopItem] { (full.shopping ?? []).filter { $0.ai != .dismissed } }
-    var visibleTasks: [TripTask] { full.tasks.filter { $0.ai != .dismissed } }
+    var visibleShopping: [ShopItem] { visibleShopping(full.trip.id) }
+    var visibleTasks: [TripTask] { visibleTasks(full.trip.id) }
+    func visibleShopping(_ trip: Int) -> [ShopItem] { withTrip(trip) { ($0.shopping ?? []).filter { $0.ai != .dismissed } } }
+    func visibleTasks(_ trip: Int) -> [TripTask] { withTrip(trip) { $0.tasks.filter { $0.ai != .dismissed } } }
+
+    /// The trip a goal is on: the family trip, or one made with the planner.
+    func tripOf(goal id: Int) -> Int {
+        planned.first { $0.value.goals?.contains { $0.id == id } == true }?.key ?? full.trip.id
+    }
 
     func mutateGoal(_ id: Int, _ f: (inout Goal) -> Void) throws {
-        guard let i = full.goals?.firstIndex(where: { $0.id == id }) else { throw APIError(status: 404, message: "Goal not found.") }
-        f(&full.goals![i])
+        try withTrip(tripOf(goal: id)) { t in
+            guard let i = t.goals?.firstIndex(where: { $0.id == id }) else { throw APIError(status: 404, message: "Goal not found.") }
+            f(&t.goals![i])
+        }
     }
+
+    /// Tests skip the demo's few seconds of "searching".
+    func finishSearchNow(_ id: Int) { if goalStarted[id] != nil { goalStarted[id] = Date().addingTimeInterval(-10) } }
 
     /// A searching goal moves on with time: the map search, the AI ranking, then the places and suggestions.
     func advance(_ id: Int) throws {
-        guard let start = goalStarted[id], let g = full.goals?.first(where: { $0.id == id }), g.status == .working else { return }
+        let tid = tripOf(goal: id)
+        guard let start = goalStarted[id], let g = withTrip(tid, { $0.goals?.first(where: { $0.id == id }) }), g.status == .working else { return }
         let t = Date().timeIntervalSince(start)
         if t < 1.6 { return }
         if t < 3.4 { try mutateGoal(id) { $0.step = "Ranking the places with AI…" }; return }
         goalStarted[id] = nil
         let kept = g.places ?? []
-        var places = DemoData.places(for: g.kind, goal: id, prefs: g.prefs, nextId: { self.newId() })
+        var places = DemoData.places(for: g.kind, goal: id, prefs: g.prefs, origin: g.origin, nextId: { self.newId() })
         // Searching again keeps what was already added to a day or dismissed.
         for i in places.indices {
             if let old = kept.first(where: { $0.name == places[i].name }) { places[i].itemId = old.itemId; places[i].dismissed = old.dismissed }
@@ -116,16 +133,18 @@ extension DemoService {
             g.status = .ready; g.step = nil; g.places = places; g.rankedBy = "ai"; g.searchedAt = Fmt.ymd(Date())
             g.note = DemoData.note(g.kind)
         }
-        // New suggestions replace the ones nobody decided on.
-        full.shopping?.removeAll { $0.goalId == id && $0.ai == .pending }
-        full.tasks.removeAll { $0.goalId == id && $0.ai == .pending }
-        for s in DemoData.suggestions(for: g.kind, goal: id, nextId: { self.newId() }) {
-            if !(full.shopping ?? []).contains(where: { $0.goalId == id && $0.title == s.title }) { full.shopping = (full.shopping ?? []) + [s] }
+        // The made-up suggestions are for the Miami trip's outlets and restaurants.
+        let miami = tid == full.trip.id
+        let shop = miami ? DemoData.suggestions(for: g.kind, goal: id, nextId: { self.newId() }) : []
+        let todo = miami ? DemoData.taskSuggestions(for: g.kind, goal: id, nextId: { self.newId() }) : []
+        withTrip(tid) { t in
+            // New suggestions replace the ones nobody decided on.
+            t.shopping?.removeAll { $0.goalId == id && $0.ai == .pending }
+            t.tasks.removeAll { $0.goalId == id && $0.ai == .pending }
+            for s in shop where !(t.shopping ?? []).contains(where: { $0.goalId == id && $0.title == s.title }) { t.shopping = (t.shopping ?? []) + [s] }
+            for x in todo where !t.tasks.contains(where: { $0.goalId == id && $0.title == x.title }) { t.tasks.append(x) }
+            DemoService.retotal(&t)
         }
-        for t in DemoData.taskSuggestions(for: g.kind, goal: id, nextId: { self.newId() }) {
-            if !full.tasks.contains(where: { $0.goalId == id && $0.title == t.title }) { full.tasks.append(t) }
-        }
-        DemoService.retotal(&full)
     }
 
     /// Each goal's totals from its suggestions, as the server works them out.
@@ -180,9 +199,9 @@ extension DemoData {
         }
     }
 
-    static func km(_ lat: Double, _ lng: Double) -> Double {
-        let r = 6371.0, dLat = (lat - hotel.lat) * .pi / 180, dLng = (lng - hotel.lng) * .pi / 180
-        let a = sin(dLat / 2) * sin(dLat / 2) + cos(hotel.lat * .pi / 180) * cos(lat * .pi / 180) * sin(dLng / 2) * sin(dLng / 2)
+    static func km(_ lat: Double, _ lng: Double, from o: GoalOrigin = hotel) -> Double {
+        let r = 6371.0, dLat = (lat - o.lat) * .pi / 180, dLng = (lng - o.lng) * .pi / 180
+        let a = sin(dLat / 2) * sin(dLat / 2) + cos(o.lat * .pi / 180) * cos(lat * .pi / 180) * sin(dLng / 2) * sin(dLng / 2)
         return (r * 2 * atan2(sqrt(a), sqrt(1 - a)) * 10).rounded() / 10
     }
 
@@ -233,11 +252,11 @@ extension DemoData {
          ["Hands-on play for small kids", "Indoor, air-conditioned", "Already an idea on day 5"]),
     ]
 
-    static func places(for kind: GoalKind, goal: Int, prefs: GoalPrefs, nextId: () -> Int) -> [GoalPlace] {
-        let spots = kind == .shopping ? outlets : kind == .food ? restaurants : parks
-        return spots.enumerated().map { i, s in
+    static func places(for kind: GoalKind, goal: Int, prefs: GoalPrefs, origin: GoalOrigin? = hotel, nextId: () -> Int) -> [GoalPlace] {
+        let from = origin ?? hotel
+        return spots(for: kind, types: prefs.types, in: from).enumerated().map { i, s in
             GoalPlace(id: nextId(), goalId: goal, name: s.name, category: s.category, brand: nil, lat: s.lat, lng: s.lng, address: s.address, hours: s.hours, website: s.site,
-                      distanceKm: km(s.lat, s.lng), priceLevel: s.price, fit: s.fit, reasons: s.reasons, rank: i + 1, itemId: nil, dismissed: false)
+                      distanceKm: km(s.lat, s.lng, from: from), priceLevel: s.price, fit: s.fit, reasons: s.reasons, rank: i + 1, itemId: nil, dismissed: false)
         }
     }
 
@@ -285,5 +304,86 @@ extension DemoData {
         ] + suggestions(for: .shopping, goal: id, nextId: next)
         t.tasks += taskSuggestions(for: .shopping, goal: id, nextId: next)
         DemoService.retotal(&t)
+    }
+}
+
+// New York, for trips made with the planner. Real places; fit scores, reasons and price levels are made up.
+extension DemoData {
+    /// The planner's goals measure from Midtown, the way the server falls back to the city centre without a hotel.
+    static let newYork = GoalOrigin(lat: 40.7580, lng: -73.9855, label: "New York", from: "city")
+
+    static let nyShops: [Spot] = [
+        ("Woodbury Common Premium Outlets", "outlet", 41.3163, -74.1293, "498 Red Apple Ct, Central Valley, NY", "Mo-Su 10:00-20:00", "https://www.premiumoutlets.com", 2, 92,
+         ["Over 200 outlet stores: Carter's, Gap, Nike", "About an hour by bus from Port Authority", "Plan a whole day"]),
+        ("The Mills at Jersey Gardens", "outlet", 40.6606, -74.1717, "651 Kapkowski Rd, Elizabeth, NJ", "Mo-Sa 10:00-21:00; Su 11:00-19:00", "https://www.simon.com/mall/the-mills-at-jersey-gardens", 2, 88,
+         ["Outlets, and New Jersey has no sales tax on clothes", "Carter's, OshKosh and Gap Factory", "Bus from Port Authority"]),
+        ("Macy's Herald Square", "department_store", 40.7508, -73.9893, "151 W 34th St, New York", "Mo-Sa 10:00-22:00; Su 11:00-21:00", "https://www.macys.com", 2, 84,
+         ["Big kids' floor and adult brands in one place", "Ask the visitor centre about its discount", "In Midtown, near the trains"]),
+        ("Target Herald Square", "department_store", 40.7497, -73.9887, "112 W 34th St, New York", "Mo-Su 07:00-22:00", "https://www.target.com", 1, 81,
+         ["Cheap toddler basics: clothes, snacks, nappies", "Cat & Jack kids' clothes", "Next to Macy's"]),
+        ("FAO Schwarz", "toys", 40.7590, -73.9790, "30 Rockefeller Plaza, New York", "Mo-Su 10:00-20:00", "https://faoschwarz.com", 3, 76,
+         ["The toy store with the giant floor piano", "Fun just to look around", "Pricey toys"]),
+        ("Uniqlo Fifth Avenue", "clothes", 40.7605, -73.9767, "666 5th Ave, New York", "Mo-Su 10:00-21:00", "https://www.uniqlo.com/us", 1, 73,
+         ["Good, cheap basics for grown-ups", "Kids' and baby section", "Fifth Avenue windows nearby"]),
+        ("B&H Photo Video", "electronics", 40.7533, -73.9963, "420 9th Ave, New York", "Mo-Th 09:00-19:00; Fr 09:00-14:00; Su 10:00-18:00", "https://www.bhphotovideo.com", 2, 68,
+         ["Electronics at US prices", "Closed on Saturdays", "Check the charger works in Brazil"]),
+    ]
+
+    static let nySights: [Spot] = [
+        ("Top of the Rock", "attraction", 40.7593, -73.9794, "30 Rockefeller Plaza, New York", "Mo-Su 09:00-24:00", "https://www.rockefellercenter.com", 3, 90,
+         ["Central Park and the Empire State in one view", "Lifts all the way: easy with a stroller", "Book a time slot"]),
+        ("Children's Museum of Manhattan", "museum", 40.7857, -73.9774, "212 W 83rd St, New York", "Tu-Su 10:00-17:00", "https://cmom.org", 2, 89,
+         ["Play areas made for under-5s", "Near the Natural History museum on day 2", "Indoors: good on a rainy day"]),
+        ("Statue of Liberty ferry", "attraction", 40.7033, -74.0170, "Battery Park, New York", "Mo-Su 09:00-17:00", "https://www.statuecitycruises.com", 2, 84,
+         ["The classic New York trip", "Security line: go early", "About three hours with the ferry"]),
+        ("Bronx Zoo", "attraction", 40.8506, -73.8769, "2300 Southern Blvd, Bronx", "Mo-Su 10:00-17:00", "https://bronxzoo.com", 2, 80,
+         ["Huge zoo with a children's zoo", "A long ride from Midtown: plan a whole day", "Lots of walking: bring the stroller"]),
+        ("Intrepid Museum", "museum", 40.7645, -73.9996, "Pier 86, W 46th St, New York", "Mo-Su 10:00-17:00", "https://www.intrepidmuseum.org", 3, 72,
+         ["An aircraft carrier and a space shuttle", "Best for older kids", "Some decks are hard with a stroller"]),
+    ]
+
+    static let nyParks: [Spot] = [
+        ("Billy Johnson Playground", "playground", 40.7679, -73.9700, "Central Park at E 67th St, New York", "Mo-Su 06:00-21:00", "https://www.centralparknyc.org", nil, 91,
+         ["The famous granite slide", "Shady, with sand and swings", "Free"]),
+        ("Ancient Playground", "playground", 40.7810, -73.9620, "Central Park at E 85th St, New York", "Mo-Su 06:00-21:00", "https://www.centralparknyc.org", nil, 86,
+         ["Pyramids and tunnels to climb", "Next to the Met", "Free"]),
+        ("Brooklyn Bridge Park Pier 6", "playground", 40.6935, -73.9998, "Pier 6, Brooklyn", "Mo-Su 06:00-01:00", "https://www.brooklynbridgepark.org", nil, 83,
+         ["Big playgrounds with river views", "Ferry from Manhattan", "Near DUMBO on day 4"]),
+        ("Hudson River Park Pier 51", "playground", 40.7380, -74.0098, "Pier 51, New York", "Mo-Su 06:00-01:00", "https://hudsonriverpark.org", nil, 78,
+         ["Water play in summer", "Flat paths for the stroller", "Free"]),
+    ]
+
+    static let nyFood: [Spot] = [
+        ("Ellen's Stardust Diner", "restaurant", 40.7618, -73.9834, "1650 Broadway, New York", "Mo-Su 07:00-24:00", "https://ellensstardustdiner.com", 2, 88,
+         ["Singing waiters: kids love it", "Kids' menu", "Queues at night: go for lunch"]),
+        ("Joe's Pizza Broadway", "fast_food", 40.7547, -73.9870, "1435 Broadway, New York", "Mo-Su 10:00-04:00", "https://www.joespizzanyc.com", 1, 86,
+         ["Classic New York slice", "Quick when the kids are tired", "About R$ 120 for the family"]),
+        ("Shake Shack Madison Square Park", "fast_food", 40.7414, -73.9882, "Madison Square Park, New York", "Mo-Su 07:30-23:00", "https://shakeshack.com", 1, 82,
+         ["Burgers in the park", "Playground in the same park", "Outdoor seats only"]),
+        ("Katz's Delicatessen", "restaurant", 40.7223, -73.9874, "205 E Houston St, New York", "Mo-Su 08:00-22:45", "https://katzsdelicatessen.com", 2, 74,
+         ["The famous pastrami", "Busy and loud", "Big portions to share"]),
+    ]
+
+    static let nyShows: [Spot] = [
+        ("New Victory Theater", "theatre", 40.7571, -73.9880, "209 W 42nd St, New York", "Shows Fr-Su", "https://newvictory.org", 2, 93,
+         ["New York's theatre for kids and families", "Short shows, some for toddlers", "Cheaper than Broadway"]),
+        ("Swedish Cottage Marionette Theatre", "theatre", 40.7791, -73.9701, "Central Park, W 79th St, New York", "Shows Th-Su", "https://www.cityparksfoundation.org", 1, 89,
+         ["Puppet shows for small children", "In Central Park", "Small room: book ahead"]),
+        ("The Lion King", "theatre", 40.7578, -73.9859, "Minskoff Theatre, 200 W 45th St, New York", "Tu-Su evenings and matinees", "https://www.lionking.com", 4, 81,
+         ["Broadway's family favourite", "Check the age: little ones may not be let in", "Book well ahead"]),
+        ("Aladdin", "theatre", 40.7562, -73.9878, "New Amsterdam Theatre, 214 W 42nd St, New York", "Tu-Su evenings and matinees", "https://www.aladdinthemusical.com", 4, 77,
+         ["Disney musical in Times Square", "Matinees suit kids", "Check the age rule"]),
+    ]
+
+    /// The places a goal finds: Miami for the demo trip, New York for a trip made with the planner.
+    static func spots(for kind: GoalKind, types: [String], in origin: GoalOrigin?) -> [Spot] {
+        guard let o = origin, o.lat > 35 else { return kind == .shopping ? outlets : kind == .food ? restaurants : parks }
+        let shows = types.contains("shows") && !types.contains("attraction")
+        switch kind {
+        case .shopping: return nyShops
+        case .food: return nyFood
+        case .kids, .outdoors: return nyParks
+        case .sights, .custom: return shows ? nyShows : nySights
+        }
     }
 }

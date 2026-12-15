@@ -56,7 +56,10 @@ public actor DemoService: TravelService {
     public func trip(_ id: Int) async throws -> TripFull {
         if id == shared.trip.id && !left { return shared }
         if let j = joined.first(where: { $0.trip.id == id }) { return DemoData.joinedTrip(j, me: user) }
-        if let p = planned[id] { return p }
+        if let p = planned[id] {
+            for g in p.goals ?? [] where g.status == .working { try advance(g.id) }
+            return planned[id] ?? p
+        }
         for g in full.goals ?? [] where g.status == .working { try advance(g.id) }
         // Dismissed suggestions are kept for Undo but, as on the server, not listed.
         var f = full
@@ -366,6 +369,13 @@ public actor DemoService: TravelService {
         let trip = Trip(id: id, title: draft.title.isEmpty ? draft.destination : draft.title, destinations: draft.destination, startDate: draft.startDate, endDate: draft.endDate,
                         travelers: draft.travelers, notes: "Planned with the AI trip planner.", role: .owner)
         planned[id] = TripFull(trip: trip, members: Array(full.members.prefix(1)), items: items, photos: [], travellers: [], tasks: [], shopping: [], passes: [], fx: full.fx)
+        // Each thing they picked becomes an AI Concierge goal, searching from the start, as on the server.
+        for pg in draft.goals.prefix(4) {
+            let kind = GoalKind(rawValue: pg.kind) ?? .custom
+            var prefs: [String: JSON] = ["kid_friendly": .bool(!draft.kids.isEmpty)]
+            if !pg.types.isEmpty { prefs["types"] = .array(pg.types.map { .string($0) }) }
+            _ = try await addGoal(trip: id, ["kind": .string(kind.rawValue), "title": .string(pg.title), "prompt": .string(pg.prompt), "prefs": .object(prefs)])
+        }
         return id
     }
     public func file(_ path: String) async throws -> Data { throw APIError(status: 404, message: "Demo files aren't available.") }
@@ -614,12 +624,51 @@ public enum DemoPlanner {
         ]
     }
 
+    /// The same fixed answer the server gives when a message isn't about the trip.
+    public static let offTopic = (en: "I can only help plan this trip: places, days, food, shopping and what to bring. Let's get back to it!",
+                                  pt: "Só posso ajudar a planejar esta viagem: lugares, dias, comida, compras e o que levar. Vamos voltar a ela!")
+    static let offTopicWords = ["python", " code", "election", "president", "politic", "joke", "poem", "homework", "bitcoin",
+                                "piada", "eleição", "eleicao", "política", "politica", "poema", "código", "codigo"]
+    static let ptWords = [" uma ", " você", "voce", "piada", "me conta", " sobre ", "quero", "viagem", " não", "eleição", "política", "poema", "código"]
+
+    /// The tick boxes for "what do you enjoy?" and what each one asks the AI Concierge to find.
+    public static let interestChips = ["Shopping", "Attractions", "Parks and playgrounds", "Food", "Shows"]
+    public static let shoppingChips = ["Kids' clothes", "My own clothes", "Outlets", "Toys", "Electronics"]
+
+    static func goal(for pick: String, kids: Bool) -> PlanGoal? {
+        switch pick.lowercased() {
+        case "shopping": return PlanGoal(kind: "shopping", title: "Shopping")
+        case "attractions": return PlanGoal(kind: "sights", title: "Attractions", prompt: kids ? "The must-sees that work with a toddler" : "The must-sees", types: ["attraction", "museum"])
+        case "parks and playgrounds": return PlanGoal(kind: "kids", title: "Parks and playgrounds", prompt: "Playgrounds and green space for little legs", types: ["playground", "park"])
+        case "food": return PlanGoal(kind: "food", title: "Food", prompt: kids ? "Easy, kid-friendly places to eat" : "Good local food", types: ["restaurant", "cafe"])
+        case "shows": return PlanGoal(kind: "sights", title: "Shows", prompt: kids ? "Shows the kids will enjoy" : "Shows and theatre", types: ["shows"])
+        default:
+            let words = pick.trimmingCharacters(in: .whitespaces)
+            guard !words.isEmpty else { return nil }
+            let show = ["show", "theatre", "theater", "broadway", "musical", "teatro"].contains { words.lowercased().contains($0) }
+            return PlanGoal(kind: "custom", title: words.prefix(1).uppercased() + words.dropFirst(), prompt: words, types: show ? ["shows"] : [])
+        }
+    }
+
+    /// "Shopping, Attractions, Other: a Broadway show" → the picks, with Other's words as their own pick.
+    static func picks(_ text: String) -> [String] {
+        text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            .map { $0.lowercased().hasPrefix("other:") ? String($0.dropFirst(6)).trimmingCharacters(in: .whitespaces) : $0 }
+            .filter { !$0.isEmpty && $0.lowercased() != "other" }
+    }
+
     public static func turn(_ text: String, draft current: PlanDraft, today: Date) -> PlanReply {
         var d = current
         let q = text.lowercased()
+        // Only the trip: anything else gets the fixed answer and changes nothing.
+        if offTopicWords.contains(where: { " \(q) ".contains($0) }) {
+            let pt = ptWords.contains { " \(q) ".contains($0) }
+            return PlanReply(reply: pt ? offTopic.pt : offTopic.en, chips: [], multi: false, offTopic: true, draft: current)
+        }
         if d.destination.isEmpty {
             d.destination = q.contains("york") || q.contains("nyc") ? "New York" : text.trimmingCharacters(in: .whitespacesAndNewlines).capitalized
             d.title = d.destination == "New York" ? "New York with the family" : "Trip to \(d.destination)"
+            if q.contains("toddler") { d.kids = "a toddler" }
             return PlanReply(reply: "\(d.destination), great choice! When are you going, and for how long?", chips: ["In May, 4 days", "Next month, a week", "Not sure yet"], draft: d)
         }
         if d.startDate == nil {
@@ -635,16 +684,36 @@ public enum DemoPlanner {
         if d.pace == nil {
             if let p = ["relaxed", "balanced", "packed"].first(where: { q.contains($0) }) {
                 d.pace = p
-                return PlanReply(reply: "And what do you all enjoy?", chips: ["Parks and playgrounds", "Museums", "Food", "Shows"], draft: d)
+                let ask = d.kids.isEmpty ? "What would you like from \(d.destination)? Pick all that apply."
+                    : "What would you like from \(d.destination) with \(d.kids)? Shopping, attractions, or both? Pick all that apply."
+                return PlanReply(reply: ask, chips: interestChips, multi: true, draft: d)
             }
             let digits = text.filter(\.isNumber)
             if let n = Double(digits), n > 0 { d.budgetBrl = n }
             return PlanReply(reply: "What pace do you like?", chips: ["Relaxed", "Balanced", "Packed"], draft: d)
         }
         if d.interests.isEmpty {
-            d.interests = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
+            let p = picks(text)
+            d.interests = p.map { $0.lowercased() }
+            d.goals = Array(p.compactMap { goal(for: $0, kids: !d.kids.isEmpty) }.prefix(4))
+            if d.goals.contains(where: { $0.kind == "shopping" }) {
+                return PlanReply(reply: "Nice. What kind of shopping? Pick all that apply.", chips: shoppingChips, multi: true, draft: d)
+            }
+        } else if d.days.isEmpty, let i = d.goals.firstIndex(where: { $0.kind == "shopping" && $0.prompt.isEmpty }) {
+            // The shopping follow-up: its picks become what the Shopping goal looks for.
+            let p = picks(text)
+            d.goals[i].prompt = p.isEmpty ? "Good prices on clothes" : p.joined(separator: ", ")
+            var types: [String] = []
+            for (word, t) in [("kids", ["kids", "clothes"]), ("own", ["clothes", "mall"]), ("outlet", ["outlet"]), ("toy", ["kids"]), ("electronic", ["electronics"])]
+                where q.contains(word) { types += t.filter { !types.contains($0) } }
+            d.goals[i].types = types
+        }
+        if d.days.isEmpty {
             d.days = days(start: Fmt.date(d.startDate) ?? today)
-            return PlanReply(reply: "Here's a first draft: \(d.days.count) easy days with three places each, grouped by area so you don't cross town. Swap or remove anything, then create the trip.",
+            let looks = d.goals.map(\.title).joined(separator: ", ")
+            return PlanReply(reply: "Here's a first draft: \(d.days.count) easy days with three places each, grouped by area so you don't cross town."
+                             + (looks.isEmpty ? "" : " When you create the trip, the AI Concierge starts looking for: \(looks).")
+                             + " Swap or remove anything, then create the trip.",
                              chips: ["Make day 2 lighter", "Add more food spots", "Looks good"], draft: d)
         }
         if q.hasPrefix("swap"), let (di, pi) = find(q, in: d) {

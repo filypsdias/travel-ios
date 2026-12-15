@@ -122,6 +122,85 @@ final class TravelKitTests: XCTestCase {
         XCTAssertTrue(made.items.allSatisfy { $0.status == .idea })
     }
 
+    func testPlannerGoalsAndTickBoxesDecode() throws {
+        let json = #"{"reply":"What do you enjoy?","chips":["Shopping","Attractions"],"multi":true,"off_topic":false,"draft":{"destination":"New York","goals":[{"kind":"shopping","title":"Shopping","prompt":"Kids' clothes, outlets","types":["kids","outlet"]},{"kind":"custom","title":"Broadway"}]}}"#
+        let r = try Coders.decoder.decode(PlanReply.self, from: Data(json.utf8))
+        XCTAssertEqual(r.multi, true)
+        XCTAssertEqual(r.offTopic, false)
+        let d = try XCTUnwrap(r.draft)
+        XCTAssertEqual(d.goals.count, 2)
+        XCTAssertEqual(d.goals[0].types, ["kids", "outlet"])
+        XCTAssertEqual(d.goals[1].prompt, "")
+        // goals go back to the server with the draft
+        guard case .array(let gs)? = d.json["goals"] else { return XCTFail("goals in the draft json") }
+        XCTAssertEqual(gs.first?["kind"]?.string, "shopping")
+        // older replies without the new fields still decode
+        let old = try Coders.decoder.decode(PlanReply.self, from: Data(#"{"reply":"Hi","draft":{"destination":"Lisbon"}}"#.utf8))
+        XCTAssertNil(old.multi)
+        XCTAssertEqual(old.draft?.goals, [])
+    }
+
+    func testDemoPlannerTickBoxesMakeConciergeGoals() async throws {
+        let demo = DemoService(today: Fmt.date("2027-01-01")!)
+        var draft: PlanDraft? = nil
+        var msgs: [ChatMessage] = []
+        var last: PlanReply?
+        func say(_ text: String) async throws {
+            msgs.append(ChatMessage(role: "user", content: text))
+            let r = try await demo.plannerChat(messages: msgs, draft: draft)
+            draft = r.draft; last = r
+            msgs.append(ChatMessage(role: "assistant", content: r.reply))
+        }
+        for s in ["New York with a toddler", "In May, 4 days", "Two adults and a toddler", "R$ 10.000"] { try await say(s) }
+        XCTAssertNotEqual(last?.multi, true, "Pace is one answer, not tick boxes")
+        try await say("Relaxed")
+        XCTAssertEqual(last?.multi, true, "Interests are tick boxes")
+        XCTAssertEqual(last?.chips, DemoPlanner.interestChips)
+        XCTAssertFalse(last?.chips?.contains("Other") ?? true, "Other is the app's own box, not a chip")
+
+        // Off topic in the middle: the fixed answer, nothing changes.
+        let before = draft
+        try await say("Tell me a joke about politics")
+        XCTAssertEqual(last?.offTopic, true)
+        XCTAssertEqual(last?.reply, DemoPlanner.offTopic.en)
+        XCTAssertEqual(draft, before)
+        let pt = DemoPlanner.turn("me conta uma piada", draft: before!, today: Date())
+        XCTAssertEqual(pt.reply, DemoPlanner.offTopic.pt)
+        msgs.removeLast(2)
+
+        try await say("Shopping, Attractions, Other: Broadway show for kids")
+        XCTAssertEqual(last?.multi, true, "Shopping asks a follow-up")
+        XCTAssertEqual(last?.chips, DemoPlanner.shoppingChips)
+        XCTAssertEqual(draft?.goals.map(\.kind), ["shopping", "sights", "custom"])
+        XCTAssertEqual(draft?.goals[2].types, ["shows"])
+        XCTAssertTrue(draft?.days.isEmpty ?? false)
+
+        try await say("Kids' clothes, Outlets")
+        let d = try XCTUnwrap(draft)
+        XCTAssertEqual(d.goals[0].prompt, "Kids' clothes, Outlets")
+        XCTAssertEqual(d.goals[0].types, ["kids", "clothes", "outlet"])
+        XCTAssertEqual(d.days.count, 4)
+        XCTAssertTrue(last?.reply.contains("AI Concierge") ?? false)
+
+        // Create trip: each goal starts searching on the new trip, from New York.
+        let id = try await demo.plannerCreate(draft: d)
+        let made = try await demo.trip(id)
+        let goals = try XCTUnwrap(made.goals)
+        XCTAssertEqual(goals.map(\.title), ["Shopping", "Attractions", "Broadway show for kids"])
+        XCTAssertTrue(goals.allSatisfy { $0.status == .working && $0.prefs.kidFriendly && $0.origin?.label == "New York" })
+        XCTAssertEqual(goals[2].prefs.types, ["shows"])
+        // The demo's search finishes after a few seconds; skip the wait.
+        for g in goals { await demo.finishSearchNow(g.id) }
+        let shows = try await demo.goal(goals[2].id)
+        XCTAssertEqual(shows.status, .ready)
+        XCTAssertEqual(shows.places?.first?.name, "New Victory Theater")
+        let shop = try await demo.goal(goals[0].id)
+        XCTAssertTrue(shop.places?.contains { $0.name == "Woodbury Common Premium Outlets" } ?? false)
+        // The family's Miami trip is untouched.
+        let miami = try await demo.trip(1)
+        XCTAssertEqual(miami.goals?.count, 1)
+    }
+
     // MARK: account export, delete and password reset
 
     func testDecodesDeleteAccountResult() throws {
