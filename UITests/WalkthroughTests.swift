@@ -317,12 +317,11 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["joinTrip"]), "Join with code on the trips page")
         let field = app.textFields["joinCode"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap(); field.typeText("zz4n-8tp2")
+        field.tap(); typeCode(field, "zz4n-8tp2")
         XCTAssertTrue(app.staticTexts["joinError"].waitForExistence(timeout: 5), "A code that doesn't work says so")
         pause(0.8); shot("s06-join-wrong-code")
         // A good code: the plane flies a lap, then the trip slides in.
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
-        field.typeText("rx4m-7kqp")
+        typeCode(field, "rx4m-7kqp")
         pause(0.6); shot("s07-join-plane-flying")
         XCTAssertTrue(app.staticTexts["Chapada dos Veadeiros"].waitForExistence(timeout: 6), "The code's trip shows before joining")
         pause(); shot("s08-join-preview")
@@ -381,5 +380,16 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["authSubmit"].waitForExistence(timeout: 15), "Signed out to the sign-in screen")
         XCTAssertFalse(app.buttons["trip-1"].exists)
         pause(1.5); shot("d02-signed-out")
+    }
+
+    /// Types an invite code, retyping if the simulator keyboard drops a letter (it sometimes loses the first one).
+    private func typeCode(_ field: XCUIElement, _ code: String) {
+        let want = code.uppercased()
+        for _ in 0..<3 {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10))
+            field.typeText(code)
+            if (field.value as? String)?.uppercased() == want { return }
+            pause(0.5)
+        }
     }
 }
