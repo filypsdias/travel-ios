@@ -71,9 +71,18 @@ struct ChecklistView: View {
     @FocusState private var adding: Bool
 
     var body: some View {
-        let tasks = (model.full?.tasks ?? []).filter { $0.list == list }
+        let all = (model.full?.tasks ?? []).filter { $0.list == list }
+        let suggested = all.filter(\.isSuggestion), tasks = all.filter(\.counts)
         let open = tasks.filter { !$0.done }, done = tasks.filter(\.done)
         List {
+            if !suggested.isEmpty {
+                Section {
+                    ForEach(suggested) { SuggestionRow(task: $0) }
+                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                } header: {
+                    Label("Suggested by the AI Concierge", systemImage: "sparkles")
+                } footer: { Text("Not on the list until you accept. They don't count in the progress.") }
+            }
             if !model.isOwner, model.trip != nil {
                 Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
@@ -121,7 +130,9 @@ struct ChecklistView: View {
             }
         }
         .navigationTitle(list == .packing ? "Packing" : "Checklist")
-        .animation(Theme.spring, value: tasks.map(\.done))
+        .animation(Theme.spring, value: all.map(\.done))
+        .animation(Theme.spring, value: all.map(\.ai))
+        .overlay(alignment: .bottom) { UndoToast() }
         .sheet(item: $reminderFor) { t in ReminderSheet(task: t).environment(model) }
     }
 
@@ -148,6 +159,7 @@ struct ChecklistView: View {
                     Text(t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
                     if t.isPrivate { OnlyYouBadge() }
                 }
+                if let g = t.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
                 HStack(spacing: 8) {
                     if let d = t.dueDate { Label("Due \(Fmt.short(d))", systemImage: "calendar") }
                     if let r = t.remindDate { Label("\(Fmt.short(r)) \(Fmt.time(t.remindTime))", systemImage: "bell.fill").foregroundStyle(Theme.blue) }
@@ -213,49 +225,141 @@ struct ReminderSheet: View {
 struct ShoppingView: View {
     @Environment(TripModel.self) private var model
     @State private var adding = false
+    /// nil: all lists; 0: the general list; otherwise a named list.
+    @State private var listFilter: Int?
+    @State private var naming = false
+    @State private var newList = ""
 
     var body: some View {
-        let items = model.full?.shopping ?? []
+        let all = model.full?.shopping ?? []
+        let suggested = all.filter(\.isSuggestion)
+        let items = all.filter { $0.counts && inFilter($0) }
+        let lists = model.full?.shopLists ?? []
+        let goals = model.goals.filter { $0.kind == .shopping && !$0.isWorking }
         List {
             if !model.isOwner, model.trip != nil {
                 Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
-            if items.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
+            Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        chip("All", nil, count: all.filter(\.counts).count)
+                        chip("General", 0, count: all.filter { $0.counts && $0.listId == nil }.count)
+                        ForEach(lists) { l in
+                            chip(l.name, l.id, count: all.filter { $0.counts && $0.listId == l.id }.count)
+                                .contextMenu {
+                                    if model.canEdit {
+                                        Button(role: .destructive) { Task { await model.deleteList(l.id); if listFilter == l.id { listFilter = nil } } } label: {
+                                            Label("Delete list (items move to General)", systemImage: "trash")
+                                        }
+                                    }
+                                }
+                        }
+                        if model.canEdit {
+                            Button { newList = ""; naming = true } label: {
+                                Label("New list", systemImage: "plus").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.blue)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .overlay(Capsule().stroke(Theme.blue.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                            }
+                            .buttonStyle(.press)
+                            .accessibilityIdentifier("newList")
+                        }
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 4)
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            ForEach(goals) { g in
+                if g.prefs.budgetBrl != nil || g.totals.bagKg > 0 {
+                    Section { GoalMeters(goal: g, compact: true) }
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                }
+            }
+            if !suggested.isEmpty {
+                Section {
+                    ForEach(suggested) { SuggestionRow(shop: $0) }
+                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                } header: {
+                    Label("Suggested by the AI Concierge", systemImage: "sparkles")
+                } footer: { Text("Not on the list until you accept. They stay out of the totals.") }
+            }
+            if items.isEmpty && suggested.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
             if !model.canEdit {
                 Text("What you add here only you can see, and it stays out of the trip's budget.")
                     .font(Theme.small).foregroundStyle(Theme.muted)
             }
-            ForEach(items.sorted { !$0.bought && $1.bought }) { s in
-                HStack(spacing: 12) {
-                    Button { Task { await model.toggle(shop: s) } } label: {
-                        Image(systemName: s.bought ? "checkmark.circle.fill" : "circle").font(.system(size: 24))
-                            .foregroundStyle(s.bought ? Theme.green : Theme.line)
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!model.canChange(s))
-                    .accessibilityIdentifier("shop-\(s.id)")
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 8) {
-                            Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
-                            if s.isPrivate { OnlyYouBadge() }
-                        }
-                        Text([s.store, s.who.map { "for \($0)" }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer()
-                    if let p = s.price { Text(Fmt.money(p, s.currency)).font(.system(size: 15, weight: .medium)) }
-                    if let u = s.url, let url = URL(string: u) { Link(destination: url) { Image(systemName: "safari") } }
+            Section {
+                ForEach(items.sorted { !$0.bought && $1.bought }) { s in row(s, lists) }
+            }
+        }
+        .animation(Theme.spring, value: all)
+        .navigationTitle("Shopping")
+        .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
+        .sheet(isPresented: $adding) { ShopForm(listId: listFilter == 0 ? nil : listFilter).environment(model) }
+        .alert("New list", isPresented: $naming) {
+            TextField("Grandma's list", text: $newList).accessibilityIdentifier("listName")
+            Button("Cancel", role: .cancel) {}
+            Button("Add") { Task { if let id = await model.addList(newList) { listFilter = id } } }
+        } message: { Text("For someone's own wishes, or a store.") }
+        .overlay(alignment: .bottom) { UndoToast() }
+    }
+
+    func inFilter(_ s: ShopItem) -> Bool {
+        switch listFilter { case nil: true; case 0: s.listId == nil; case let id?: s.listId == id }
+    }
+
+    func chip(_ name: String, _ id: Int?, count: Int) -> some View {
+        let on = listFilter == id
+        return Button { withAnimation(Theme.spring) { listFilter = id } } label: {
+            HStack(spacing: 6) {
+                Text(name).font(.system(size: 14, weight: .semibold))
+                Text("\(count)").font(.system(size: 12, weight: .bold)).foregroundStyle(on ? Theme.blue : Theme.muted)
+                    .padding(.horizontal, 6).padding(.vertical, 1).background(on ? .white : Theme.line, in: .capsule)
+            }
+            .foregroundStyle(on ? .white : Theme.ink)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(on ? Theme.blue : .white, in: .capsule)
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("list-\(name)")
+    }
+
+    func row(_ s: ShopItem, _ lists: [ShopList]) -> some View {
+        HStack(spacing: 12) {
+            Button { Task { await model.toggle(shop: s) } } label: {
+                Image(systemName: s.bought ? "checkmark.circle.fill" : "circle").font(.system(size: 24))
+                    .foregroundStyle(s.bought ? Theme.green : Theme.line)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canChange(s))
+            .accessibilityIdentifier("shop-\(s.id)")
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
+                    if s.isPrivate { OnlyYouBadge() }
                 }
-                .swipeActions {
-                    if model.canChange(s) { Button(role: .destructive) { Task { await model.deleteShopping(s.id) } } label: { Label("Delete", systemImage: "trash") } }
+                Text([s.store, s.who.map { "for \($0)" }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil, s.weightKg.map { Fmt.kg($0 * Double(s.qty ?? 1)) },
+                      listFilter == nil ? s.listId.flatMap { id in lists.first { $0.id == id }?.name } : nil].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                if let g = s.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
+            }
+            Spacer()
+            if let p = s.price { Text(Fmt.money(p, s.currency)).font(.system(size: 15, weight: .medium)) }
+            if let u = s.url, let url = URL(string: u) { Link(destination: url) { Image(systemName: "safari") } }
+        }
+        .swipeActions {
+            if model.canChange(s) { Button(role: .destructive) { Task { await model.deleteShopping(s.id) } } label: { Label("Delete", systemImage: "trash") } }
+        }
+        .contextMenu {
+            if model.canChange(s) {
+                Menu("Move to list") {
+                    Button("General") { Task { await model.setShopping(s.id, ["list_id": .null]) } }
+                    ForEach(lists) { l in Button(l.name) { Task { await model.setShopping(s.id, ["list_id": .number(Double(l.id))]) } } }
                 }
             }
         }
-        .animation(Theme.spring, value: items)
-        .navigationTitle("Shopping")
-        .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
-        .sheet(isPresented: $adding) { ShopForm().environment(model) }
     }
 }
 
@@ -270,6 +374,8 @@ struct ShopForm: View {
     @State private var currency = "USD"
     @State private var qty = 1
     @State private var onlyMe = false
+    @State var listId: Int?
+    @State private var weight = ""
 
     var body: some View {
         NavigationStack {
@@ -283,6 +389,17 @@ struct ShopForm: View {
                     Picker("", selection: $currency) { Text("US$").tag("USD"); Text("R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
                 }
                 Stepper("Quantity: \(qty)", value: $qty, in: 1...99)
+                if !(model.full?.shopLists ?? []).isEmpty {
+                    Picker("List", selection: $listId) {
+                        Text("General").tag(Int?.none)
+                        ForEach(model.full?.shopLists ?? []) { l in Text(l.name).tag(Int?.some(l.id)) }
+                    }
+                }
+                HStack {
+                    Text("Weight")
+                    TextField("For the luggage meter", text: $weight).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                    Text("kg").foregroundStyle(Theme.muted)
+                }
                 Section {
                     if model.canEdit {
                         Toggle("Only me", isOn: $onlyMe)
@@ -300,7 +417,8 @@ struct ShopForm: View {
                     Button("Add") {
                         Task {
                             let ok = await model.addShopping(["title": .string(title), "store": .text(store), "url": .text(url), "who": .text(who),
-                                                              "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "currency": .string(currency), "qty": .number(Double(qty)), "private": .bool(!model.canEdit || onlyMe)])
+                                                              "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "currency": .string(currency), "qty": .number(Double(qty)), "private": .bool(!model.canEdit || onlyMe),
+                                                              "list_id": .num(listId.map(Double.init)), "weight_kg": .num(Double(weight.replacingOccurrences(of: ",", with: ".")))])
                             if ok { dismiss() }
                         }
                     }

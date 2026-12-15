@@ -403,6 +403,112 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(Fmt.percent(0), "0%")
         XCTAssertEqual(Fmt.percent(1.234), "123%")
     }
+
+    // MARK: AI Concierge
+
+    func testDecodesConciergeGoal() throws {
+        struct Fixture: Decodable { let goal: Goal; let shopping: [ShopItem]; let tasks: [TripTask]; let shopLists: [ShopList] }
+        let url = Bundle.module.url(forResource: "Fixtures/goal", withExtension: "json")!
+        let f = try Coders.decoder.decode(Fixture.self, from: Data(contentsOf: url))
+        XCTAssertEqual(f.goal.kind, .shopping)
+        XCTAssertEqual(f.goal.status, .ready)
+        XCTAssertTrue(f.goal.byAI)
+        XCTAssertEqual(f.goal.prefs.bags, 1)
+        XCTAssertEqual(f.goal.totals.bagKg, 23)
+        XCTAssertEqual(f.goal.places?.first?.name, "Dolphin Mall")
+        XCTAssertEqual(f.goal.places?.first?.reasons.count, 3)
+        XCTAssertNotNil(f.goal.guidance?.links.first)
+        XCTAssertTrue(f.shopping.allSatisfy { $0.goalId == f.goal.id && $0.isSuggestion && !$0.counts })
+        XCTAssertEqual(f.shopping.first?.weightKg, 0.8)
+        XCTAssertTrue(f.tasks.allSatisfy { $0.ai == .pending })
+    }
+
+    func testConciergeRequests() async throws {
+        let (api, _) = mocked()
+        let goal = try String(contentsOf: Bundle.module.url(forResource: "Fixtures/goal", withExtension: "json")!, encoding: .utf8)
+        // The fixture's goal on its own, as the server sends it.
+        let data = try JSONSerialization.jsonObject(with: Data(goal.utf8)) as! [String: Any]
+        let body = String(data: try JSONSerialization.data(withJSONObject: ["goal": data["goal"]!]), encoding: .utf8)!
+
+        MockURL.reply(201, body)
+        let g = try await api.addGoal(trip: 2, ["kind": "shopping", "prompt": "Outlets", "prefs": ["bags": 1]])
+        XCTAssertEqual(g.id, 2)
+        XCTAssertEqual(MockURL.last?.httpMethod, "POST")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/2/goals")
+
+        MockURL.reply(202, body)
+        _ = try await api.searchGoal(2, widen: true)
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/goals/2/search")
+        XCTAssertEqual(MockURL.lastBody, ["widen": true])
+
+        let change = String(data: try JSONSerialization.data(withJSONObject: ["goal": data["goal"]!, "shopping": data["shopping"]!, "tasks": data["tasks"]!]), encoding: .utf8)!
+        MockURL.reply(200, change)
+        let c = try await api.setGoalPlace(goal: 2, place: 20, dismissed: true)
+        XCTAssertEqual(c.shopping?.count, 3)
+        XCTAssertEqual(MockURL.last?.httpMethod, "PATCH")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/goals/2/places/20")
+        XCTAssertEqual(MockURL.lastBody, ["dismissed": true])
+
+        MockURL.reply(201, #"{"shop_lists":[{"id":1,"trip_id":2,"name":"Lista dos avós","sort":1}]}"#)
+        let lists = try await api.addShopList(trip: 2, name: "Lista dos avós")
+        XCTAssertEqual(lists.first?.name, "Lista dos avós")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/2/lists")
+
+        MockURL.reply(200, #"{"shop_lists":[],"shopping":[]}"#)
+        let left = try await api.deleteShopList(1)
+        XCTAssertTrue(left.shopLists.isEmpty)
+        XCTAssertEqual(MockURL.last?.httpMethod, "DELETE")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/lists/1")
+    }
+
+    func testDemoConcierge() async throws {
+        let demo = DemoService()
+        var trip = try await demo.trip(1)
+        let shopping = try XCTUnwrap(trip.goals?.first)
+        XCTAssertEqual(shopping.status, .ready)
+        XCTAssertEqual(shopping.totals.acceptedItems, 1)
+        XCTAssertEqual(shopping.totals.pendingItems, 4)
+        XCTAssertEqual(shopping.totals.weightKg, 1.6)
+        XCTAssertEqual(trip.shopLists?.first?.name, "Grandma's list")
+
+        // Accepting counts it; dismissing hides it; undo brings it back.
+        let pending = try XCTUnwrap(trip.shopping?.first { $0.isSuggestion })
+        do { _ = try await demo.updateShopping(pending.id, ["bought": true]); XCTFail("a suggestion can't be bought before it's accepted") } catch {}
+        var list = try await demo.updateShopping(pending.id, ["ai": "accepted"])
+        XCTAssertTrue(list.first { $0.id == pending.id }!.counts)
+        let t = try XCTUnwrap(trip.tasks.first { $0.isSuggestion })
+        let tasks = try await demo.updateTask(t.id, ["ai": "dismissed"])
+        XCTAssertFalse(tasks.contains { $0.id == t.id })
+        _ = try await demo.updateTask(t.id, ["ai": "pending"])
+        trip = try await demo.trip(1)
+        XCTAssertTrue(trip.tasks.contains { $0.id == t.id })
+        XCTAssertEqual(trip.goals?.first?.totals.acceptedItems, 2)
+        list = trip.shopping ?? []
+        XCTAssertEqual(list.filter { $0.goalId == shopping.id && $0.ai == .accepted }.count, 2)
+
+        // A new goal works for a moment, then shows ranked places and a to-do.
+        let food = try await demo.addGoal(trip: 1, ["kind": "food", "prompt": "Kid-friendly restaurants near the hotel", "prefs": ["budget_brl": 300]])
+        XCTAssertEqual(food.status, .working)
+        try await Task.sleep(nanoseconds: 3_600_000_000)
+        let ready = try await demo.goal(food.id)
+        XCTAssertEqual(ready.status, .ready)
+        XCTAssertEqual(ready.livePlaces.first?.name, "La Sandwicherie Brickell")
+        XCTAssertEqual(ready.livePlaces.map(\.fit), ready.livePlaces.map(\.fit).sorted(by: >))
+        XCTAssertEqual(ready.totals.pendingTasks, 1)
+
+        // Add to day makes an idea on that day, with the place's map position.
+        let place = ready.livePlaces[1]
+        let done = try await demo.scheduleGoalPlace(goal: food.id, place: place.id, date: "2027-04-24", time: "12:30")
+        XCTAssertEqual(done.item.kind, .food)
+        XCTAssertEqual(done.item.startDate, "2027-04-24")
+        XCTAssertEqual(done.item.lat, place.lat)
+        XCTAssertEqual(done.goal.places?.first { $0.id == place.id }?.itemId, done.item.id)
+
+        let gone = try await demo.deleteGoal(food.id)
+        XCTAssertEqual(gone.goals.count, 1)
+        XCTAssertFalse(gone.tasks?.contains { $0.goalId == food.id } ?? true)
+    }
+
 }
 
 /// Answers every request with the canned reply and remembers the last request (no network).

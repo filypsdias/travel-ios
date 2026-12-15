@@ -1,0 +1,246 @@
+{
+ "goal": {
+  "id": 2,
+  "trip_id": 2,
+  "kind": "shopping",
+  "title": "Compras",
+  "prompt": "Quero comprar roupas de bebê, tênis e eletrônicos nos outlets, com bom preço",
+  "prefs": {
+   "budget_brl": 6000,
+   "radius_km": 40,
+   "kid_friendly": true,
+   "types": [
+    "outlet",
+    "mall"
+   ],
+   "stores": [
+    "Nike",
+    "Carters"
+   ],
+   "must_haves": "tênis Nike, roupas de bebê, AirPods",
+   "bags": 1
+  },
+  "lang": "pt",
+  "status": "ready",
+  "step": null,
+  "error": null,
+  "origin": {
+   "lat": 25.7741566,
+   "lng": -80.1935973,
+   "label": "Miami, USA",
+   "from": "city"
+  },
+  "note": "Classifiquei os lugares pelo tipo (outlet/mall), proximidade, presença de Nike, opções de roupas de bebê e eletrônicos, priorizando Dolphin Mall como o mais completo",
+  "ranked_by": "builtin",
+  "searched_at": "2026-12-15T02:52:44.985Z",
+  "created_at": "2026-12-15T02:52:02.762Z",
+  "updated_at": "2026-12-15T02:52:44.985Z",
+  "totals": {
+   "pending_items": 3,
+   "accepted_items": 0,
+   "pending_tasks": 5,
+   "accepted_tasks": 0,
+   "usd": 0,
+   "brl": 0,
+   "weight_kg": 0,
+   "bag_kg": 23
+  },
+  "guidance": {
+   "title": "Alfândega e documentos",
+   "disclaimer": "Orientação geral, não é aconselhamento jurídico. Regras e limites mudam: confira as páginas oficiais antes de viajar.",
+   "links": [
+    {
+     "label": "Receita Federal: guia do viajante",
+     "url": "https://www.gov.br/receitafederal/pt-br/assuntos/aduana/viajante"
+    },
+    {
+     "label": "e-DBV: declarar bens pela internet",
+     "url": "https://www.edbv.receita.fazenda.gov.br/"
+    },
+    {
+     "label": "Polícia Federal: passaporte",
+     "url": "https://www.gov.br/pf/pt-br/assuntos/passaporte"
+    }
+   ]
+  },
+  "attribution": "© OpenStreetMap contributors",
+  "places": [
+   {
+    "id": 20,
+    "goal_id": 2,
+    "osm": "w112955292",
+    "name": "Dolphin Mall",
+    "category": "mall",
+    "brand": "",
+    "lat": 25.7877458,
+    "lng": -80.3802887,
+    "address": "11401 Northwest 12th Street, Miami",
+    "hours": "Mo-Sa 09:00-21:30; Su 11:00-20:00",
+    "website": "https://shopdolphinmall.com/",
+    "distance_km": 18.8,
+    "price_level": 2,
+    "fit": 92,
+    "rank": 0,
+    "item_id": null,
+    "reasons": [
+     "Grande outlet com várias marcas",
+     "Possui loja Nike e eletrônicos",
+     "Dentro do raio e família‑friendly"
+    ],
+    "dismissed": false
+   },
+   {
+    "id": 21,
+    "goal_id": 2,
+    "osm": "w1179066266",
+    "name": "Nike",
+    "category": "clothes",
+    "brand": "",
+    "lat": 25.7666934,
+    "lng": -80.1939634,
+    "address": "Southwest 8th Street, Miami",
+    "hours": "",
+    "website": "",
+    "distance_km": 0.8,
+    "price_level": 3,
+    "fit": 88,
+    "rank": 1,
+    "item_id": null,
+    "reasons": [
+     "Loja Nike dedicada",
+     "Ideal para tênis Nike",
+     "Muito próximo"
+    ],
+    "dismissed": false
+   }
+  ]
+ },
+ "shopping": [
+  {
+   "id": 4,
+   "trip_id": 2,
+   "title": "Tênis Nike Air Zoom Pegasus 38",
+   "url": "",
+   "store": "Nike (w1179066266)",
+   "price": 120,
+   "currency": "USD",
+   "qty": 2,
+   "who": "",
+   "notes": "",
+   "bought": false,
+   "sort": 1,
+   "created_by": 1,
+   "created_at": "2026-12-15T02:52:44.984Z",
+   "updated_by": 1,
+   "updated_at": "2026-12-15T02:52:44.984Z",
+   "expense_id": null,
+   "goal_id": 2,
+   "list_id": null,
+   "ai": "pending",
+   "ai_why": "Tênis Nike solicitado para o Theo e os pais",
+   "weight_kg": 0.8,
+   "private": false
+  },
+  {
+   "id": 5,
+   "trip_id": 2,
+   "title": "Conjunto de bodies Carter's (tamanho RN)",
+   "url": "",
+   "store": "Dolphin Mall (w112955292)",
+   "price": 45,
+   "currency": "USD",
+   "qty": 3,
+   "who": "",
+   "notes": "",
+   "bought": false,
+   "sort": 2,
+   "created_by": 1,
+   "created_at": "2026-12-15T02:52:44.984Z",
+   "updated_by": 1,
+   "updated_at": "2026-12-15T02:52:44.984Z",
+   "expense_id": null,
+   "goal_id": 2,
+   "list_id": null,
+   "ai": "pending",
+   "ai_why": "Roupas de bebê da Carter's, marca pedida",
+   "weight_kg": 0.5,
+   "private": false
+  },
+  {
+   "id": 6,
+   "trip_id": 2,
+   "title": "AirPods (2ª geração)",
+   "url": "",
+   "store": "Apple Store – Dolphin Mall",
+   "price": 199,
+   "currency": "USD",
+   "qty": 1,
+   "who": "",
+   "notes": "",
+   "bought": false,
+   "sort": 3,
+   "created_by": 1,
+   "created_at": "2026-12-15T02:52:44.984Z",
+   "updated_by": 1,
+   "updated_at": "2026-12-15T02:52:44.984Z",
+   "expense_id": null,
+   "goal_id": 2,
+   "list_id": null,
+   "ai": "pending",
+   "ai_why": "Eletrônicos solicitados para todos",
+   "weight_kg": 0.1,
+   "private": false
+  }
+ ],
+ "tasks": [
+  {
+   "id": 8,
+   "trip_id": 2,
+   "item_id": null,
+   "list": "todo",
+   "title": "Comprar uma mala extra de 23 kg com a companhia aérea",
+   "notes": "",
+   "due_date": "2027-03-03",
+   "remind_date": null,
+   "remind_time": null,
+   "remind_tz": null,
+   "done": false,
+   "done_at": null,
+   "sort": 1,
+   "created_by": 1,
+   "created_at": "2026-12-15T02:52:44.984Z",
+   "updated_by": 1,
+   "updated_at": "2026-12-15T02:52:44.984Z",
+   "goal_id": 2,
+   "ai": "pending",
+   "ai_why": "Espaço para as compras: 23 kg cada, mais barato pelo site do que no aeroporto.",
+   "item_title": null,
+   "private": false
+  },
+  {
+   "id": 9,
+   "trip_id": 2,
+   "item_id": null,
+   "list": "todo",
+   "title": "Reserve estacionamento no Dolphin Mall",
+   "notes": "",
+   "due_date": null,
+   "remind_date": null,
+   "remind_time": null,
+   "remind_tz": null,
+   "done": false,
+   "done_at": null,
+   "sort": 2,
+   "created_by": 1,
+   "created_at": "2026-12-15T02:52:44.984Z",
+   "updated_by": 1,
+   "updated_at": "2026-12-15T02:52:44.984Z",
+   "goal_id": 2,
+   "ai": "pending",
+   "ai_why": "Facilita o acesso ao outlet com carro próprio",
+   "item_title": null,
+   "private": false
+  }
+ ],
+ "shop_lists": []
+}

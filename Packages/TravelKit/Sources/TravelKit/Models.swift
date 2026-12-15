@@ -284,7 +284,19 @@ public struct TripTask: Codable, Sendable, Hashable, Identifiable {
     /// Only the person who added it sees it (viewers' own items, or an owner's "Only me").
     public var `private`: Bool?
     public var isPrivate: Bool { `private` ?? false }
+    /// Suggested by the AI Concierge for this goal.
+    public var goalId: Int?
+    /// nil for things people added; "pending", "accepted" or "dismissed" for the Concierge's suggestions.
+    public var ai: AIMark?
+    /// Why the Concierge suggested it.
+    public var aiWhy: String?
+    /// A suggestion nobody has accepted yet: shown apart, and left out of the counts.
+    public var isSuggestion: Bool { ai == .pending }
+    public var counts: Bool { ai == nil || ai == .accepted }
 }
+
+/// Where an AI Concierge suggestion stands.
+public enum AIMark: String, Codable, Sendable { case pending, accepted, dismissed }
 
 public struct ShopItem: Codable, Sendable, Hashable, Identifiable {
     public var id: Int
@@ -300,6 +312,16 @@ public struct ShopItem: Codable, Sendable, Hashable, Identifiable {
     /// Only the person who added it sees it, and it stays out of the trip's budget.
     public var `private`: Bool?
     public var isPrivate: Bool { `private` ?? false }
+    public var goalId: Int?
+    public var ai: AIMark?
+    public var aiWhy: String?
+    /// Which shopping list it's on ("Lista dos avós"); nil is the general list.
+    public var listId: Int?
+    /// Rough weight of one, for the luggage meter.
+    public var weightKg: Double?
+    public var isSuggestion: Bool { ai == .pending }
+    /// In the totals, the budget and "to buy": everything except suggestions not yet accepted.
+    public var counts: Bool { ai == nil || ai == .accepted }
 }
 
 public struct PassField: Codable, Sendable, Hashable { public var label: String; public var value: String }
@@ -349,6 +371,10 @@ public struct TripFull: Codable, Sendable {
     public var fx: FX?
     /// Email invites still waiting for an answer. Only the owner gets them.
     public var invites: [SentInvite]?
+    /// AI Concierge goals ("Shopping", "Food"…) with their ranked places.
+    public var goals: [Goal]?
+    /// Named shopping lists besides the general one.
+    public var shopLists: [ShopList]?
 }
 
 // MARK: Sharing
@@ -514,3 +540,117 @@ public struct DeleteAccountResult: Codable, Sendable, Equatable {
     public var transferredTrips: Int
     public init(ok: Bool? = true, deletedTrips: Int, transferredTrips: Int) { self.ok = ok; self.deletedTrips = deletedTrips; self.transferredTrips = transferredTrips }
 }
+
+// MARK: AI Concierge
+
+public enum GoalKind: String, Codable, Sendable, CaseIterable { case shopping, food, kids, sights, outdoors, custom }
+public enum GoalStatus: String, Codable, Sendable { case new, working, ready, empty, error }
+
+public struct GoalPrefs: Codable, Sendable, Hashable {
+    public var budgetBrl: Double?
+    public var radiusKm: Double
+    public var kidFriendly: Bool
+    public var types: [String]
+    public var stores: [String]
+    public var mustHaves: String
+    /// Extra 23 kg bags for what's bought (shopping goals).
+    public var bags: Int
+    public init(budgetBrl: Double? = nil, radiusKm: Double = 5, kidFriendly: Bool = true, types: [String] = [], stores: [String] = [], mustHaves: String = "", bags: Int = 0) {
+        self.budgetBrl = budgetBrl; self.radiusKm = radiusKm; self.kidFriendly = kidFriendly; self.types = types; self.stores = stores; self.mustHaves = mustHaves; self.bags = bags
+    }
+}
+
+public struct GoalOrigin: Codable, Sendable, Hashable {
+    public var lat: Double
+    public var lng: Double
+    public var label: String
+    /// "hotel" or "city" (its centre).
+    public var from: String
+}
+
+public struct GoalPlace: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var goalId: Int?
+    public var name: String
+    public var category: String?
+    public var brand: String?
+    public var lat: Double
+    public var lng: Double
+    public var address: String?
+    public var hours: String?
+    public var website: String?
+    public var distanceKm: Double?
+    /// 1 to 4 ($ to $$$$) when the AI could tell.
+    public var priceLevel: Int?
+    /// How well it fits the goal, 1 to 99.
+    public var fit: Int
+    public var reasons: [String]
+    public var rank: Int?
+    /// The plan made from it with Add to day.
+    public var itemId: Int?
+    public var dismissed: Bool
+}
+
+public struct GoalTotals: Codable, Sendable, Hashable {
+    public var pendingItems: Int
+    public var acceptedItems: Int
+    public var pendingTasks: Int
+    public var acceptedTasks: Int
+    public var usd: Double
+    public var brl: Double
+    public var weightKg: Double
+    public var bagKg: Double
+    public init(pendingItems: Int = 0, acceptedItems: Int = 0, pendingTasks: Int = 0, acceptedTasks: Int = 0, usd: Double = 0, brl: Double = 0, weightKg: Double = 0, bagKg: Double = 0) {
+        self.pendingItems = pendingItems; self.acceptedItems = acceptedItems; self.pendingTasks = pendingTasks; self.acceptedTasks = acceptedTasks
+        self.usd = usd; self.brl = brl; self.weightKg = weightKg; self.bagKg = bagKg
+    }
+}
+
+public struct GuidanceLink: Codable, Sendable, Hashable { public var label: String; public var url: String }
+/// Customs and baggage pointers for a shopping goal (links to the official pages, never advice).
+public struct GoalGuidance: Codable, Sendable, Hashable { public var title: String; public var disclaimer: String; public var links: [GuidanceLink] }
+
+/// An AI Concierge goal: the best places for it near the hotel, ranked by fit, and suggested things to buy and do.
+public struct Goal: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var tripId: Int?
+    public var kind: GoalKind
+    public var title: String
+    public var prompt: String
+    public var prefs: GoalPrefs
+    /// "en" or "pt": the app's language, or the prompt's.
+    public var lang: String?
+    public var status: GoalStatus
+    /// What the search is doing now ("Finding places on the map…").
+    public var step: String?
+    public var error: String?
+    public var origin: GoalOrigin?
+    public var note: String?
+    /// "ai" when the AI ranked the places; otherwise the plain score.
+    public var rankedBy: String?
+    public var searchedAt: String?
+    public var totals: GoalTotals
+    public var guidance: GoalGuidance?
+    public var attribution: String?
+    public var places: [GoalPlace]?
+
+    public var livePlaces: [GoalPlace] { (places ?? []).filter { !$0.dismissed } }
+    public var isWorking: Bool { status == .working || status == .new }
+    /// Ranked by an AI model ("builtin" or the account's own); "map" is the plain score without AI.
+    public var byAI: Bool { rankedBy != nil && rankedBy != "map" }
+}
+
+public struct ShopList: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var tripId: Int?
+    public var name: String
+    public var sort: Int?
+}
+
+/// What a change to a goal's places hands back: the goal and the lists its suggestions live on.
+public struct GoalChange: Codable, Sendable { public var goal: Goal; public var shopping: [ShopItem]?; public var tasks: [TripTask]? }
+/// After deleting a goal: the trip's goals, and the lists without its pending suggestions.
+public struct GoalsLeft: Codable, Sendable { public var goals: [Goal]; public var shopping: [ShopItem]?; public var tasks: [TripTask]? }
+/// After Add to day: the goal and the new plan.
+public struct GoalScheduled: Codable, Sendable { public var goal: Goal; public var item: Item }
+public struct ShopListsChange: Codable, Sendable { public var shopLists: [ShopList]; public var shopping: [ShopItem]? }

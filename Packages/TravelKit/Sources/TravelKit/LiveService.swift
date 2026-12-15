@@ -166,6 +166,22 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask] { try await write("PATCH", "/api/tasks/\(id)", body, as: Tasks.self).tasks }
     public func deleteTask(_ id: Int) async throws -> [TripTask] { try await write("DELETE", "/api/tasks/\(id)", nil, as: Tasks.self).tasks }
 
+    struct Goals: Decodable { let goal: Goal }
+    struct Lists: Decodable { let shopLists: [ShopList] }
+    public func addGoal(trip: Int, _ body: Body) async throws -> Goal { try await write("POST", "/api/trips/\(trip)/goals", body, as: Goals.self).goal }
+    public func goal(_ id: Int) async throws -> Goal { try await write("GET", "/api/goals/\(id)", nil, as: Goals.self).goal }
+    public func updateGoal(_ id: Int, _ body: Body) async throws -> Goal { try await write("PATCH", "/api/goals/\(id)", body, as: Goals.self).goal }
+    public func deleteGoal(_ id: Int) async throws -> GoalsLeft { try await write("DELETE", "/api/goals/\(id)", nil, as: GoalsLeft.self) }
+    public func searchGoal(_ id: Int, widen: Bool) async throws -> Goal { try await write("POST", "/api/goals/\(id)/search", ["widen": .bool(widen)], as: Goals.self).goal }
+    public func setGoalPlace(goal: Int, place: Int, dismissed: Bool) async throws -> GoalChange {
+        try await write("PATCH", "/api/goals/\(goal)/places/\(place)", ["dismissed": .bool(dismissed)], as: GoalChange.self)
+    }
+    public func scheduleGoalPlace(goal: Int, place: Int, date: String?, time: String?) async throws -> GoalScheduled {
+        try await write("POST", "/api/goals/\(goal)/places/\(place)/schedule", ["date": .text(date), "time": .text(time)], as: GoalScheduled.self)
+    }
+    public func addShopList(trip: Int, name: String) async throws -> [ShopList] { try await write("POST", "/api/trips/\(trip)/lists", ["name": .string(name)], as: Lists.self).shopLists }
+    public func renameShopList(_ id: Int, name: String) async throws -> [ShopList] { try await write("PATCH", "/api/lists/\(id)", ["name": .string(name)], as: Lists.self).shopLists }
+    public func deleteShopList(_ id: Int) async throws -> ShopListsChange { try await write("DELETE", "/api/lists/\(id)", nil, as: ShopListsChange.self) }
     public func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem] { try await write("POST", "/api/trips/\(trip)/shopping", body, as: Shopping.self).shopping }
     public func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem] { try await write("PATCH", "/api/shopping/\(id)", body, as: Shopping.self).shopping }
     public func deleteShopping(_ id: Int) async throws -> [ShopItem] { try await write("DELETE", "/api/shopping/\(id)", nil, as: Shopping.self).shopping }
