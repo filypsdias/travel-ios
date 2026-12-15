@@ -113,6 +113,12 @@ jobs:
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -60 concierge.log
+          # Any app crash: keep the report and print the crashed thread.
+          mkdir -p artifacts/crashes
+          find ~/Library/Logs/DiagnosticReports -name 'Travel*' -mmin -20 2>/dev/null | head -5 | while read f; do
+            cp "$f" artifacts/crashes/
+            echo "== $f"; head -c 6000 "$f"
+          done
           xcrun xcresulttool export attachments --path artifacts/Concierge.xcresult --output-path artifacts/concierge-screenshots || true
           exit $STATUS
 
@@ -126,6 +132,7 @@ jobs:
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots
+            artifacts/crashes
             build.log
             test.log
             concierge.log

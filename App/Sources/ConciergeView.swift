@@ -79,6 +79,7 @@ struct ConciergeView: View {
     @Environment(TripModel.self) private var model
     @State private var creating = false
     @State private var opened: Int?
+    @State private var made: Int?
 
     var body: some View {
         ScrollView {
@@ -124,8 +125,11 @@ struct ConciergeView: View {
         .navigationTitle("AI Concierge")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $opened) { id in GoalView(id: id) }
-        .sheet(isPresented: $creating) {
-            GoalForm(goal: nil) { id in opened = id }.environment(model)
+        // Open the new goal once the form has gone, not while it is still closing.
+        .sheet(isPresented: $creating, onDismiss: {
+            if let id = made { made = nil; opened = id }
+        }) {
+            GoalForm(goal: nil) { id in made = id }.environment(model)
         }
         .overlay(alignment: .bottom) { UndoToast() }
         .task { await model.load() }
