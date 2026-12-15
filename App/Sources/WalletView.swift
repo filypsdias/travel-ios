@@ -88,7 +88,7 @@ struct WalletSky: View {
     }
 }
 
-struct Avatars: View {
+struct WalletAvatars: View {
     var names: [String]
     var size: CGFloat = 24
     var body: some View {
@@ -182,7 +182,7 @@ struct WalletPocket: View {
             HStack(alignment: .lastTextBaseline) {
                 countdown
                 Spacer(minLength: 8)
-                if let names = next?.members, !names.isEmpty { Avatars(names: names) }
+                if let names = next?.members, !names.isEmpty { WalletAvatars(names: names) }
             }
             .padding(.top, 6)
             HStack(spacing: 8) {
@@ -305,7 +305,7 @@ struct BoardingPass: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if let names = trip.members, !names.isEmpty { Avatars(names: names).padding(14) }
+                if let names = trip.members, !names.isEmpty { WalletAvatars(names: names).padding(14) }
             }
             .overlay(alignment: .bottomLeading) {
                 Text(trip.title).font(.system(size: 26, weight: .heavy)).tracking(-0.5).foregroundStyle(.white)
