@@ -279,7 +279,7 @@ final class WalkthroughTests: XCTestCase {
     /// The owner changes the trip's photo: Commons photos of the place, a search, a pick, and back to automatic.
     func testTripPhoto() throws {
         launch(["-demo"])
-        XCTAssertTrue(tapWhenReady(app.buttons["trip-1"], timeout: 15))
+        XCTAssertTrue(openTrip(1), "Pull out the pass, then Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
         let credit = app.descendants(matching: .any)["headerCredit"].firstMatch
         XCTAssertTrue(credit.waitForExistence(timeout: 5), "The automatic photo is credited under the title")
