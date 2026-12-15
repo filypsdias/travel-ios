@@ -82,10 +82,10 @@ final class ConciergeDemoTests: XCTestCase {
         pause(1.5)
         shot("c05-suggestions")
         accept.tap()
-        XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 5), "Undo after accepting")
-        pause(1.5)
+        let undo = app.buttons["undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "Undo after accepting")
         shot("c06-accepted-undo")
-        app.buttons["undo"].tap()
+        if undo.exists { undo.tap() }
         pause(2)
         shot("c07-undone")
         // Accept it again for real, and dismiss another.

@@ -691,7 +691,7 @@ struct UndoToast: View {
             .padding(.horizontal, 16).padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: n.id) {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(7))
                 if model.undo?.id == n.id { withAnimation(Theme.spring) { model.undo = nil } }
             }
         }
