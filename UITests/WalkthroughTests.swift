@@ -281,7 +281,9 @@ final class WalkthroughTests: XCTestCase {
             pause(0.8); shot("s05-member-menu")
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.12)).tap(); pause()
         }
-        XCTAssertTrue(tapWhenReady(app.buttons["closeShare"], timeout: 3))
+        // Who's going is pushed inside the share sheet; go back to the code screen, where Done lives.
+        if app.navigationBars.buttons["BackButton"].exists { app.navigationBars.buttons["BackButton"].firstMatch.tap(); pause() }
+        XCTAssertTrue(tapWhenReady(app.buttons["closeShare"], timeout: 5))
         pause()
         XCTAssertTrue(tapWhenReady(app.buttons["closeTrip"], timeout: 5))
         pause(1.5)
