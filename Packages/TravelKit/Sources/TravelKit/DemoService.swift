@@ -426,6 +426,7 @@ public actor DemoService: TravelService {
         return DeleteAccountResult(deletedTrips: 1 + planned.count, transferredTrips: 1)
     }
     public func forgotPassword(email: String) async throws {}
+    public func sendVerifyEmail() async throws -> VerifySend { .sent }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult { PairResult(token: "demo", user: user) }
 }
 

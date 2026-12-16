@@ -30,8 +30,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
 
     /// Make an account (sign-up is open to anyone with the link) and sign this iPhone in with it.
-    public static func register(server: URL, name: String, email: String, password: String, deviceName: String, session: URLSession = .shared) async throws -> PairResult {
-        try await auth(server, "auth/register", ["name": .string(name), "email": .string(email), "password": .string(password), "device": .bool(true), "device_name": .string(deviceName)], session: session)
+    /// `lang` picks the language of the "Confirm your email" message the server sends.
+    public static func register(server: URL, name: String, email: String, password: String, deviceName: String, lang: String? = nil, session: URLSession = .shared) async throws -> PairResult {
+        try await auth(server, "auth/register", ["name": .string(name), "email": .string(email), "password": .string(password), "device": .bool(true), "device_name": .string(deviceName), "lang": .string(lang ?? language)], session: session)
     }
 
     /// Sign this iPhone in with the email and password of an existing account.
@@ -47,8 +48,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
 
     /// Ask for an email with a link to choose a new password. Always answers ok, so it never tells who has an account.
-    public static func forgotPassword(server: URL, email: String, session: URLSession = .shared) async throws {
-        _ = try await post(server, "auth/forgot", ["email": .string(email)], session: session)
+    /// The phone's time zone lets the email say when it was asked for in the person's own time ("requested from").
+    public static func forgotPassword(server: URL, email: String, tz: String = TimeZone.current.identifier, lang: String? = nil, session: URLSession = .shared) async throws {
+        _ = try await post(server, "auth/forgot", ["email": .string(email), "tz": .string(tz), "lang": .string(lang ?? language)], session: session)
     }
 
     /// Set a new password with the token from the emailed link, and sign this iPhone in with it.
@@ -318,6 +320,25 @@ public final class LiveService: TravelService, @unchecked Sendable {
         return result
     }
     public func forgotPassword(email: String) async throws { try await Self.forgotPassword(server: server, email: email, session: session) }
+    public func sendVerifyEmail() async throws -> VerifySend {
+        struct Sent: Decodable { var verified: Bool?; var retryAfter: Int? }
+        let req = request("POST", "/api/me/verify-email", body: try Coders.encoder.encode(["lang": Self.language]))
+        do {
+            let (data, res) = try await Self.send(req, session: session)
+            status.set(offline: false)
+            let sent = try? Coders.decoder.decode(Sent.self, from: data)
+            // 1 a minute and 5 a day: the server says how long until the next one may go.
+            if res.statusCode == 429 {
+                let header = res.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init)
+                return .wait(seconds: max(1, sent?.retryAfter ?? header ?? 60))
+            }
+            try Self.check(data, res)
+            return sent?.verified == true ? .verified : .sent
+        } catch is URLError {
+            status.set(offline: true)
+            throw APIError.offline
+        }
+    }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
         try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)
     }

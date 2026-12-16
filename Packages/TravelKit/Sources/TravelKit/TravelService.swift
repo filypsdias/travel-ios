@@ -125,6 +125,17 @@ public protocol TravelService: Sendable {
     func forgotPassword(email: String) async throws
     /// Choose a new password with the token from the emailed link and sign this iPhone in.
     func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult
+    /// Send the "Confirm your email" link again (the server allows 1 a minute and 5 a day). Signing in never waits on it.
+    func sendVerifyEmail() async throws -> VerifySend
+}
+
+/// What asking for a new confirmation link did.
+public enum VerifySend: Sendable, Equatable {
+    case sent
+    /// The address was confirmed already (on another device, say).
+    case verified
+    /// Too soon: the next link may go after this many seconds.
+    case wait(seconds: Int)
 }
 
 public struct APIError: LocalizedError, Sendable, Equatable {
