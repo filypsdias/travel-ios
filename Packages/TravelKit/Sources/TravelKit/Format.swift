@@ -29,7 +29,6 @@ public enum Fmt {
     static var weekdayDay: DateFormatter { formatter(template: "EEEdMMM") }
     static var weekdayLong: DateFormatter { formatter(template: "EEEEdMMMM") }
     static var weekdayShort: DateFormatter { formatter(template: "EEE") }
-    static var dayNumber: DateFormatter { formatter(template: "d") }
 
     public static func date(_ ymd: String?) -> Date? { ymd.flatMap { ymdF.date(from: String($0.prefix(10))) } }
     public static func ymd(_ d: Date) -> String { ymdF.string(from: d) }
@@ -37,7 +36,8 @@ public enum Fmt {
     public static func weekdayDate(_ ymd: String?) -> String { date(ymd).map { weekdayDay.string(from: $0) } ?? "" }
     public static func longDate(_ ymd: String?) -> String { date(ymd).map { weekdayLong.string(from: $0) } ?? "" }
     public static func weekday(_ d: Date) -> String { weekdayShort.string(from: d) }
-    public static func dayNum(_ d: Date) -> String { dayNumber.string(from: d) }
+    // Just the number: the "d" template adds 日 in Japanese and Chinese, which clips the calendar badges.
+    public static func dayNum(_ d: Date) -> String { String(calendar.component(.day, from: d)) }
 
     /// "22 Apr – 2 May"
     public static func range(_ a: String?, _ b: String?) -> String {
