@@ -72,6 +72,7 @@ final class AppModel {
 
     init() {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-mockAuth") { UITestServer.install() }
         if args.contains("-intro") {
             // UI tests: start signed out on the first intro page.
             introSeen = false

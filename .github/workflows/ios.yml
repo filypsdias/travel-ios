@@ -98,7 +98,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -206,6 +206,20 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Languages.xcresult --output-path artifacts/language-screenshots || true
           exit $STATUS
 
+      - name: Forgot password (screenshots)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Forgot.xcresult \
+            -only-testing:TravelUITests/ForgotPasswordTests > forgot.log 2>&1
+          STATUS=$?
+          tail -60 forgot.log
+          xcrun xcresulttool export attachments --path artifacts/Forgot.xcresult --output-path artifacts/forgot-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -215,6 +229,8 @@ jobs:
             artifacts/walkthrough.mov
             artifacts/loc
             artifacts/language-screenshots
+            artifacts/forgot-screenshots
+            forgot.log
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots
