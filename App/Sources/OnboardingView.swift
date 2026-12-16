@@ -75,7 +75,7 @@ struct OnboardingView: View {
         HStack(spacing: 8) {
             Image(systemName: "airplane").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 30, height: 30).background(Theme.blue, in: .rect(cornerRadius: 9))
-            Text("Travel").font(.system(size: 18, weight: .bold)).kerning(-0.3).foregroundStyle(Theme.ink)
+            Text("Tripola").font(.system(size: 18, weight: .bold)).kerning(-0.3).foregroundStyle(Theme.ink)
             Spacer()
         }
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 4)

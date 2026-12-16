@@ -19533,60 +19533,60 @@
         }
       }
     },
-    "Invite someone who already uses Travel. They get a card to accept.": {
+    "Invite someone who already uses Tripola. They get a card to accept.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade jemanden ein, der Travel schon nutzt. Die Person bekommt eine Karte zum Annehmen."
+            "value": "Lade jemanden ein, der Tripola schon nutzt. Die Person bekommt eine Karte zum Annehmen."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invita a alguien que ya use Travel. Recibirá una tarjeta para aceptar."
+            "value": "Invita a alguien que ya use Tripola. Recibirá una tarjeta para aceptar."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invita a alguien que ya use Travel. Recibirá una tarjeta para aceptar."
+            "value": "Invita a alguien que ya use Tripola. Recibirá una tarjeta para aceptar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invitez quelqu'un qui utilise déjà Travel. La personne reçoit une carte à accepter."
+            "value": "Invitez quelqu'un qui utilise déjà Tripola. La personne reçoit une carte à accepter."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invita qualcuno che usa già Travel. Riceverà un invito da accettare."
+            "value": "Invita qualcuno che usa già Tripola. Riceverà un invito da accettare."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "すでに Travel を使っている人を招待しましょう。承認用のカードが届きます。"
+            "value": "すでに Tripola を使っている人を招待しましょう。承認用のカードが届きます。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convide alguém que já usa o Travel. A pessoa recebe um cartão para aceitar."
+            "value": "Convide alguém que já usa o Tripola. A pessoa recebe um cartão para aceitar."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convida alguém que já use o Travel. Recebe um cartão para aceitar."
+            "value": "Convida alguém que já use o Tripola. Recebe um cartão para aceitar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "邀请已在使用 Travel 的人。对方会收到一张卡片来接受邀请。"
+            "value": "邀请已在使用 Tripola 的人。对方会收到一张卡片来接受邀请。"
           }
         }
       }
@@ -19939,60 +19939,60 @@
         }
       }
     },
-    "Join \"%@\" on Travel: %@\nOr open Travel and enter the code %@. It works for 7 days.": {
+    "Join \"%@\" on Tripola: %@\nOr open Tripola and enter the code %@. It works for 7 days.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tritt „%1$@“ auf Travel bei: %2$@\nOder öffne Travel und gib den Code %3$@ ein. Er gilt 7 Tage."
+            "value": "Tritt „%1$@“ auf Tripola bei: %2$@\nOder öffne Tripola und gib den Code %3$@ ein. Er gilt 7 Tage."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Únete a \"%1$@\" en Travel: %2$@\nO abre Travel e ingresa el código %3$@. Sirve por 7 días."
+            "value": "Únete a \"%1$@\" en Tripola: %2$@\nO abre Tripola e ingresa el código %3$@. Sirve por 7 días."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Únete a «%1$@» en Travel: %2$@\nO abre Travel e introduce el código %3$@. Funciona durante 7 días."
+            "value": "Únete a «%1$@» en Tripola: %2$@\nO abre Tripola e introduce el código %3$@. Funciona durante 7 días."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rejoignez « %1$@ » sur Travel : %2$@\nOu ouvrez Travel et saisissez le code %3$@. Il est valable 7 jours."
+            "value": "Rejoignez « %1$@ » sur Tripola : %2$@\nOu ouvrez Tripola et saisissez le code %3$@. Il est valable 7 jours."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unisciti a “%1$@” su Travel: %2$@\nOppure apri Travel e inserisci il codice %3$@. Vale 7 giorni."
+            "value": "Unisciti a “%1$@” su Tripola: %2$@\nOppure apri Tripola e inserisci il codice %3$@. Vale 7 giorni."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel で「%1$@」に参加しよう：%2$@\nまたは Travel を開いてコード %3$@ を入力してください。有効期間は7日間です。"
+            "value": "Tripola で「%1$@」に参加しよう：%2$@\nまたは Tripola を開いてコード %3$@ を入力してください。有効期間は7日間です。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre em \"%1$@\" no Travel: %2$@\nOu abra o Travel e digite o código %3$@. Vale por 7 dias."
+            "value": "Entre em \"%1$@\" no Tripola: %2$@\nOu abra o Tripola e digite o código %3$@. Vale por 7 dias."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Junta-te a \"%1$@\" no Travel: %2$@\nOu abre o Travel e introduz o código %3$@. É válido durante 7 dias."
+            "value": "Junta-te a \"%1$@\" no Tripola: %2$@\nOu abre o Tripola e introduz o código %3$@. É válido durante 7 dias."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来 Travel 加入“%1$@”：%2$@\n或打开 Travel 并输入邀请码 %3$@。有效期 7 天。"
+            "value": "来 Tripola 加入“%1$@”：%2$@\n或打开 Tripola 并输入邀请码 %3$@。有效期 7 天。"
           }
         }
       }
@@ -22665,60 +22665,60 @@
         }
       }
     },
-    "New to Travel?": {
+    "New to Tripola?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neu bei Travel?"
+            "value": "Neu bei Tripola?"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Nuevo en Travel?"
+            "value": "¿Nuevo en Tripola?"
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Nuevo en Travel?"
+            "value": "¿Nuevo en Tripola?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nouveau sur Travel ?"
+            "value": "Nouveau sur Tripola ?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sei nuovo su Travel?"
+            "value": "Sei nuovo su Tripola?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel は初めてですか？"
+            "value": "Tripola は初めてですか？"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novo no Travel?"
+            "value": "Novo no Tripola?"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Novo no Travel?"
+            "value": "Novo no Tripola?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第一次使用 Travel？"
+            "value": "第一次使用 Tripola？"
           }
         }
       }
@@ -24988,60 +24988,60 @@
         }
       }
     },
-    "Notifications are off for Travel. Turn them on in Settings → Apps → Travel.": {
+    "Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitteilungen für Travel sind aus. Aktiviere sie unter Einstellungen → Apps → Travel."
+            "value": "Mitteilungen für Tripola sind aus. Aktiviere sie unter Einstellungen → Apps → Tripola."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las notificaciones de Travel están desactivadas. Actívalas en Ajustes → Apps → Travel."
+            "value": "Las notificaciones de Tripola están desactivadas. Actívalas en Ajustes → Apps → Tripola."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las notificaciones de Travel están desactivadas. Actívalas en Ajustes → Apps → Travel."
+            "value": "Las notificaciones de Tripola están desactivadas. Actívalas en Ajustes → Apps → Tripola."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les notifications de Travel sont désactivées. Activez-les dans Réglages → Apps → Travel."
+            "value": "Les notifications de Tripola sont désactivées. Activez-les dans Réglages → Apps → Tripola."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le notifiche di Travel sono disattivate. Attivale in Impostazioni → App → Travel."
+            "value": "Le notifiche di Tripola sono disattivate. Attivale in Impostazioni → App → Tripola."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel の通知はオフです。設定 → アプリ → Travel でオンにしてください。"
+            "value": "Tripola の通知はオフです。設定 → アプリ → Tripola でオンにしてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As notificações do Travel estão desativadas. Ative em Ajustes → Apps → Travel."
+            "value": "As notificações do Tripola estão desativadas. Ative em Ajustes → Apps → Tripola."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "As notificações do Travel estão desativadas. Ativa-as em Definições → Apps → Travel."
+            "value": "As notificações do Tripola estão desativadas. Ativa-as em Definições → Apps → Tripola."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel 的通知已关闭。请在“设置”→“App”→“Travel”中开启。"
+            "value": "Tripola 的通知已关闭。请在“设置”→“App”→“Tripola”中开启。"
           }
         }
       }
@@ -25394,60 +25394,60 @@
         }
       }
     },
-    "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code.": {
+    "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne auf der Travel-Website Konto → iPhone-App → iPhone verbinden und gib dann den 8-stelligen Code ein."
+            "value": "Öffne auf der Tripola-Website Konto → iPhone-App → iPhone verbinden und gib dann den 8-stelligen Code ein."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el sitio web de Travel, abre Cuenta → App de iPhone → Conectar iPhone y escribe el código de 8 caracteres."
+            "value": "En el sitio web de Tripola, abre Cuenta → App de iPhone → Conectar iPhone y escribe el código de 8 caracteres."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "En la web de Travel, abre Cuenta → App de iPhone → Conectar iPhone y escribe el código de 8 caracteres."
+            "value": "En la web de Tripola, abre Cuenta → App de iPhone → Conectar iPhone y escribe el código de 8 caracteres."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur le site Travel, ouvrez Compte → App iPhone → Connecter l'iPhone, puis saisissez le code à 8 caractères."
+            "value": "Sur le site Tripola, ouvrez Compte → App iPhone → Connecter l'iPhone, puis saisissez le code à 8 caractères."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sul sito di Travel, apri Account → App iPhone → Collega iPhone, poi inserisci il codice di 8 caratteri."
+            "value": "Sul sito di Tripola, apri Account → App iPhone → Collega iPhone, poi inserisci il codice di 8 caratteri."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel のウェブサイトで アカウント → iPhone アプリ → iPhone を接続 を開き、8文字のコードを入力してください。"
+            "value": "Tripola のウェブサイトで アカウント → iPhone アプリ → iPhone を接続 を開き、8文字のコードを入力してください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "No site do Travel, abra Conta → App para iPhone → Conectar iPhone e digite o código de 8 caracteres."
+            "value": "No site do Tripola, abra Conta → App para iPhone → Conectar iPhone e digite o código de 8 caracteres."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "No site do Travel, abre Conta → App para iPhone → Ligar iPhone e escreve o código de 8 caracteres."
+            "value": "No site do Tripola, abre Conta → App para iPhone → Ligar iPhone e escreve o código de 8 caracteres."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Travel 网站上打开“账户”→“iPhone 应用”→“连接 iPhone”，然后输入 8 位代码。"
+            "value": "在 Tripola 网站上打开“账户”→“iPhone 应用”→“连接 iPhone”，然后输入 8 位代码。"
           }
         }
       }
@@ -31705,60 +31705,60 @@
         }
       }
     },
-    "Sign in with the email and password you use on the Travel website.": {
+    "Sign in with the email and password you use on the Tripola website.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Melde dich mit E-Mail und Passwort der Travel-Website an."
+            "value": "Melde dich mit E-Mail und Passwort der Tripola-Website an."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión con el correo y la contraseña que usas en el sitio web de Travel."
+            "value": "Inicia sesión con el correo y la contraseña que usas en el sitio web de Tripola."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión con el correo y la contraseña que usas en la web de Travel."
+            "value": "Inicia sesión con el correo y la contraseña que usas en la web de Tripola."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connectez-vous avec l'e-mail et le mot de passe du site Travel."
+            "value": "Connectez-vous avec l'e-mail et le mot de passe du site Tripola."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accedi con l'email e la password che usi sul sito di Travel."
+            "value": "Accedi con l'email e la password che usi sul sito di Tripola."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel のウェブサイトで使っているメールアドレスとパスワードでログインしてください。"
+            "value": "Tripola のウェブサイトで使っているメールアドレスとパスワードでログインしてください。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre com o e-mail e a senha que você usa no site do Travel."
+            "value": "Entre com o e-mail e a senha que você usa no site do Tripola."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sessão com o e-mail e a palavra-passe que usas no site do Travel."
+            "value": "Inicia sessão com o e-mail e a palavra-passe que usas no site do Tripola."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用你在 Travel 网站上的邮箱和密码登录。"
+            "value": "使用你在 Tripola 网站上的邮箱和密码登录。"
           }
         }
       }
@@ -34476,60 +34476,60 @@
         }
       }
     },
-    "The key is stored encrypted on your Travel server, never on this iPhone.": {
+    "The key is stored encrypted on your Tripola server, never on this iPhone.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Schlüssel wird verschlüsselt auf deinem Travel-Server gespeichert, nie auf diesem iPhone."
+            "value": "Der Schlüssel wird verschlüsselt auf deinem Tripola-Server gespeichert, nie auf diesem iPhone."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clave se guarda cifrada en tu servidor de Travel, nunca en este iPhone."
+            "value": "La clave se guarda cifrada en tu servidor de Tripola, nunca en este iPhone."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clave se guarda cifrada en tu servidor de Travel, nunca en este iPhone."
+            "value": "La clave se guarda cifrada en tu servidor de Tripola, nunca en este iPhone."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La clé est stockée chiffrée sur votre serveur Travel, jamais sur cet iPhone."
+            "value": "La clé est stockée chiffrée sur votre serveur Tripola, jamais sur cet iPhone."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La chiave è salvata crittografata sul tuo server Travel, mai su questo iPhone."
+            "value": "La chiave è salvata crittografata sul tuo server Tripola, mai su questo iPhone."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キーは Travel サーバーに暗号化して保存され、このiPhoneには保存されません。"
+            "value": "キーは Tripola サーバーに暗号化して保存され、このiPhoneには保存されません。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A chave fica criptografada no seu servidor do Travel, nunca neste iPhone."
+            "value": "A chave fica criptografada no seu servidor do Tripola, nunca neste iPhone."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A chave fica guardada encriptada no teu servidor Travel, nunca neste iPhone."
+            "value": "A chave fica guardada encriptada no teu servidor Tripola, nunca neste iPhone."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "密钥加密存储在你的 Travel 服务器上，绝不会保存在这台 iPhone 上。"
+            "value": "密钥加密存储在你的 Tripola 服务器上，绝不会保存在这台 iPhone 上。"
           }
         }
       }
@@ -35872,64 +35872,6 @@
         }
       }
     },
-    "Travel": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "es-ES": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Travel"
-          }
-        }
-      }
-    },
     "Travel insurance": {
       "comment": "TravelKit label/message",
       "localizations": {
@@ -36507,6 +36449,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行回顾"
+          }
+        }
+      }
+    },
+    "Tripola": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola"
           }
         }
       }
@@ -37948,60 +37948,60 @@
         }
       }
     },
-    "What is Travel?": {
+    "What is Tripola?": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was ist Travel?"
+            "value": "Was ist Tripola?"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Qué es Travel?"
+            "value": "¿Qué es Tripola?"
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Qué es Travel?"
+            "value": "¿Qué es Tripola?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qu'est-ce que Travel ?"
+            "value": "Qu'est-ce que Tripola ?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cos'è Travel?"
+            "value": "Cos'è Tripola?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel とは？"
+            "value": "Tripola とは？"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O que é o Travel?"
+            "value": "O que é o Tripola?"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O que é o Travel?"
+            "value": "O que é o Tripola?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Travel 是什么？"
+            "value": "Tripola 是什么？"
           }
         }
       }
