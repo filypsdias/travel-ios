@@ -265,6 +265,8 @@ struct BoardingPass: View {
     var code: ShareCode?
     var share: () -> Void
     var open: () -> Void
+    /// Past trips open their end-of-trip review from the pass.
+    var review: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -366,7 +368,15 @@ struct BoardingPass: View {
 
     var footer: some View {
         HStack(spacing: 14) {
-            if trip.role == .owner, let code {
+            if Wallet.isPast(trip), let review {
+                Button(action: review) {
+                    Label("Review", systemImage: "sparkles").font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.blue).padding(.horizontal, 14).frame(height: 40)
+                        .background(Theme.soft, in: .capsule)
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("passReview")
+            } else if trip.role == .owner, let code {
                 QRCode(text: code.link).frame(width: 62, height: 62)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Invite code").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
@@ -491,6 +501,7 @@ struct BoardingPassScreen: View {
     var switchTo: (TripSummary) -> Void
     @State private var code: ShareCode?
     @State private var drag: CGFloat = 0
+    @State private var reviewing = false
 
     var others: [TripSummary] { Array(ordered.filter { $0.id != trip.id }.prefix(4)) }
 
@@ -508,7 +519,8 @@ struct BoardingPassScreen: View {
             }
             .padding(.horizontal, 22).padding(.top, 8)
 
-            BoardingPass(trip: trip, isNext: trip.id == ordered.first { !Wallet.isPast($0) }?.id, service: service, code: code, share: share, open: open)
+            BoardingPass(trip: trip, isNext: trip.id == ordered.first { !Wallet.isPast($0) }?.id, service: service, code: code, share: share, open: open,
+                          review: { reviewing = true })
                 .walletMatch(trip.id, in: ns, enabled: matched)
                 .padding(.horizontal, 18).padding(.top, 22)
                 .offset(y: max(0, drag))
@@ -546,6 +558,9 @@ struct BoardingPassScreen: View {
                 Text("Tap the stack to switch trips · Pull down to put the pass back")
                     .font(.system(size: 12)).foregroundStyle(Wallet.label).padding(.top, 8).padding(.bottom, 6)
             }
+        }
+        .sheet(isPresented: $reviewing) {
+            ReviewView(tripId: trip.id, title: trip.title, destinations: trip.destinations, cover: trip.cover, canEdit: trip.role != .viewer, service: service)
         }
         .task(id: "\(trip.id)-\(codeVersion)") {
             code = trip.role == .owner ? (try? await service.shareCode(trip: trip.id)) ?? nil : nil

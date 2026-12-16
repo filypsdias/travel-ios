@@ -384,6 +384,23 @@ public actor DemoService: TravelService {
         }
         return id
     }
+    private var reviews: [Int: TripReview] = [DemoData.pastTrip.id: DemoData.pastReview]
+    public func review(trip: Int) async throws -> TripReview {
+        reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+    }
+    public func makeReview(trip: Int) async throws -> TripReview {
+        guard var r = reviews[trip], r.ended else { throw APIError(status: 400, message: "The review is made once the trip has ended.") }
+        guard r.regenerationsLeft > 0 else { throw APIError(status: 429, message: "This trip's review can't be regenerated again.") }
+        try await Task.sleep(for: .seconds(1.2))
+        r.version = (r.version ?? 1) + 1
+        r.regenerationsLeft -= 1
+        r.generatedAt = ISO8601DateFormatter().string(from: Date())
+        reviews[trip] = r
+        return r
+    }
+    /// Demo photos are the bundled cover pictures.
+    public nonisolated func reviewPhoto(_ id: Int) -> String { ["asset:cover-lisbon", "asset:cover-miami", "asset:cover-orlando"][id % 3] }
+
     public func file(_ path: String) async throws -> Data { throw APIError(status: 404, message: "Demo files aren't available.") }
     public func signOut() async {}
 
@@ -488,7 +505,46 @@ public enum DemoData {
     static let pastTrip = TripSummary(id: 7, title: "Lisbon & Porto", destinations: "Lisbon, Porto", startDate: "2026-05-03", endDate: "2026-05-12", travelers: 4, role: .owner,
                                       itemCount: 18, photoCount: 42, memberCount: 2, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0,
                                       members: ["Alex", "Maria"], bookedCount: 14, todoOpen: 0,
-                                      route: TripRoute(from: "BSB", to: "LIS", fromCity: "Brasília", toCity: "Lisbon"))
+                                      route: TripRoute(from: "BSB", to: "LIS", fromCity: "Brasília", toCity: "Lisbon"), reviewStatus: "ready")
+
+    /// The finished trip's review, as the server would have saved it (made-up trip, people and amounts).
+    static let pastReview: TripReview = {
+        typealias R = TripReview
+        func day(_ d: String, _ place: String, _ title: String, _ more: [String] = [], photo: Int? = nil) -> R.Day {
+            R.Day(date: d, place: place, title: title, highlights: title.isEmpty ? more : [title] + more, photoId: photo)
+        }
+        return R(status: "ready", ended: true, regenerationsLeft: 3, version: 1, generatedAt: "2026-05-13T11:02:00Z", lang: "en", error: nil,
+                 trip: .init(title: "Lisbon & Porto", destinations: "Lisbon, Porto", startDate: "2026-05-03", endDate: "2026-05-12"),
+                 stats: .init(days: 10, cities: 2, kmEst: 15620, flights: 2, nights: 9, places: 12, photos: 42),
+                 route: [.init(name: "Lisbon", lat: 38.72, lng: -9.14, nights: 5, from: "2026-05-03", to: "2026-05-08"),
+                         .init(name: "Porto", lat: 41.15, lng: -8.61, nights: 4, from: "2026-05-08", to: "2026-05-12")],
+                 flightRoute: ["BSB–LIS", "OPO–BSB"],
+                 days: [day("2026-05-03", "Lisbon", "BSB → LIS", ["Apartment in Alfama"]),
+                        day("2026-05-04", "Lisbon", "Tram 28", ["Miradouro de Santa Luzia"], photo: 1),
+                        day("2026-05-05", "Lisbon", "Belém", ["Pastéis de Belém", "Jerónimos Monastery"], photo: 3),
+                        day("2026-05-06", "Lisbon", "Oceanário de Lisboa", photo: 2),
+                        day("2026-05-07", "Lisbon", "Sintra", ["Pena Palace"], photo: 4),
+                        day("2026-05-08", "Porto", "Lisbon → Porto", ["Train along the coast"]),
+                        day("2026-05-09", "Porto", "Ribeira", ["Dom Luís I Bridge"], photo: 6),
+                        day("2026-05-10", "Porto", "Livraria Lello", ["Port cellar in Gaia"], photo: 5),
+                        day("2026-05-11", "Porto", "Foz do Douro", photo: 7),
+                        day("2026-05-12", "Porto", "OPO → BSB")],
+                 photos: .init(count: 42, top: [1, 2, 3, 4, 5, 6]),
+                 money: .init(currency: "BRL", total: 18460, budget: 20000,
+                              byCategory: [.init(id: "hotels", spent: 7900), .init(id: "food", spent: 4120), .init(id: "transport", spent: 2650),
+                                           .init(id: "activities", spent: 2310), .init(id: "shopping", spent: 1480)],
+                              perDay: 1846, topExpense: .init(title: "Apartment in Alfama", amount: 4350, date: "2026-05-03"),
+                              split: true, topPayer: .init(name: "Alex", paid: 10240), settled: true, settlements: 1, transfers: []),
+                 people: [.init(id: 1, name: "Alex", child: false), .init(id: 2, name: "Maria", child: false),
+                          .init(id: 3, name: "Leo", child: true), .init(id: 4, name: "Bia", child: true)],
+                 ai: .init(summary: "Ten days from the hills of Lisbon to the river in Porto, with Leo and Bia along for their first time in Europe. "
+                              + "Lisbon was about trams, viewpoints and too many pastéis de nata, with the Oceanário as the kids' favourite morning. "
+                              + "The rainy Thursday in Sintra cleared just in time for Pena Palace. The train north was calm, and Porto ended the trip "
+                              + "slowly: Ribeira at sunset, a bookshop that looked like a castle, and a last afternoon by the sea in Foz.",
+                           highlights: ["Pena Palace when the rain stopped", "The Oceanário", "Sunset at Ribeira"],
+                           days: [], kids: [.init(name: "Leo", moments: ["Tram 28", "Oceanário de Lisboa", "Pena Palace"]),
+                                            .init(name: "Bia", moments: ["Pastéis de Belém", "Livraria Lello"])]))
+    }()
 
     static func item(_ id: Int, _ kind: ItemKind, _ status: ItemStatus, _ title: String, _ date: String, _ time: String? = nil, end: String? = nil, endTime: String? = nil,
                      loc: String, conf: String? = nil, price: Double? = nil, cur: String = "BRL", lat: Double, lng: Double, notes: String? = nil) -> Item {

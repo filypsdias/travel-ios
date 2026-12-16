@@ -13,6 +13,7 @@ struct AllView: View {
     @State private var cacheSize = 0
     @State private var account = false
     @State private var deleting = false
+    @State private var reviewing = false
 
     let gap: CGFloat = 8, row: CGFloat = 96
 
@@ -27,6 +28,11 @@ struct AllView: View {
                     NavigationLink { ConciergeView() } label: { conciergeCard(full) }
                         .buttonStyle(.press)
                         .accessibilityIdentifier("more-AI Concierge")
+                    if (full.trip.endDate ?? full.trip.startDate ?? "9999") < Fmt.today() {
+                        Button { reviewing = true } label: { reviewCard(full) }
+                            .buttonStyle(.press)
+                            .accessibilityIdentifier("more-Trip review")
+                    }
                     grid(full)
                     if model.isOwner {
                         Button { deleting = true } label: {
@@ -62,6 +68,9 @@ struct AllView: View {
                 }
             }
             .sheet(isPresented: $account) { AccountView(service: model.service) }
+            .sheet(isPresented: $reviewing) {
+                ReviewView(tripId: full.trip.id, title: full.trip.title, destinations: full.trip.destinations, cover: full.trip.cover, canEdit: model.canEdit, service: model.service)
+            }
             .sheet(isPresented: $deleting) { DeleteTripSheet { close() }.environment(model) }
         }
     }
@@ -122,6 +131,24 @@ struct AllView: View {
         .padding(.leading, 12).padding(.trailing, 10)
         .frame(height: 56)
         .background(.white, in: .capsule)
+        .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
+    }
+
+    /// Once the trip is over: the end-of-trip review.
+    func reviewCard(_ full: TripFull) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "book.pages.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 42, height: 42)
+                .background(LinearGradient(colors: [Theme.green, Color(hex: 0x12A594)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 13))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Trip review").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text("Look back at the days, photos and spending").font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+        }
+        .padding(12)
+        .background(.white, in: .rect(cornerRadius: 20))
         .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
     }
 

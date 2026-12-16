@@ -66,6 +66,8 @@ public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
     /// Where the cover comes from: "auto" (a landmark photo picked from the trip's name), "picked", "photo" (one of the trip's own) or "none".
     public var headerMode: String?
     public var headerCredit: HeaderCredit?
+    /// The end-of-trip review: "ready", "failed", or left out while there is none (server 1203019+).
+    public var reviewStatus: String?
 }
 
 /// The trip's route on its pass: the first flight's airports, else home to the first destination.
