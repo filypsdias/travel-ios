@@ -8,7 +8,7 @@ struct AskView: View {
     @State private var thinking = false
     @FocusState private var focused: Bool
 
-    let starters = ["What's on day 3?", "Add a to-do to book car seats", "How much have we spent?", "Which documents are missing?"]
+    let starters = [String(localized: "What's on day 3?"), String(localized: "Add a to-do to book car seats"), String(localized: "How much have we spent?"), String(localized: "Which documents are missing?")]
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -17,7 +17,7 @@ struct AskView: View {
                     if model.chat.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Image(systemName: "sparkles").font(.system(size: 30)).foregroundStyle(Theme.blue).symbolEffect(.breathe)
-                            Text("Ask about \(model.trip?.title ?? "this trip")").font(Theme.display(22)).foregroundStyle(Theme.ink)
+                            Text("Ask about \(model.trip?.title ?? String(localized: "this trip"))").font(Theme.display(22)).foregroundStyle(Theme.ink)
                             Text("Plans, bookings, budget and documents are all in context. Suggested changes wait for your Apply.")
                                 .font(Theme.small).foregroundStyle(Theme.muted)
                             FlowChips(items: starters) { s in send(s) }

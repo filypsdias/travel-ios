@@ -5,6 +5,12 @@ import TravelKit
 struct TravelApp: App {
     @State private var app = AppModel()
 
+    init() {
+        // Dates and amounts follow the app's language (and the phone's region); Fmt's own words come from Localizable.
+        Fmt.locale = Locale.current
+        Fmt.text = { NSLocalizedString($0, comment: "") }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -51,7 +57,16 @@ final class AppModel {
     /// Which form the sign-in screen opens on, picked at the end of the intro.
     var authMode: AuthMode = .register
 
-    enum AuthMode: String, CaseIterable { case register = "Create account", signIn = "Sign in", code = "Code" }
+    enum AuthMode: String, CaseIterable {
+        case register = "Create account", signIn = "Sign in", code = "Code"
+        var label: String {
+            switch self {
+            case .register: String(localized: "Create account")
+            case .signIn: String(localized: "Sign in")
+            case .code: String(localized: "Code")
+            }
+        }
+    }
 
     init() {
         let args = ProcessInfo.processInfo.arguments
@@ -77,7 +92,7 @@ final class AppModel {
         if s.isEmpty { s = defaultServer }
         if !s.hasPrefix("http") { s = "https://" + s }
         while s.hasSuffix("/") { s.removeLast() }
-        guard let url = URL(string: s) else { throw APIError(status: 400, message: "That server address doesn't look right.") }
+        guard let url = URL(string: s) else { throw APIError(status: 400, message: String(localized: "That server address doesn't look right.")) }
         return (s, url)
     }
 

@@ -84,7 +84,7 @@ struct ReviewView: View {
                         .background(.black.opacity(0.45), in: .capsule)
                     Text(t?.title ?? title).font(Theme.display(30)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
                     if let t {
-                        Text([Fmt.range(t.startDate, t.endDate), days > 0 ? "\(days) days" : nil].compactMap { $0 }.joined(separator: " · "))
+                        Text([Fmt.range(t.startDate, t.endDate), days > 0 ? String(localized: "\(days) days") : nil].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 14, weight: .medium)).foregroundStyle(.white.opacity(0.9))
                     }
                 }
@@ -192,9 +192,9 @@ struct ReviewView: View {
     func stats(_ s: TripReview.Stats) -> some View {
         let km = s.kmEst < 10_000 ? s.kmEst.formatted() : s.kmEst.formatted(.number.notation(.compactName).precision(.fractionLength(0...1)))
         let all: [(String, String, Int)] = [
-            ("\(s.days)", "days", s.days), ("\(s.cities)", s.cities == 1 ? "city" : "cities", s.cities), ("≈\(km)", "km", s.kmEst),
-            ("\(s.flights)", s.flights == 1 ? "flight" : "flights", s.flights), ("\(s.nights)", s.nights == 1 ? "night" : "nights", s.nights),
-            ("\(s.places)", "places", s.places), ("\(s.photos)", "photos", s.photos),
+            ("\(s.days)", String(localized: "days"), s.days), ("\(s.cities)", s.cities == 1 ? String(localized: "city") : String(localized: "cities"), s.cities), ("≈\(km)", String(localized: "km"), s.kmEst),
+            ("\(s.flights)", s.flights == 1 ? String(localized: "flight") : String(localized: "flights"), s.flights), ("\(s.nights)", s.nights == 1 ? String(localized: "night") : String(localized: "nights"), s.nights),
+            ("\(s.places)", String(localized: "places"), s.places), ("\(s.photos)", String(localized: "photos"), s.photos),
         ]
         let shown = all.filter { $0.2 > 0 }
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 4), spacing: 14) {
@@ -217,7 +217,7 @@ struct ReviewView: View {
                 Map(initialPosition: .automatic, interactionModes: []) {
                     ForEach(pinned, id: \.0) { pin in
                         Annotation(pin.1, coordinate: pin.2) {
-                            Text("\(pin.0)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                            Text(verbatim: "\(pin.0)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                                 .frame(width: 24, height: 24).background(Theme.blue, in: .circle)
                                 .overlay(Circle().stroke(.white, lineWidth: 2.5))
                                 .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
@@ -236,11 +236,11 @@ struct ReviewView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(route.enumerated()), id: \.offset) { i, s in
                     HStack(spacing: 10) {
-                        Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
+                        Text(verbatim: "\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
                             .frame(width: 24, height: 24).background(Theme.soft, in: .circle)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(s.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
-                            Text([Fmt.range(s.from, s.to), (s.nights ?? 0) > 0 ? "\(s.nights!) \(s.nights == 1 ? "night" : "nights")" : nil]
+                            Text([Fmt.range(s.from, s.to), (s.nights ?? 0) > 0 ? String(localized: "\(s.nights!) nights") : nil]
                                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.system(size: 12)).foregroundStyle(Theme.muted)
                         }
@@ -269,14 +269,14 @@ struct ReviewView: View {
                 let rest = line?.line.flatMap { $0.isEmpty ? nil : $0 } ?? d.highlights.filter { $0 != head }.joined(separator: " · ")
                 HStack(alignment: .top, spacing: 12) {
                     VStack(spacing: 0) {
-                        Text("\(i + 1)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                        Text(verbatim: "\(i + 1)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
                             .frame(width: 22, height: 22).background(Theme.blue, in: .circle)
                         if i < days.count - 1 { Rectangle().fill(Theme.line).frame(width: 2).frame(maxHeight: .infinity) }
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text([Fmt.weekdayDate(d.date), d.place].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
-                        Text(head.isEmpty ? "Free day" : head).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text(head.isEmpty ? String(localized: "Free day") : head).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                         if !rest.isEmpty { Text(rest).font(.system(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
                     }
                     .padding(.bottom, 16)
@@ -301,7 +301,7 @@ struct ReviewView: View {
                     .overlay { RemoteImage(path: service.reviewPhoto(id), service: service) }
                     .overlay {
                         if i == top.count - 1 && more > 0 {
-                            ZStack { Color.black.opacity(0.45); Text("+\(more)").font(.system(size: 22, weight: .bold)).foregroundStyle(.white) }
+                            ZStack { Color.black.opacity(0.45); Text(verbatim: "+\(more)").font(.system(size: 22, weight: .bold)).foregroundStyle(.white) }
                         }
                     }
                     .clipShape(.rect(cornerRadius: 12))
@@ -318,7 +318,7 @@ struct ReviewView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Spent").font(Theme.small).foregroundStyle(Theme.muted)
                 Text(Fmt.money(m.total, m.currency)).font(Theme.display(28)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-                Text([budget > 0 ? "of \(Fmt.money(budget, m.currency)) budget" : nil, m.perDay.map { "\(Fmt.money($0, m.currency)) a day" }]
+                Text([budget > 0 ? String(localized: "of \(Fmt.money(budget, m.currency)) budget") : nil, m.perDay.map { String(localized: "\(Fmt.money($0, m.currency)) a day") }]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(Theme.small).foregroundStyle(Theme.muted)
             }
@@ -367,7 +367,7 @@ struct ReviewView: View {
         .accessibilityIdentifier("reviewMoney")
     }
 
-    func fact(_ label: String, _ value: String, _ amount: String) -> some View {
+    func fact(_ label: LocalizedStringKey, _ value: String, _ amount: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(label).font(.system(size: 12)).foregroundStyle(Theme.muted)
@@ -381,7 +381,7 @@ struct ReviewView: View {
     @ViewBuilder
     func settle(_ m: TripReview.Money) -> some View {
         if m.settled == true || m.transfers.isEmpty {
-            Label(m.settlements > 0 ? "All settled up · \(m.settlements) \(m.settlements == 1 ? "payment" : "payments")" : "All settled up",
+            Label(m.settlements > 0 ? "All settled up · \(m.settlements) payments" : "All settled up",
                   systemImage: "checkmark.circle.fill")
                 .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.green)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -391,7 +391,7 @@ struct ReviewView: View {
                 Text("Still to settle").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.orange)
                 ForEach(Array(m.transfers.enumerated()), id: \.offset) { _, t in
                     HStack {
-                        Text("\(t.from) → \(t.to)").font(.system(size: 14)).foregroundStyle(Theme.ink)
+                        Text(verbatim: "\(t.from) → \(t.to)").font(.system(size: 14)).foregroundStyle(Theme.ink)
                         Spacer()
                         Text(Fmt.money(t.amount, m.currency)).font(.system(size: 14, weight: .semibold))
                     }
@@ -419,7 +419,7 @@ struct ReviewView: View {
     }
 
     func snapshotNote(_ r: TripReview) -> String {
-        "Saved on \(Fmt.short(r.generatedAt)). Later changes to the trip don't change this review."
+        String(localized: "Saved on \(Fmt.short(r.generatedAt)). Later changes to the trip don't change this review.")
     }
 
     /// What Share sends: the story and the shape of the trip, never amounts or names of who paid.

@@ -25,9 +25,9 @@ struct OnboardingArt: View {
     var windowPage: some View {
         ZStack {
             PlaneWindow().popIn(shown, order: 0)
-            InfoChip(icon: "creditcard.fill", tint: Theme.orange, label: "Trip budget", value: "R$ 10.000")
+            InfoChip(icon: "creditcard.fill", tint: Theme.orange, label: String(localized: "Trip budget"), value: "R$ 10.000")
                 .offset(x: -88, y: -96).popIn(shown, order: 1)
-            InfoChip(icon: "mappin.and.ellipse", tint: Theme.blue, label: "Day 2", value: "Central Park")
+            InfoChip(icon: "mappin.and.ellipse", tint: Theme.blue, label: String(localized: "Day 2"), value: "Central Park")
                 .offset(x: 92, y: 34).popIn(shown, order: 2)
         }
     }
@@ -59,7 +59,7 @@ struct OnboardingArt: View {
         .shadow(color: Theme.ink.opacity(0.08), radius: 18, y: 8)
         .overlay(alignment: .bottomLeading) {
             HStack(spacing: 8) {
-                answerChip("In May, 4 days")
+                answerChip(String(localized: "In May, 4 days"))
                 answerChip("R$ 10.000")
             }
             .offset(x: 6, y: 48)
@@ -76,7 +76,7 @@ struct OnboardingArt: View {
                 .background(.white, in: .rect(cornerRadius: 28))
                 .shadow(color: Theme.ink.opacity(0.08), radius: 18, y: 8)
                 .popIn(shown, order: 0)
-            InfoChip(icon: "calendar", tint: Theme.blue, label: "Day 2 of 4", value: "Thu, 14 May")
+            InfoChip(icon: "calendar", tint: Theme.blue, label: String(localized: "Day 2 of 4"), value: Fmt.date("2026-05-14").map { Fmt.formatter(template: "EEEdMMM").string(from: $0) } ?? "Thu, 14 May")
                 .offset(x: 84, y: -118).popIn(shown, order: 1)
             InfoChip(icon: "ticket.fill", tint: Theme.color(for: .activity), label: "09:30", value: "Central Park Zoo")
                 .offset(x: 70, y: 118).popIn(shown, order: 2)
@@ -90,7 +90,7 @@ struct OnboardingArt: View {
                     .frame(width: 36, height: 36).background(Theme.green.opacity(0.12), in: .rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Mom added 12 photos").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
-                    Text("Central Park Zoo").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    Text(verbatim: "Central Park Zoo").font(.system(size: 12)).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 0)
                 Text("Shared").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
@@ -218,7 +218,7 @@ struct MiniMap: View {
                 .stroke(Theme.blue, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 7]))
                 .animation(Motion.soft.delay(0.25), value: shown)
                 ForEach(pins.indices, id: \.self) { i in
-                    Text("\(i + 1)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                    Text(verbatim: "\(i + 1)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(.white)
                         .frame(width: 30, height: 30).background(Theme.blue, in: .circle)
                         .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
                         .shadow(color: Theme.blue.opacity(0.3), radius: 6, y: 3)

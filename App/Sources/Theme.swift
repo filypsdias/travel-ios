@@ -89,8 +89,8 @@ extension View {
 }
 
 struct SectionTitle: View {
-    var title: String
-    var action: String? = nil
+    var title: LocalizedStringKey
+    var action: LocalizedStringKey? = nil
     var onAction: (() -> Void)? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -105,10 +105,12 @@ struct SectionTitle: View {
 }
 
 struct Badge: View {
-    var text: String
+    var text: Text
     var color: Color = Theme.blue
+    init(text: LocalizedStringKey, color: Color = Theme.blue) { self.text = Text(text); self.color = color }
+    init(verbatim: String, color: Color = Theme.blue) { self.text = Text(verbatim: verbatim); self.color = color }
     var body: some View {
-        Text(text.uppercased())
+        text.textCase(.uppercase)
             .font(Theme.badge).kerning(0.4)
             .padding(.horizontal, 8).padding(.vertical, 4)
             .foregroundStyle(color)
@@ -130,8 +132,8 @@ struct KindIcon: View {
 
 struct EmptyState: View {
     var symbol: String
-    var title: String
-    var text: String
+    var title: LocalizedStringKey
+    var text: LocalizedStringKey
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 34, weight: .medium)).foregroundStyle(Theme.blue)

@@ -78,7 +78,7 @@ final class TripModel {
         await run {
             let tasks = try await service.updateTask(id, body)
             withAnimation(Theme.spring) { full?.tasks = tasks }
-            await Reminders.sync(tasks: tasks, tripTitle: trip?.title ?? "Trip")
+            await Reminders.sync(tasks: tasks, tripTitle: trip?.title ?? String(localized: "Trip"))
         }
     }
     func toggle(task: TripTask) async {
@@ -152,7 +152,7 @@ final class TripModel {
     func dismissPlace(goal: Int, place: Int, _ dismissed: Bool = true) async {
         await run { let c = try await service.setGoalPlace(goal: goal, place: place, dismissed: dismissed); put(c.goal) }
         if dismissed, let p = self.goal(goal)?.places?.first(where: { $0.id == place }) {
-            note("Hidden: \(p.name)") { await self.dismissPlace(goal: goal, place: place, false) }
+            note(String(localized: "Hidden: \(p.name)")) { await self.dismissPlace(goal: goal, place: place, false) }
         }
     }
     @discardableResult
@@ -172,7 +172,7 @@ final class TripModel {
         }
         guard ok else { return }
         if let g = s.goalId { await refreshGoal(g) }
-        note(mark == .accepted ? "Added to Shopping: \(s.title)" : "Dismissed: \(s.title)") {
+        note(mark == .accepted ? String(localized: "Added to Shopping: \(s.title)") : String(localized: "Dismissed: \(s.title)")) {
             let list = try? await self.service.updateShopping(s.id, ["ai": "pending"])
             if let list { withAnimation(Theme.spring) { self.full?.shopping = list } }
             if let g = s.goalId { await self.refreshGoal(g) }
@@ -185,7 +185,7 @@ final class TripModel {
         }
         guard ok else { return }
         if let g = t.goalId { await refreshGoal(g) }
-        note(mark == .accepted ? "Added to Checklist: \(t.title)" : "Dismissed: \(t.title)") {
+        note(mark == .accepted ? String(localized: "Added to Checklist: \(t.title)") : String(localized: "Dismissed: \(t.title)")) {
             let list = try? await self.service.updateTask(t.id, ["ai": "pending"])
             if let list { withAnimation(Theme.spring) { self.full?.tasks = list } }
             if let g = t.goalId { await self.refreshGoal(g) }
@@ -262,7 +262,7 @@ final class TripModel {
             let r = try await service.ask(trip: id, messages: chat)
             withAnimation(Theme.spring) { chat.append(ChatMessage(role: "assistant", content: r.reply, actions: r.actions ?? [])) }
         } catch {
-            withAnimation { chat.append(ChatMessage(role: "assistant", content: "I couldn't answer that: \(error.localizedDescription)")) }
+            withAnimation { chat.append(ChatMessage(role: "assistant", content: String(localized: "I couldn't answer that: \(error.localizedDescription)"))) }
         }
     }
     func apply(_ action: AIAction, index: Int, in message: ChatMessage) async {

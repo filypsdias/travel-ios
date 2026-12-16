@@ -102,9 +102,9 @@ struct PairView: View {
 
     var topBar: some View {
         HStack {
-            square("chevron.left", label: "What is Travel?", id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
+            square("chevron.left", label: String(localized: "What is Travel?"), id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
             Spacer()
-            square("server.rack", label: showServer ? "Hide server" : "Change server", id: "serverToggle", filled: false) {
+            square("server.rack", label: showServer ? String(localized: "Hide server") : String(localized: "Change server"), id: "serverToggle", filled: false) {
                 showServer.toggle()
             }
         }
@@ -162,14 +162,14 @@ struct PairView: View {
     }
 
     var title: String {
-        switch app.authMode { case .register: "Create account"; case .signIn: "Welcome back"; case .code: "Connect this iPhone" }
+        switch app.authMode { case .register: String(localized: "Create account"); case .signIn: String(localized: "Welcome back"); case .code: String(localized: "Connect this iPhone") }
     }
 
     var subtitle: String {
         switch app.authMode {
-        case .register: "Free for you and the family. Your trips, bookings and budget, ready for take-off."
-        case .signIn: "Sign in with the email and password you use on the Travel website."
-        case .code: "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code."
+        case .register: String(localized: "Free for you and the family. Your trips, bookings and budget, ready for take-off.")
+        case .signIn: String(localized: "Sign in with the email and password you use on the Travel website.")
+        case .code: String(localized: "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code.")
         }
     }
 
@@ -180,19 +180,19 @@ struct PairView: View {
         VStack(spacing: 12) {
             switch app.authMode {
             case .register:
-                input("Full name", text: $name, field: .name, icon: "person", id: "regName").textContentType(.name)
-                input("Email address", text: $email, field: .email, icon: "envelope", id: "email")
+                input(String(localized: "Full name"), text: $name, field: .name, icon: "person", id: "regName").textContentType(.name)
+                input(String(localized: "Email address"), text: $email, field: .email, icon: "envelope", id: "email")
                     .textContentType(.emailAddress).keyboardType(.emailAddress)
-                passwordInput("Password (10+ characters)", text: $password, field: .password, id: "password").textContentType(.newPassword)
-                passwordInput("Repeat the password", text: $repeatPassword, field: .repeatPassword, id: "password2").textContentType(.newPassword)
+                passwordInput(String(localized: "Password (10+ characters)"), text: $password, field: .password, id: "password").textContentType(.newPassword)
+                passwordInput(String(localized: "Repeat the password"), text: $repeatPassword, field: .repeatPassword, id: "password2").textContentType(.newPassword)
                 if !repeatPassword.isEmpty && repeatPassword != password {
                     Text("The passwords don't match yet.").font(Theme.small).foregroundStyle(Theme.orange)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             case .signIn:
-                input("Email address", text: $email, field: .email, icon: "envelope", id: "email")
+                input(String(localized: "Email address"), text: $email, field: .email, icon: "envelope", id: "email")
                     .textContentType(.username).keyboardType(.emailAddress)
-                passwordInput("Password", text: $password, field: .password, id: "password").textContentType(.password)
+                passwordInput(String(localized: "Password"), text: $password, field: .password, id: "password").textContentType(.password)
                 Button("Forgot password?") { field = nil; forgot = true }
                     .font(.system(size: 14, weight: .medium))
                     .tint(Theme.blue)
@@ -300,11 +300,11 @@ struct PairView: View {
     var otherWays: some View {
         HStack(spacing: 12) {
             if app.authMode == .code {
-                way("Email", symbol: "envelope.fill", tint: Theme.blue, id: "useEmail") { app.authMode = .signIn }
+                way(String(localized: "Email"), symbol: "envelope.fill", tint: Theme.blue, id: "useEmail") { app.authMode = .signIn }
             } else {
-                way("A code", symbol: "qrcode", tint: Theme.blue, id: "useCode") { app.authMode = .code }
+                way(String(localized: "A code"), symbol: "qrcode", tint: Theme.blue, id: "useCode") { app.authMode = .code }
             }
-            way("The demo", symbol: "sparkles", tint: Theme.orange, id: "tryDemo") { withAnimation { app.startDemo() } }
+            way(String(localized: "The demo"), symbol: "sparkles", tint: Theme.orange, id: "tryDemo") { withAnimation { app.startDemo() } }
         }
     }
 
@@ -345,9 +345,9 @@ struct PairView: View {
 
     // MARK: Logic
 
-    var submitTitle: String { switch app.authMode { case .register: "Create account"; case .signIn: "Sign in"; case .code: "Connect" } }
+    var submitTitle: String { switch app.authMode { case .register: String(localized: "Create account"); case .signIn: String(localized: "Sign in"); case .code: String(localized: "Connect") } }
     var submitSymbol: String { switch app.authMode { case .register: "airplane.departure"; case .signIn: "airplane"; case .code: "link" } }
-    var busyTitle: String { switch app.authMode { case .register: "Creating your account…"; case .signIn: "Signing in…"; case .code: "Connecting…" } }
+    var busyTitle: String { switch app.authMode { case .register: String(localized: "Creating your account…"); case .signIn: String(localized: "Signing in…"); case .code: String(localized: "Connecting…") } }
     var emailOK: Bool { email.contains("@") && email.contains(".") }
     var ready: Bool {
         switch app.authMode {

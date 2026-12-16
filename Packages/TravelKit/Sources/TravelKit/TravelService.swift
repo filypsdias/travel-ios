@@ -128,7 +128,7 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public init(status: Int, message: String) { self.status = status; self.message = message }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
-    public static let offline = APIError(status: -1, message: "You're offline. This change needs a connection.")
+    public static let offline = APIError(status: -1, message: Fmt.text("You're offline. This change needs a connection."))
 }
 
 public extension TravelService {
@@ -141,7 +141,7 @@ public extension TravelService {
         case "update_plan": if let id = action.id { _ = try await updateItem(id, action.changes?.object ?? [:]) }
         case "add_task": _ = try await addTask(trip: trip, action.task?.object ?? [:])
         case "add_shopping": _ = try await addShopping(trip: trip, action.item?.object ?? [:])
-        default: throw APIError(status: 400, message: "This suggestion can't be applied.")
+        default: throw APIError(status: 400, message: Fmt.text("This suggestion can't be applied."))
         }
     }
 }

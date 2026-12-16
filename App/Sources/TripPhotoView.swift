@@ -123,7 +123,7 @@ struct TripPhotoView: View {
                             tile(path: p.urls?.display ?? p.urls?.thumb, on: on, busy: saving == "photo-\(p.id)")
                         }
                         .buttonStyle(.press)
-                        .accessibilityLabel(p.caption?.isEmpty == false ? p.caption! : "Photo")
+                        .accessibilityLabel(p.caption?.isEmpty == false ? p.caption! : String(localized: "Photo"))
                         .accessibilityIdentifier("headerPhoto")
                     }
                 }
@@ -159,7 +159,7 @@ struct TripPhotoView: View {
             withAnimation(Theme.spring) { options = r.options }
             if q == nil { query = r.query } else { searched = true }
         } catch {
-            failed = "Couldn't search Wikimedia Commons: \(error.localizedDescription)"
+            failed = String(localized: "Couldn't search Wikimedia Commons: \(error.localizedDescription)")
         }
     }
 

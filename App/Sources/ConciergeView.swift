@@ -7,12 +7,12 @@ import TravelKit
 extension GoalKind {
     var label: String {
         switch self {
-        case .shopping: "Shopping"
-        case .food: "Food"
-        case .kids: "With the kids"
-        case .sights: "Sightseeing"
-        case .outdoors: "Outdoors"
-        case .custom: "Something else"
+        case .shopping: String(localized: "Shopping")
+        case .food: String(localized: "Food")
+        case .kids: String(localized: "With the kids")
+        case .sights: String(localized: "Sightseeing")
+        case .outdoors: String(localized: "Outdoors")
+        case .custom: String(localized: "Something else")
         }
     }
     var symbol: String {
@@ -37,12 +37,12 @@ extension GoalKind {
     }
     var example: String {
         switch self {
-        case .shopping: "Baby clothes, sneakers and electronics at the outlets, at good prices"
-        case .food: "Kid-friendly restaurants near the hotel, up to R$ 300 a meal"
-        case .kids: "Playgrounds and indoor fun for a 2-year-old"
-        case .sights: "The must-sees, without long queues"
-        case .outdoors: "Beaches and parks with shade"
-        case .custom: "What would you like from this trip?"
+        case .shopping: String(localized: "Baby clothes, sneakers and electronics at the outlets, at good prices")
+        case .food: String(localized: "Kid-friendly restaurants near the hotel, up to R$ 300 a meal")
+        case .kids: String(localized: "Playgrounds and indoor fun for a 2-year-old")
+        case .sights: String(localized: "The must-sees, without long queues")
+        case .outdoors: String(localized: "Beaches and parks with shade")
+        case .custom: String(localized: "What would you like from this trip?")
         }
     }
 }
@@ -92,7 +92,7 @@ struct ConciergeView: View {
                             Button { creating = true } label: {
                                 HStack(spacing: 12) {
                                     GoalIcon(kind: k, size: 34)
-                                    Text("“\(k.example)”").font(Theme.small).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                                    Text(verbatim: "“\(k.example)”").font(Theme.small).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
                                     Spacer(minLength: 0)
                                 }
                                 .card(radius: 18, padding: 12)
@@ -143,7 +143,7 @@ struct ConciergeView: View {
                 .symbolEffect(.pulse, options: .repeating.speed(0.4))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Your trip concierge").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
-                Text("Say what you want from \(model.trip?.destinations ?? "the trip"). It ranks real places near your hotel and suggests what to buy and do.")
+                Text("Say what you want from \(model.trip?.destinations ?? String(localized: "the trip")). It ranks real places near your hotel and suggests what to buy and do.")
                     .font(Theme.small).foregroundStyle(Theme.muted)
             }
         }
@@ -169,13 +169,13 @@ struct GoalCard: View {
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
             }
             if !goal.prompt.isEmpty {
-                Text("“\(goal.prompt)”").font(Theme.small).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.leading)
+                Text(verbatim: "“\(goal.prompt)”").font(Theme.small).foregroundStyle(Theme.ink).lineLimit(2).multilineTextAlignment(.leading)
             }
             if !goal.livePlaces.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(Array(goal.livePlaces.prefix(3).enumerated()), id: \.element.id) { i, p in
                         HStack(spacing: 4) {
-                            Text("\(i + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                            Text(verbatim: "\(i + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
                                 .frame(width: 16, height: 16).background(goal.kind.color, in: .circle)
                             Text(p.name).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.ink).lineLimit(1)
                         }
@@ -190,8 +190,8 @@ struct GoalCard: View {
 
     var summary: String {
         let waiting = goal.totals.pendingItems + goal.totals.pendingTasks
-        return [goal.isWorking ? "Searching…" : "\(goal.livePlaces.count) places",
-                waiting > 0 ? "\(waiting) suggestions to review" : nil,
+        return [goal.isWorking ? String(localized: "Searching…") : String(localized: "\(goal.livePlaces.count) places"),
+                waiting > 0 ? String(localized: "\(waiting) suggestions to review") : nil,
                 goal.prefs.budgetBrl.map { Fmt.money($0) }].compactMap { $0 }.joined(separator: " · ")
     }
 }
@@ -257,7 +257,7 @@ struct GoalView: View {
                                 .card(radius: 20)
                             }
                             if let guide = g.guidance { GuidanceCard(guidance: guide) }
-                            Text(g.attribution ?? "© OpenStreetMap contributors").font(.system(size: 11)).foregroundStyle(Theme.muted)
+                            Text(g.attribution ?? String(localized: "© OpenStreetMap contributors")).font(.system(size: 11)).foregroundStyle(Theme.muted)
                         }
                         .padding(16)
                         .padding(.bottom, 40)
@@ -291,7 +291,7 @@ struct GoalView: View {
             }
         }
         .screenBackground()
-        .navigationTitle(model.goal(id)?.title ?? "Goal")
+        .navigationTitle(model.goal(id)?.title ?? String(localized: "Goal"))
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) { UndoToast() }
     }
@@ -309,11 +309,11 @@ struct GoalView: View {
                 }
             }
             if !g.prompt.isEmpty {
-                Text("“\(g.prompt)”").font(Theme.body).foregroundStyle(Theme.ink)
+                Text(verbatim: "“\(g.prompt)”").font(Theme.body).foregroundStyle(Theme.ink)
             }
             HStack(spacing: 6) {
-                if g.byAI && !g.isWorking { chip("Ranked by AI", "sparkles", Theme.blue) }
-                if let o = g.origin { chip(o.from == "hotel" ? "From \(o.label)" : "From \(o.label) (centre)", "mappin.and.ellipse", Theme.muted) }
+                if g.byAI && !g.isWorking { chip(String(localized: "Ranked by AI"), "sparkles", Theme.blue) }
+                if let o = g.origin { chip(o.from == "hotel" ? String(localized: "From \(o.label)") : String(localized: "From \(o.label) (centre)"), "mappin.and.ellipse", Theme.muted) }
             }
         }
         .card(radius: 22)
@@ -321,10 +321,10 @@ struct GoalView: View {
     }
 
     func subtitle(_ g: Goal) -> String {
-        var bits = ["up to \(Fmt.km(g.prefs.radiusKm)) away"]
+        var bits = [String(localized: "up to \(Fmt.km(g.prefs.radiusKm)) away")]
         if let b = g.prefs.budgetBrl { bits.append(Fmt.money(b)) }
-        if g.prefs.kidFriendly { bits.append("kid-friendly") }
-        if g.prefs.bags > 0 { bits.append("+\(g.prefs.bags) bag\(g.prefs.bags == 1 ? "" : "s")") }
+        if g.prefs.kidFriendly { bits.append(String(localized: "kid-friendly")) }
+        if g.prefs.bags > 0 { bits.append(String(localized: "+\(g.prefs.bags) bags")) }
         return bits.joined(separator: " · ")
     }
 
@@ -337,7 +337,7 @@ struct GoalView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(g.status == .empty ? "Nothing found nearby" : "The search stopped", systemImage: g.status == .empty ? "mappin.slash" : "exclamationmark.triangle.fill")
                 .font(Theme.title).foregroundStyle(g.status == .empty ? Theme.orange : Theme.red)
-            Text(g.error ?? g.note ?? "Try looking further away or with fewer preferences.").font(Theme.small).foregroundStyle(Theme.ink)
+            Text(g.error ?? g.note ?? String(localized: "Try looking further away or with fewer preferences.")).font(Theme.small).foregroundStyle(Theme.ink)
             if model.canEdit {
                 HStack {
                     Button("Search again") { Task { await model.searchGoal(id) } }.buttonStyle(.bordered)
@@ -357,7 +357,7 @@ struct GoalView: View {
                 HStack {
                     Label("Suggested for this goal", systemImage: "sparkles").font(Theme.title).foregroundStyle(Theme.ink)
                     Spacer()
-                    Text("\(items.count + tasks.count)").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                    Text(verbatim: "\(items.count + tasks.count)").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
                         .frame(minWidth: 24, minHeight: 24).background(Theme.blue, in: .capsule)
                 }
                 Text("Nothing is added until you say yes. Items go to Shopping, to-dos to the Checklist.")
@@ -381,7 +381,7 @@ struct WorkingCard: View {
             HStack(spacing: 12) {
                 PlaneMascot(mood: .fly, size: 54)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(goal.step ?? "Starting the search…").font(Theme.title).foregroundStyle(Theme.ink)
+                    Text(goal.step ?? String(localized: "Starting the search…")).font(Theme.title).foregroundStyle(Theme.ink)
                         .contentTransition(.opacity)
                         .animation(.easeInOut, value: goal.step)
                     Text("Real places from OpenStreetMap, ranked by the AI for “\(goal.title)”. This takes a few seconds.")
@@ -425,7 +425,7 @@ struct GoalMap: View {
             ForEach(Array(places.enumerated()), id: \.element.id) { i, p in
                 Annotation("", coordinate: CLLocationCoordinate2D(latitude: p.lat, longitude: p.lng)) {
                     Button { withAnimation(Theme.spring) { selected = p.id } } label: {
-                        Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                        Text(verbatim: "\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                             .frame(width: selected == p.id ? 32 : 26, height: selected == p.id ? 32 : 26)
                             .background(selected == p.id ? Theme.blue : (i < 3 ? goal.kind.color : Theme.muted), in: .circle)
                             .overlay(Circle().stroke(.white, lineWidth: 2.5))
@@ -457,7 +457,7 @@ struct PlaceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
-                Text("\(rank)").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                Text(verbatim: "\(rank)").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 30, height: 30).background(rank <= 3 ? goal.kind.color : Theme.muted, in: .circle)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(place.name).font(Theme.title).foregroundStyle(Theme.ink)
@@ -517,7 +517,7 @@ struct PlaceCard: View {
         [place.category.map { $0.replacingOccurrences(of: "_", with: " ").capitalized },
          place.priceLevel.map { String(repeating: "$", count: $0) },
          place.distanceKm.map { Fmt.km($0) },
-         place.hours.flatMap { $0.isEmpty ? nil : $0 } ?? "Hours to confirm"].compactMap { $0 }.joined(separator: " · ")
+         place.hours.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Hours to confirm")].compactMap { $0 }.joined(separator: " · ")
     }
 
     var mapsURL: URL? {
@@ -528,8 +528,8 @@ struct PlaceCard: View {
 
     var scheduledDay: String? {
         guard let id = place.itemId else { return nil }
-        guard let item = model.full?.items.first(where: { $0.id == id }) else { return "Added" }
-        return item.startDate.map { "On \(Fmt.weekdayDate($0))" } ?? "Added as an idea"
+        guard let item = model.full?.items.first(where: { $0.id == id }) else { return String(localized: "Added") }
+        return item.startDate.map { String(localized: "On \(Fmt.weekdayDate($0))") } ?? String(localized: "Added as an idea")
     }
 }
 
@@ -537,8 +537,8 @@ struct FitBadge: View {
     var fit: Int
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text("\(fit)").font(.system(size: 17, weight: .bold))
-            Text("/100").font(.system(size: 10, weight: .semibold))
+            Text(verbatim: "\(fit)").font(.system(size: 17, weight: .bold))
+            Text(verbatim: "/100").font(.system(size: 10, weight: .semibold))
         }
         .foregroundStyle(fit >= 80 ? Theme.blue : fit >= 60 ? Theme.ink : Theme.muted)
         .padding(.horizontal, 9).padding(.vertical, 5)
@@ -616,14 +616,14 @@ struct GoalMeters: View {
         let spent = goal.totals.usd * 1.07 * rate * 1.035 + goal.totals.brl
         VStack(spacing: 10) {
             if let budget = goal.prefs.budgetBrl, budget > 0 {
-                meter("Budget", "wallet.bifold", Fmt.money(spent), "of \(Fmt.money(budget))", spent / budget, Theme.blue,
-                      spent > budget ? "\(Fmt.money(spent - budget)) over" : "\(Fmt.percent(spent / budget)) · \(Fmt.money(budget - spent)) left")
+                meter(String(localized: "Budget"), "wallet.bifold", Fmt.money(spent), String(localized: "of \(Fmt.money(budget))"), spent / budget, Theme.blue,
+                      spent > budget ? String(localized: "\(Fmt.money(spent - budget)) over") : String(localized: "\(Fmt.percent(spent / budget)) · \(Fmt.money(budget - spent)) left"))
                     .accessibilityIdentifier("budgetMeter")
             }
             if goal.totals.bagKg > 0 {
                 let kg = goal.totals.weightKg
-                meter("Luggage", "suitcase.rolling", Fmt.kg(kg), "of \(Fmt.kg(goal.totals.bagKg))", kg / goal.totals.bagKg, Color(hex: 0xB45309),
-                      kg > goal.totals.bagKg ? "Over by \(Fmt.kg(kg - goal.totals.bagKg)): add a bag" : "+\(goal.prefs.bags) extra bag\(goal.prefs.bags == 1 ? "" : "s") of 23 kg")
+                meter(String(localized: "Luggage"), "suitcase.rolling", Fmt.kg(kg), String(localized: "of \(Fmt.kg(goal.totals.bagKg))"), kg / goal.totals.bagKg, Color(hex: 0xB45309),
+                      kg > goal.totals.bagKg ? String(localized: "Over by \(Fmt.kg(kg - goal.totals.bagKg)): add a bag") : String(localized: "+\(goal.prefs.bags) extra bags of 23 kg"))
                     .accessibilityIdentifier("luggageMeter")
             }
         }

@@ -119,9 +119,9 @@ struct DeleteAccountView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Deleting your account can't be undone.").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-                        point("trash", "Trips only you own are deleted, with their photos and documents.")
-                        point("person.2", "Trips you share are handed to another member, so they keep them.")
-                        point("iphone.slash", "This iPhone and your other devices are signed out.")
+                        point("trash", String(localized: "Trips only you own are deleted, with their photos and documents."))
+                        point("person.2", String(localized: "Trips you share are handed to another member, so they keep them."))
+                        point("iphone.slash", String(localized: "This iPhone and your other devices are signed out."))
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)

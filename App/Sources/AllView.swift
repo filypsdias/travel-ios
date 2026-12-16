@@ -162,7 +162,7 @@ struct AllView: View {
                 .background(LinearGradient(colors: [Color(hex: 0x5AC8FA), Theme.blue, Color(hex: 0x7A5AF8)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 13))
             VStack(alignment: .leading, spacing: 2) {
                 Text("AI Concierge").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                Text(goals.isEmpty ? "The best places for what you want from the trip" : goals.map(\.title).joined(separator: " · "))
+                Text(goals.isEmpty ? String(localized: "The best places for what you want from the trip") : goals.map(\.title).joined(separator: " · "))
                     .font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
@@ -191,22 +191,22 @@ struct AllView: View {
             HStack(spacing: gap) {
                 budgetTile.frame(height: row * 2 + gap)
                 VStack(spacing: gap) {
-                    tile("Checklist", "checklist", [0xFFB547, 0xF08C00]) {
+                    tile("Checklist", "checklist", [0xFFB547, 0xF08C00], id: "Checklist") {
                         progress(Double(todoDone), of: Double(todo.count), tint: Theme.orange)
                         caption(todo.isEmpty ? "Nothing yet" : "\(todoDone) of \(todo.count) done")
                     } destination: { ChecklistView(list: .todo) }
                     HStack(spacing: gap) {
-                        tile("Packing", "suitcase.fill", [0xFF8FB1, 0xE0457B]) {
+                        tile("Packing", "suitcase.fill", [0xFF8FB1, 0xE0457B], id: "Packing") {
                             caption(packing.isEmpty ? "Start a list" : "\(packed)/\(packing.count) packed")
                         } destination: { ChecklistView(list: .packing) }
-                        tile("Shopping", "bag.fill", [0x5DD88B, 0x1F9D55]) {
+                        tile("Shopping", "bag.fill", [0x5DD88B, 0x1F9D55], id: "Shopping") {
                             caption(toBuy == 0 ? "All bought" : "\(toBuy) to buy")
                         } destination: { ShoppingView() }
                     }
                 }
             }
             HStack(spacing: gap) {
-                tile("People", "person.2.fill", [0xA78BFA, 0x7A5AF8]) {
+                tile("People", "person.2.fill", [0xA78BFA, 0x7A5AF8], id: "People") {
                     HStack(spacing: 6) {
                         HStack(spacing: -8) {
                             ForEach(full.members.prefix(3)) { m in
@@ -217,12 +217,12 @@ struct AllView: View {
                                     .overlay(Circle().stroke(.white, lineWidth: 2))
                             }
                         }
-                        caption("\(full.members.count) \(full.members.count == 1 ? "person" : "people")")
+                        caption("\(full.members.count) people")
                     }
                 } destination: { PeopleView(onLeft: close) }
                 HStack(spacing: gap) {
-                    tile("Notes", "note.text", [0xA3ADBD, 0x6B7689]) {
-                        caption(noteCount == 0 ? "Write one" : "\(noteCount) \(noteCount == 1 ? "note" : "notes")")
+                    tile("Notes", "note.text", [0xA3ADBD, 0x6B7689], id: "Notes") {
+                        caption(noteCount == 0 ? "Write one" : "\(noteCount) notes")
                     } destination: { NotesView() }
                     tile("AI", "sparkles", [0x8FC2FF, 0x0A84FF], id: "AI settings") {
                         caption("Settings")
@@ -230,7 +230,7 @@ struct AllView: View {
                 }
             }
             HStack(spacing: gap) {
-                tile("Photos", "photo.on.rectangle.angled", [0x6BB8FF, 0x0A84FF]) {
+                tile("Photos", "photo.on.rectangle.angled", [0x6BB8FF, 0x0A84FF], id: "Photos") {
                     if full.photos.isEmpty {
                         caption("Add the first ones")
                     } else {
@@ -239,16 +239,16 @@ struct AllView: View {
                                 RemoteImage(path: p.urls?.thumb, service: model.service)
                                     .frame(width: 28, height: 28).clipShape(.rect(cornerRadius: 6))
                             }
-                            caption("\(full.photos.count)")
+                            Text(verbatim: "\(full.photos.count)").font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
                         }
                     }
                 } destination: { PhotosView() }
-                tabTile("Docs", "wallet.pass.fill", [0xFF8A8F, 0xE5484D], badge: warnings, tab: .docs) {
+                tabTile("Docs", "wallet.pass.fill", [0xFF8A8F, 0xE5484D], id: "Docs", badge: warnings, tab: .docs) {
                     caption(warnings == 0 ? "All good" : "\(warnings) to check")
                 }
             }
             HStack(spacing: gap) {
-                tabTile("Bookings", "ticket.fill", [0x6BB8FF, 0x0A84FF], badge: 0, tab: .bookings) {
+                tabTile("Bookings", "ticket.fill", [0x6BB8FF, 0x0A84FF], id: "Bookings", badge: 0, tab: .bookings) {
                     caption(bookings.isEmpty ? "None yet" : bookings.count == booked ? "\(booked) booked" : "\(booked) booked · \(bookings.count - booked) to book")
                 }
                 offlineTile
@@ -273,7 +273,7 @@ struct AllView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(share.map { "Budget · \(Fmt.percent($0))" } ?? "Budget").font(Theme.small).foregroundStyle(Theme.muted)
+                Text(share.map { String(localized: "Budget · \(Fmt.percent($0))") } ?? String(localized: "Budget")).font(Theme.small).foregroundStyle(Theme.muted)
                 Text(Fmt.money(spent)).font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.ink)
                     .minimumScaleFactor(0.6).lineLimit(1).contentTransition(.numericText())
                 if let total { caption("of \(Fmt.money(total))") } else { caption("spent so far") }
@@ -301,7 +301,7 @@ struct AllView: View {
 
     // MARK: - Pieces
 
-    func tile<C: View, D: View>(_ title: String, _ symbol: String, _ colors: [UInt32], id: String? = nil,
+    func tile<C: View, D: View>(_ title: LocalizedStringKey, _ symbol: String, _ colors: [UInt32], id: String,
                                 @ViewBuilder content: () -> C, @ViewBuilder destination: @escaping () -> D) -> some View {
         NavigationLink(destination: destination) {
             VStack(alignment: .leading, spacing: 4) {
@@ -314,18 +314,18 @@ struct AllView: View {
         }
         .buttonStyle(.press)
         .frame(height: row)
-        .accessibilityIdentifier("more-\(id ?? title)")
+        .accessibilityIdentifier("more-\(id)")
     }
 
     /// Docs and Bookings are tabs already: the tile switches to the tab instead of opening a copy.
-    func tabTile<C: View>(_ title: String, _ symbol: String, _ colors: [UInt32], badge: Int, tab: TripTab, @ViewBuilder content: () -> C) -> some View {
+    func tabTile<C: View>(_ title: LocalizedStringKey, _ symbol: String, _ colors: [UInt32], id: String, badge: Int, tab: TripTab, @ViewBuilder content: () -> C) -> some View {
         Button { open(tab) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top) {
                     icon(symbol, colors)
                     Spacer()
                     if badge > 0 {
-                        Text("\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                        Text(verbatim: "\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
                             .frame(minWidth: 22, minHeight: 22).background(Theme.red, in: .capsule)
                     }
                 }
@@ -337,7 +337,7 @@ struct AllView: View {
         }
         .buttonStyle(.press)
         .frame(height: row)
-        .accessibilityIdentifier("more-\(title)")
+        .accessibilityIdentifier("more-\(id)")
     }
 
     func icon(_ symbol: String, _ colors: [UInt32]) -> some View {
@@ -346,7 +346,7 @@ struct AllView: View {
             .background(LinearGradient(colors: colors.map { Color(hex: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 10))
     }
 
-    func caption(_ text: String) -> some View {
+    func caption(_ text: LocalizedStringKey) -> some View {
         Text(text).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
     }
 
