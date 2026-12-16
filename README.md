@@ -41,7 +41,7 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
    ```
 3. **Set up signing.** In Xcode, open **Settings → Accounts**, add your Apple ID and wait until it shows "Personal Team".
 4. **Pick the team.** Select the **Travel** target (the Xcode project, target and bundle ID keep the internal name `travel`), open **Signing & Capabilities** and choose your Personal Team as the Team.
-   - If Xcode says the bundle ID is taken, change `com.filypsdias.travel` to something unique, e.g. `com.yourname.travel`.
+   - If Xcode says the bundle ID is taken, change `com.filypsdias.tripola` to something unique, e.g. `com.yourname.travel`.
 5. **Connect the iPhone** with a cable and unlock it. Tap **Trust** on the phone.
 6. **Turn on Developer Mode.** On the iPhone, open **Settings → Privacy & Security → Developer Mode**, turn it on and restart the phone.
 7. **Run it.** In Xcode, pick your iPhone as the run destination and press **Run** (⌘R).
