@@ -274,7 +274,7 @@ struct PairView: View {
     /// The torn-off stub under the dashed perforation: switch to the other form.
     var stub: some View {
         VStack(spacing: 0) {
-            Line().stroke(Theme.line, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+            Perforation().stroke(Theme.line, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
                 .frame(height: 2)
                 .padding(.horizontal, 22)
             HStack(spacing: 8) {
@@ -560,7 +560,7 @@ struct Ticket: Shape {
 }
 
 /// A straight line across its frame, for the dashed perforation.
-private struct Line: Shape {
+private struct Perforation: Shape {
     func path(in r: CGRect) -> Path {
         Path { p in p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) }
     }
