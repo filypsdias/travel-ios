@@ -770,5 +770,17 @@
  "Booked": "Réservé",
  "Cancelled": "Annulé",
  "Owner": "Propriétaire",
- "Dates to choose": "Dates à choisir"
+ "Dates to choose": "Dates à choisir",
+ "Create your account": "Créez votre compte",
+ "Your name": "Votre nom",
+ "By creating an account you agree to the Terms and Privacy Policy.": "En créant un compte, vous acceptez les Conditions et la Politique de confidentialité.",
+ "Plans, maps and checklists for every trip.": "Plans, cartes et listes pour chaque voyage.",
+ "You're all set": "Tout est prêt",
+ "At least %lld characters": "Au moins %lld caractères",
+ "%lld more to go": {
+  "one": "Encore %lld",
+  "other": "Encore %lld"
+ },
+ "Good, cleared for take-off": "Parfait, prêt au décollage",
+ "Strong. Up and away!": "Solide. On décolle !"
 }

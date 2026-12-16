@@ -683,5 +683,16 @@
  "Booked": "已预订",
  "Cancelled": "已取消",
  "Owner": "所有者",
- "Dates to choose": "日期待定"
+ "Dates to choose": "日期待定",
+ "Create your account": "创建你的账户",
+ "Your name": "你的名字",
+ "By creating an account you agree to the Terms and Privacy Policy.": "创建账户即表示你同意条款和隐私政策。",
+ "Plans, maps and checklists for every trip.": "每次旅行的计划、地图和清单。",
+ "You're all set": "一切就绪",
+ "At least %lld characters": "至少 %lld 个字符",
+ "%lld more to go": {
+  "other": "还差 %lld 个"
+ },
+ "Good, cleared for take-off": "不错，可以起飞了",
+ "Strong. Up and away!": "很强，起飞！"
 }
