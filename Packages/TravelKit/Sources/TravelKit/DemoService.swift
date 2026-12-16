@@ -7,6 +7,7 @@ public actor DemoService: TravelService {
     var full: TripFull
     var budgetData: BudgetData
     var settings: AISettings
+    var notifyPrefs = NotifyPrefs()
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
     /// Trips deleted in this session.
@@ -345,6 +346,10 @@ public actor DemoService: TravelService {
         }
         return AskReply(reply: "Day 3 is Zoo Miami in the morning, with lunch nearby and a nap back at the hotel. Plan indoor time after 2 pm: April afternoons often bring rain.", actions: [])
     }
+    public func notifySettings() async throws -> NotifySettings { NotifySettings(prefs: notifyPrefs, options: .standard) }
+    public func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings { notifyPrefs = prefs; return NotifySettings(prefs: prefs, options: .standard) }
+    /// The demo never notifies: its flights are made up.
+    public func alertFeed() async throws -> AlertFeed { AlertFeed(prefs: notifyPrefs) }
     public func aiSettings() async throws -> AISettings { settings }
     public func saveAI(provider: String, model: String, key: String?) async throws -> AISettings {
         settings.provider = provider; settings.model = model

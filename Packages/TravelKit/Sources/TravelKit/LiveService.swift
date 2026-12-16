@@ -260,6 +260,13 @@ public final class LiveService: TravelService, @unchecked Sendable {
         let msgs = JSON.array(messages.suffix(20).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
         return try await write("POST", "/api/trips/\(trip)/ask", ["messages": msgs], as: AskReply.self)
     }
+    public func notifySettings() async throws -> NotifySettings { try await get("/api/notifications", NotifySettings.self, key: "notify") }
+    public func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings {
+        let body = try Coders.decoder.decode(Body.self, from: Coders.encoder.encode(["prefs": prefs]))
+        return try await write("PUT", "/api/notifications", body, as: NotifySettings.self)
+    }
+    /// Never from the offline copy: an old list would bring back alerts already shown.
+    public func alertFeed() async throws -> AlertFeed { try await write("GET", "/api/notifications/feed", nil, as: AlertFeed.self) }
     public func aiSettings() async throws -> AISettings { try await get("/api/me/ai", AISettings.self, key: "ai") }
     public func saveAI(provider: String, model: String, key: String?) async throws -> AISettings {
         var body: Body = ["provider": .string(provider), "model": .string(model)]

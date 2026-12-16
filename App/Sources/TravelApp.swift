@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import TravelKit
 
 @main
@@ -6,6 +7,7 @@ struct TravelApp: App {
     @State private var app = AppModel()
 
     init() {
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         // Dates and amounts follow the app's language (and the phone's region); Fmt's own words come from Localizable.
         Fmt.locale = Locale.current
         Fmt.text = { NSLocalizedString($0, comment: "") }
@@ -18,11 +20,15 @@ struct TravelApp: App {
                 .tint(Theme.blue)
                 .preferredColorScheme(.light)
         }
+        .backgroundTask(.appRefresh(FlightNotifications.refreshTask)) { [app] in
+            await FlightNotifications.refreshInBackground(app)
+        }
     }
 }
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
@@ -39,6 +45,15 @@ struct RootView: View {
         }
         .animation(.smooth(duration: 0.45), value: app.service == nil)
         .animation(.smooth(duration: 0.45), value: app.introSeen)
+        // Flight alerts: check every 2 minutes while open; ask iOS for background checks when leaving.
+        .task(id: "\(phase)-\(app.service == nil)") {
+            if phase == .background { FlightNotifications.scheduleRefresh() }
+            guard phase == .active, let service = app.service else { return }
+            while !Task.isCancelled {
+                await FlightNotifications.sync(service)
+                try? await Task.sleep(for: .seconds(120))
+            }
+        }
     }
 }
 
@@ -134,6 +149,7 @@ final class AppModel {
         if let service { await service.signOut() }
         Keychain.delete("device-token")
         Reminders.clearAll()
+        FlightNotifications.clear()
         service = nil
     }
 
@@ -143,6 +159,7 @@ final class AppModel {
         Keychain.delete("device-token")
         UserDefaults.standard.removeObject(forKey: "userName")
         Reminders.clearAll()
+        FlightNotifications.clear()
         userName = ""
         authMode = .register
         service = nil
