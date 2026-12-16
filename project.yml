@@ -27,7 +27,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Travel
+        CFBundleDisplayName: Tripola
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, pt-BR, pt-PT, es-419, es-ES, fr, de, it, ja, zh-Hans]
         CFBundleAllowMixedLocalizations: false
@@ -36,7 +36,7 @@ targets:
         UILaunchScreen:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSPhotoLibraryUsageDescription: Travel adds the photos you pick to your trip and attaches document scans.
+        NSPhotoLibraryUsageDescription: Tripola adds the photos you pick to your trip and attaches document scans.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:

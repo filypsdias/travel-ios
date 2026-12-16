@@ -1,6 +1,6 @@
-# Travel for iPhone
+# Tripola for iPhone
 
-The native SwiftUI app for the Travel family trip planner. It targets iOS 26 and uses Liquid Glass. It talks to your own Travel server.
+The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 and uses Liquid Glass. It talks to the Tripola server (`AppModel.defaultServer`, https://tripola.app).
 
 **What it does:**
 - Lists your trips.
@@ -40,14 +40,14 @@ The native SwiftUI app for the Travel family trip planner. It targets iOS 26 and
    open Travel.xcodeproj
    ```
 3. **Set up signing.** In Xcode, open **Settings → Accounts**, add your Apple ID and wait until it shows "Personal Team".
-4. **Pick the team.** Select the **Travel** target, open **Signing & Capabilities** and choose your Personal Team as the Team.
+4. **Pick the team.** Select the **Travel** target (the Xcode project, target and bundle ID keep the internal name `travel`), open **Signing & Capabilities** and choose your Personal Team as the Team.
    - If Xcode says the bundle ID is taken, change `com.filypsdias.travel` to something unique, e.g. `com.yourname.travel`.
 5. **Connect the iPhone** with a cable and unlock it. Tap **Trust** on the phone.
 6. **Turn on Developer Mode.** On the iPhone, open **Settings → Privacy & Security → Developer Mode**, turn it on and restart the phone.
 7. **Run it.** In Xcode, pick your iPhone as the run destination and press **Run** (⌘R).
-8. **Trust yourself as the developer.** The first launch is blocked. On the iPhone, open **Settings → General → VPN & Device Management**, tap your Apple ID and choose **Trust**. Then open Travel again.
+8. **Trust yourself as the developer.** The first launch is blocked. On the iPhone, open **Settings → General → VPN & Device Management**, tap your Apple ID and choose **Trust**. Then open Tripola again.
 9. **Connect the app to your account.**
-   1. On the Travel website, open **Account → iPhone app → Connect iPhone**.
+   1. On the Tripola website, open **Account → iPhone app → Connect iPhone**.
    2. Type the 8-character code into the app.
    3. The code works once and expires after 10 minutes.
    4. You can remove the phone from the same page later.

@@ -127,7 +127,7 @@ struct PairView: View {
 
     var topBar: some View {
         HStack {
-            square("chevron.left", label: String(localized: "What is Travel?"), id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
+            square("chevron.left", label: String(localized: "What is Tripola?"), id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
             Spacer()
             square("server.rack", label: showServer ? String(localized: "Hide server") : String(localized: "Change server"), id: "serverToggle", filled: false) {
                 showServer.toggle()
@@ -266,8 +266,8 @@ struct PairView: View {
     var subtitle: String {
         switch app.authMode {
         case .register: String(localized: "Free for you and the family. Your trips, bookings and budget, ready for take-off.")
-        case .signIn: String(localized: "Sign in with the email and password you use on the Travel website.")
-        case .code: String(localized: "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code.")
+        case .signIn: String(localized: "Sign in with the email and password you use on the Tripola website.")
+        case .code: String(localized: "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.")
         }
     }
 
@@ -289,7 +289,7 @@ struct PairView: View {
                         Spacer(minLength: 6)
                         Button("Sign in") { app.authMode = .signIn }.accessibilityIdentifier("toSignIn")
                     } else if signupOpen {
-                        Text("New to Travel?").foregroundStyle(Theme.muted)
+                        Text("New to Tripola?").foregroundStyle(Theme.muted)
                         Spacer(minLength: 6)
                         Button("Create account") { app.authMode = .register }.accessibilityIdentifier("toRegister")
                     } else {

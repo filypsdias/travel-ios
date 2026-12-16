@@ -166,7 +166,7 @@ struct AISettingsView: View {
                         SecureField(settings.hasKey && settings.provider == provider ? "Saved key \(settings.keyHint ?? "")" : "API key", text: $key)
                         if let u = info?.keyUrl, let url = URL(string: u) { Link("Get a key", destination: url) }
                         Button("Load models") { Task { await loadModels() } }
-                    } header: { Text("API key") } footer: { Text("The key is stored encrypted on your Travel server, never on this iPhone.") }
+                    } header: { Text("API key") } footer: { Text("The key is stored encrypted on your Tripola server, never on this iPhone.") }
                 }
                 Section {
                     Button(saved ? "Saved" : "Save") { Task { await save() } }.disabled(modelName.isEmpty)

@@ -192,7 +192,7 @@ struct ReminderSheet: View {
                         .datePickerStyle(.graphical)
                         .environment(\.timeZone, Fmt.tz)
                 } footer: { Text("Times are Brasília time. The reminder is also saved on the website.") }
-                if denied { Text("Notifications are off for Travel. Turn them on in Settings → Apps → Travel.").foregroundStyle(Theme.orange) }
+                if denied { Text("Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.").foregroundStyle(Theme.orange) }
                 if task.remindDate != nil {
                     Button("Remove reminder", role: .destructive) {
                         Task { await model.updateTask(task.id, ["remind_date": .null, "remind_time": .null]); dismiss() }
