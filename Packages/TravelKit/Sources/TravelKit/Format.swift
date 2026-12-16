@@ -19,7 +19,7 @@ public enum Fmt {
             let f = make(); cache[key] = f; return f
         }
     }
-    static func formatter(template: String) -> DateFormatter {
+    public static func formatter(template: String) -> DateFormatter {
         cached("d|" + template) { let f = DateFormatter(); f.calendar = calendar; f.timeZone = tz; f.locale = locale; f.setLocalizedDateFormatFromTemplate(template); return f }
     }
     nonisolated(unsafe) static let ymdF: DateFormatter = {

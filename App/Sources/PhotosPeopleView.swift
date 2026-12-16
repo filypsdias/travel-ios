@@ -18,7 +18,7 @@ struct PhotosView: View {
                 EmptyState(symbol: "photo.on.rectangle.angled", title: "No photos yet", text: "Add photos from your library. Everyone on the trip sees them.")
             }
             if uploading > 0 {
-                Label("Uploading \(uploading) photo\(uploading == 1 ? "" : "s")…", systemImage: "icloud.and.arrow.up")
+                Label("Uploading \(uploading) photos…", systemImage: "icloud.and.arrow.up")
                     .font(.system(size: 14, weight: .medium)).padding(.horizontal, 14).padding(.vertical, 8)
                     .glassEffect(.regular, in: .capsule).padding(.top, 8)
                     .symbolEffect(.pulse)

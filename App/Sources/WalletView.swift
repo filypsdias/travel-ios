@@ -24,14 +24,14 @@ enum Wallet {
         return upcoming + past
     }
 
-    static let monthYear: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.timeZone = Fmt.tz; f.dateFormat = "MMM yyyy"; return f }()
+    static var monthYear: DateFormatter { Fmt.formatter(template: "MMMyyyy") }
 
     /// The pass's small line: dates, past, or whose trip it is.
     static func meta(_ t: TripSummary) -> String {
         let month = Fmt.date(t.startDate).map { monthYear.string(from: $0) } ?? ""
-        if isPast(t) { return [month, "Past"].filter { !$0.isEmpty }.joined(separator: " · ") }
+        if isPast(t) { return [month, String(localized: "Past")].filter { !$0.isEmpty }.joined(separator: " · ") }
         if let r = t.role, r != .owner {
-            let owner = t.members?.first.map { "\($0)'s trip" } ?? ShareCodes.label(r)
+            let owner = t.members?.first.map { String(localized: "\($0)'s trip") } ?? ShareCodes.label(r)
             return [month, owner].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         let range = Fmt.range(t.startDate, t.endDate)
@@ -45,7 +45,7 @@ enum Wallet {
 
     static func greeting(_ name: String, now: Date = Date()) -> String {
         let h = Calendar.current.component(.hour, from: now)
-        let hello = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"
+        let hello = h < 12 ? String(localized: "Good morning") : h < 18 ? String(localized: "Good afternoon") : String(localized: "Good evening")
         let first = name.split(separator: " ").first.map(String.init) ?? ""
         return first.isEmpty ? hello : "\(hello), \(first)"
     }
@@ -187,9 +187,12 @@ struct WalletPocket: View {
             }
             .padding(.top, 6)
             HStack(spacing: 8) {
-                chip(trips.count, "trip", "trips")
-                chip(upcoming.reduce(0) { $0 + ($1.todoOpen ?? 0) }, "to-do", "to-dos", warn: true)
-                chip(upcoming.reduce(0) { $0 + Wallet.docs($1) }, "doc to check", "docs to check")
+                let tripCount: Int = trips.count
+                let todoCount: Int = upcoming.reduce(0) { $0 + ($1.todoOpen ?? 0) }
+                let docCount: Int = upcoming.reduce(0) { $0 + Wallet.docs($1) }
+                chip(tripCount, String(localized: "\(tripCount) trips"))
+                chip(todoCount, String(localized: "\(todoCount) to-dos"), warn: true)
+                chip(docCount, String(localized: "\(docCount) docs to check"))
             }
             .padding(.top, 14)
         }
@@ -199,9 +202,9 @@ struct WalletPocket: View {
     @ViewBuilder var countdown: some View {
         if let next {
             let d = Fmt.daysUntil(next.startDate) ?? 0
-            let big = d > 0 ? "\(d)" : "Now"
-            let small = d > 1 ? " days to \(Wallet.place(next))" : d == 1 ? " day to \(Wallet.place(next))" : " in \(Wallet.place(next))"
-            Text("\(Text(big).font(.system(size: 40, weight: .heavy)).tracking(-1.2))\(Text(small).font(.system(size: 15, weight: .semibold)).foregroundStyle(Wallet.label))")
+            let big = d > 0 ? "\(d)" : String(localized: "Now")
+            let small = d > 1 ? String(localized: "days to \(Wallet.place(next))") : d == 1 ? String(localized: "day to \(Wallet.place(next))") : String(localized: "in \(Wallet.place(next))")
+            Text("\(Text(big).font(.system(size: 40, weight: .heavy)).tracking(-1.2)) \(Text(small).font(.system(size: 15, weight: .semibold)).foregroundStyle(Wallet.label))")
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityIdentifier("walletCountdown")
         } else {
@@ -209,9 +212,9 @@ struct WalletPocket: View {
         }
     }
 
-    @ViewBuilder func chip(_ n: Int, _ one: String, _ many: String, warn: Bool = false) -> some View {
+    @ViewBuilder func chip(_ n: Int, _ text: String, warn: Bool = false) -> some View {
         if n > 0 {
-            Text("\(n) \(n == 1 ? one : many)").font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+            Text(text).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                 .foregroundStyle(warn ? Color(hex: 0xFFB340) : Color(hex: 0xE4E7EC))
                 .padding(.horizontal, 11).frame(height: 28)
                 .background(warn ? Wallet.warn.opacity(0.15) : .white.opacity(0.08), in: .capsule)
@@ -286,10 +289,10 @@ struct BoardingPass: View {
 
     var pill: String {
         let d = Fmt.daysUntil(trip.startDate)
-        if Wallet.isPast(trip) { return "Past trip" }
-        if let d, d <= 0 { return "Happening now" }
-        let inDays = d.map { $0 == 1 ? "tomorrow" : "in \($0) days" } ?? ""
-        if isNext { return ["Next trip", inDays].filter { !$0.isEmpty }.joined(separator: " · ") }
+        if Wallet.isPast(trip) { return String(localized: "Past trip") }
+        if let d, d <= 0 { return String(localized: "Happening now") }
+        let inDays = d.map { $0 == 1 ? String(localized: "tomorrow") : String(localized: "in \($0) days") } ?? ""
+        if isNext { return [String(localized: "Next trip"), inDays].filter { !$0.isEmpty }.joined(separator: " · ") }
         return inDays.prefix(1).uppercased() + String(inDays.dropFirst())
     }
 
@@ -349,15 +352,15 @@ struct BoardingPass: View {
                 fact("Days", days > 0 ? "\(days)" : "—")
             }
             GridRow {
-                fact("Plans", trip.bookedCount.map { "\($0) booked" } ?? "\(trip.itemCount ?? 0) saved")
-                fact("To-dos", todo > 0 ? "\(todo) left" : "All done", warn: todo > 0)
-                fact("Docs", docs > 0 ? "\(docs) to check" : "All good", warn: docs > 0)
+                fact("Plans", trip.bookedCount.map { String(localized: "\($0) booked") } ?? String(localized: "\(trip.itemCount ?? 0) saved"))
+                fact("To-dos", todo > 0 ? String(localized: "\(todo) left") : String(localized: "All done"), warn: todo > 0)
+                fact("Docs", docs > 0 ? String(localized: "\(docs) to check") : String(localized: "All good"), warn: docs > 0)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    func fact(_ k: String, _ v: String, warn: Bool = false) -> some View {
+    func fact(_ k: LocalizedStringKey, _ v: String, warn: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(k).textCase(.uppercase).font(.system(size: 11, weight: .semibold)).tracking(0.6).foregroundStyle(Wallet.label)
             Text(v).font(.system(size: 14, weight: .bold)).foregroundStyle(warn ? Wallet.warn : Theme.ink).lineLimit(1).minimumScaleFactor(0.8)

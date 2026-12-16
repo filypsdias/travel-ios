@@ -9,7 +9,7 @@ struct BookingsView: View {
     @State private var newPlan = false
     @State private var kind: ItemKind?
 
-    static let groups: [(String, [ItemKind])] = [("Flights", [.flight]), ("Stays", [.hotel]), ("Car", [.car, .transport]), ("Activities & food", [.activity, .food])]
+    static let groups: [(String, [ItemKind])] = [(String(localized: "Flights"), [.flight]), (String(localized: "Stays"), [.hotel]), (String(localized: "Car"), [.car, .transport]), (String(localized: "Activities & food"), [.activity, .food])]
 
     var body: some View {
         if let full = model.full {
@@ -23,7 +23,7 @@ struct BookingsView: View {
                         let items = all.filter { kinds.contains($0.kind) }
                         if !items.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
-                                SectionTitle(title: title)
+                                SectionTitle(title: LocalizedStringKey(title))
                                 ForEach(items) { item in
                                     Button { openItem = item } label: { BookingCard(item: item) }
                                         .buttonStyle(.press)
@@ -53,7 +53,7 @@ struct BookingsView: View {
     var kindFilter: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(nil, "All", "square.grid.2x2")
+                chip(nil, String(localized: "All"), "square.grid.2x2")
                 ForEach([ItemKind.flight, .hotel, .car, .activity, .food], id: \.self) { k in chip(k, k.label, k.symbol) }
             }
         }
@@ -99,7 +99,7 @@ struct BookingCard: View {
                     Text(dates).font(Theme.small).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Badge(text: item.status.label, color: item.status == .booked ? Theme.green : item.status == .idea ? Theme.orange : Theme.blue)
+                Badge(verbatim: item.status.label, color: item.status == .booked ? Theme.green : item.status == .idea ? Theme.orange : Theme.blue)
             }
             if item.confirmation != nil || item.price != nil {
                 Divider()
@@ -151,16 +151,16 @@ struct BookingDetail: View {
                         KindIcon(kind: item.kind, size: 52)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.title).font(Theme.display(24)).foregroundStyle(Theme.ink)
-                            HStack { Badge(text: item.kind.label, color: Theme.color(for: item.kind)); Badge(text: item.status.label, color: Theme.muted) }
+                            HStack { Badge(verbatim: item.kind.label, color: Theme.color(for: item.kind)); Badge(verbatim: item.status.label, color: Theme.muted) }
                         }
                     }
                     VStack(spacing: 0) {
-                        row("calendar", "Starts", [Fmt.longDate(item.startDate), Fmt.time(item.startTime)].filter { !$0.isEmpty }.joined(separator: " · "))
+                        row("calendar", String(localized: "Starts"), [Fmt.longDate(item.startDate), Fmt.time(item.startTime)].filter { !$0.isEmpty }.joined(separator: " · "))
                         if item.endDate != nil || item.endTime != nil {
-                            row("calendar.badge.checkmark", "Ends", [Fmt.longDate(item.endDate ?? item.startDate), Fmt.time(item.endTime)].filter { !$0.isEmpty }.joined(separator: " · "))
+                            row("calendar.badge.checkmark", String(localized: "Ends"), [Fmt.longDate(item.endDate ?? item.startDate), Fmt.time(item.endTime)].filter { !$0.isEmpty }.joined(separator: " · "))
                         }
-                        row("mappin.and.ellipse", "Where", [item.location, item.address].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n"))
-                        row("number", "Confirmation", item.confirmation ?? "", mono: true, copy: true)
+                        row("mappin.and.ellipse", String(localized: "Where"), [item.location, item.address].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n"))
+                        row("number", String(localized: "Confirmation"), item.confirmation ?? "", mono: true, copy: true)
                         ForEach(detailRows(item), id: \.0) { k, v in row("info.circle", k, v) }
                     }
                     .card(radius: Theme.rLg, padding: 0)
@@ -208,7 +208,7 @@ struct BookingDetail: View {
                 if let p = item.price {
                     Text(Fmt.money(p, item.currency)).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
                     if item.currency == "USD", let rate = model.full?.fx?.rate {
-                        Text("≈ \(Fmt.money(p * rate)) at R$ \(String(format: "%.2f", rate))").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        Text("≈ \(Fmt.money(p * rate)) at \(Fmt.money(rate))").font(.system(size: 12)).foregroundStyle(Theme.muted)
                     }
                 } else {
                     Text(item.status.label).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
@@ -271,7 +271,7 @@ struct BookingDetail: View {
             let v: String? = switch obj[k]! {
             case .string(let s): s.isEmpty ? nil : s
             case .number(let n): n == n.rounded() ? String(Int(n)) : String(n)
-            case .bool(let b): b ? "Yes" : "No"
+            case .bool(let b): b ? String(localized: "Yes") : String(localized: "No")
             default: nil
             }
             guard let v else { return nil }

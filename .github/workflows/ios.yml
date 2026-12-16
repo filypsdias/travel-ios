@@ -75,6 +75,14 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || (grep -E "error:" build.log | sort -u | head -80; tail -60 build.log; exit 1)
           grep -E "warning:" build.log | sort -u | head -40 || true
 
+      - name: Export strings for translation
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/loc
+          xcodebuild -exportLocalizations -project Travel.xcodeproj -localizationPath artifacts/loc \
+            -exportLanguage en -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO > loc.log 2>&1 || tail -40 loc.log
+          ls -R artifacts/loc | head -20
+
       - name: UI walkthrough (recorded)
         run: |
           mkdir -p artifacts
@@ -191,6 +199,7 @@ jobs:
           name: walkthrough
           path: |
             artifacts/walkthrough.mov
+            artifacts/loc
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots

@@ -17,10 +17,10 @@ struct OnboardingView: View {
 
     struct Slide { var title: String; var text: String }
     let slides = [
-        Slide(title: "Every trip in one place.", text: "Plans, bookings, maps, checklists and the budget in R$, for the whole family."),
-        Slide(title: "Tell the AI where you want to go.", text: "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places."),
-        Slide(title: "Day by day, on the map.", text: "Every place pinned on the map, with directions, times and reminders before you leave."),
-        Slide(title: "Plan it together.", text: "Share a trip with family. Everyone sees the same plans, photos and documents."),
+        Slide(title: String(localized: "Every trip in one place."), text: String(localized: "Plans, bookings, maps, checklists and the budget in R$, for the whole family.")),
+        Slide(title: String(localized: "Tell the AI where you want to go."), text: String(localized: "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places.")),
+        Slide(title: String(localized: "Day by day, on the map."), text: String(localized: "Every place pinned on the map, with directions, times and reminders before you leave.")),
+        Slide(title: String(localized: "Plan it together."), text: String(localized: "Share a trip with family. Everyone sees the same plans, photos and documents.")),
     ]
     /// Where the mascot perches on each page, as fractions of the illustration area.
     let perches: [CGPoint] = [CGPoint(x: 0.22, y: 0.8), CGPoint(x: 0.8, y: 0.13), CGPoint(x: 0.17, y: 0.84), CGPoint(x: 0.5, y: 0.13)]
@@ -125,18 +125,18 @@ struct OnboardingView: View {
     var buttons: some View {
         VStack(spacing: 4) {
             if !last {
-                primary("Next", symbol: "airplane", id: "introNext") {
+                primary(String(localized: "Next"), symbol: "airplane", id: "introNext") {
                     cheer += 1
                     withAnimation(Motion.soft) { page += 1 }
                 }
-                secondary("Skip", id: "introSkip") { withAnimation(Motion.soft) { page = slides.count - 1 } }
+                secondary(String(localized: "Skip"), id: "introSkip") { withAnimation(Motion.soft) { page = slides.count - 1 } }
                     .transition(.opacity)
             } else if signedIn {
-                primary("Plan a trip with AI", symbol: "sparkles", id: "introPlan") { app.replayIntro = false; onPlan?() }
-                secondary("Done", id: "introDone") { app.replayIntro = false }
+                primary(String(localized: "Plan a trip with AI"), symbol: "sparkles", id: "introPlan") { app.replayIntro = false; onPlan?() }
+                secondary(String(localized: "Done"), id: "introDone") { app.replayIntro = false }
             } else {
-                primary("Create account", symbol: "airplane.departure", id: "introCreate") { finish(.register) }
-                secondary("I have an account", id: "introSignIn") { finish(.signIn) }
+                primary(String(localized: "Create account"), symbol: "airplane.departure", id: "introCreate") { finish(.register) }
+                secondary(String(localized: "I have an account"), id: "introSignIn") { finish(.signIn) }
                 Button("Try the demo") { withAnimation { app.startDemo() } }
                     .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("introDemo")

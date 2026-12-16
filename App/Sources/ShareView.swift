@@ -219,11 +219,11 @@ struct TripPeek: View {
             }
             HStack(spacing: 8) {
                 if let already {
-                    chip("You're on this trip · \(ShareCodes.label(already))", "checkmark.circle.fill", Theme.green, Theme.green.opacity(0.12))
+                    chip(String(localized: "You're on this trip · \(ShareCodes.label(already))"), "checkmark.circle.fill", Theme.green, Theme.green.opacity(0.12))
                 } else {
-                    chip(role == .viewer ? "View only" : "You'll be able to edit", role == .viewer ? "eye" : "pencil", Theme.blue, Theme.soft)
+                    chip(role == .viewer ? String(localized: "View only") : String(localized: "You'll be able to edit"), role == .viewer ? "eye" : "pencil", Theme.blue, Theme.soft)
                 }
-                if let n = trip.memberCount, n > 0 { chip(n == 1 ? "1 person going" : "\(n) people going", "person.2", Color(hex: 0x2B4A7A), Color(hex: 0xEEF3FB)) }
+                if let n = trip.memberCount, n > 0 { chip(String(localized: "\(n) people going"), "person.2", Color(hex: 0x2B4A7A), Color(hex: 0xEEF3FB)) }
             }
         }
         .card(radius: 22)
@@ -231,7 +231,7 @@ struct TripPeek: View {
 
     var subtitle: String {
         var parts: [String] = []
-        if showOwner, let o = trip.ownerName, !o.isEmpty { parts.append("\(o)'s trip") }
+        if showOwner, let o = trip.ownerName, !o.isEmpty { parts.append(String(localized: "\(o)'s trip")) }
         let dates = Fmt.range(trip.startDate, trip.endDate)
         if !dates.isEmpty { parts.append(dates) }
         if !showOwner, let d = trip.destinations, !d.isEmpty { parts.append(d) }
@@ -275,7 +275,7 @@ struct JoinedView: View {
             }
             .padding(.top, 34)
             Spacer()
-            SkyButton(title: "Open trip", symbol: "airplane", action: open)
+            SkyButton(title: String(localized: "Open trip"), symbol: "airplane", action: open)
                 .accessibilityIdentifier("joinOpenTrip")
         }
         .padding(.horizontal, 24).padding(.bottom, 24)
@@ -288,8 +288,8 @@ struct JoinedView: View {
 
     var line: String {
         let owner = trip.ownerName ?? ""
-        let what = role == .viewer ? "You can follow the plans and keep your own items." : owner.isEmpty ? "You can edit the plans too." : "You can edit plans with \(owner)."
-        return "\(trip.title) is now in your trips.\n\(what)"
+        let what = role == .viewer ? String(localized: "You can follow the plans and keep your own items.") : owner.isEmpty ? String(localized: "You can edit the plans too.") : String(localized: "You can edit plans with \(owner).")
+        return String(localized: "\(trip.title) is now in your trips.\n\(what)")
     }
 }
 
@@ -321,14 +321,14 @@ struct ShareCodeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ShareHero(mood: busy ? .fly : .idle, cheer: cheer)
-                ShareHeader(title: "Invite to \(model.trip?.title ?? "this trip")",
-                            subtitle: code == nil && loaded ? "Make a code anyone can use to join. It works for 7 days, for as many people as you like."
-                                                             : "Anyone with this code can join. It works for 7 days, for as many people as you like.")
+                ShareHeader(title: String(localized: "Invite to \(model.trip?.title ?? String(localized: "this trip"))"),
+                            subtitle: code == nil && loaded ? String(localized: "Make a code anyone can use to join. It works for 7 days, for as many people as you like.")
+                                                             : String(localized: "Anyone with this code can join. It works for 7 days, for as many people as you like."))
                 ErrorBanner(message: Bindable(model).error).padding(.top, 12)
                 CodeBoxes(code: code?.code ?? "")
                     .redacted(reason: loaded ? [] : .placeholder)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(code.map { ShareCodes.display($0.code) } ?? "No code")
+                    .accessibilityLabel(code.map { ShareCodes.display($0.code) } ?? String(localized: "No code"))
                     .accessibilityIdentifier("shareCode")
                     .padding(.top, 24)
                     .opacity(code == nil && loaded ? 0.5 : 1)
@@ -338,7 +338,7 @@ struct ShareCodeView: View {
                 .padding(.top, 18)
 
                 if let code {
-                    SkyButton(title: "Send on WhatsApp", symbol: "message.fill", color: Theme.green) { openURL(whatsApp(code)) }
+                    SkyButton(title: String(localized: "Send on WhatsApp"), symbol: "message.fill", color: Theme.green) { openURL(whatsApp(code)) }
                         .accessibilityIdentifier("shareWhatsApp")
                         .padding(.top, 20)
                     HStack(spacing: 12) {
@@ -346,12 +346,12 @@ struct ShareCodeView: View {
                             UIPasteboard.general.string = code.link
                             withAnimation { copied = true }
                             Task { try? await Task.sleep(nanoseconds: 1_800_000_000); withAnimation { copied = false } }
-                        } label: { GhostLabel(title: copied ? "Copied" : "Copy link", symbol: copied ? "checkmark" : "link") }
+                        } label: { GhostLabel(title: copied ? String(localized: "Copied") : String(localized: "Copy link"), symbol: copied ? "checkmark" : "link") }
                         .buttonStyle(.press)
                         .sensoryFeedback(.success, trigger: copied) { _, new in new }
                         .accessibilityIdentifier("copyLink")
                         ShareLink(item: URL(string: code.link) ?? URL(string: "https://travel.filipe-apps.duckdns.org")!, message: Text(message(code))) {
-                            GhostLabel(title: "More", symbol: "square.and.arrow.up")
+                            GhostLabel(title: String(localized: "More"), symbol: "square.and.arrow.up")
                         }
                         .buttonStyle(.press)
                     }
@@ -360,7 +360,7 @@ struct ShareCodeView: View {
                         Text("Ends \(ends(code.expiresAt)) ·").foregroundStyle(Theme.muted)
                         Button("New code") { Task { await makeCode(code.role) } }.foregroundStyle(Theme.blue)
                             .accessibilityIdentifier("newCode")
-                        Text("·").foregroundStyle(Theme.muted)
+                        Text(verbatim: "·").foregroundStyle(Theme.muted)
                         Button("Turn off") { confirmOff = true }.foregroundStyle(Theme.red)
                             .accessibilityIdentifier("turnOffCode")
                     }
@@ -368,7 +368,7 @@ struct ShareCodeView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 18)
                 } else if loaded {
-                    SkyButton(title: "Make a code", symbol: "key.horizontal.fill", busy: busy) { Task { await makeCode(newRole) } }
+                    SkyButton(title: String(localized: "Make a code"), symbol: "key.horizontal.fill", busy: busy) { Task { await makeCode(newRole) } }
                         .accessibilityIdentifier("makeCode")
                         .padding(.top, 20)
                 }
@@ -394,7 +394,7 @@ struct ShareCodeView: View {
     }
 
     func message(_ c: ShareCode) -> String {
-        "Join \"\(model.trip?.title ?? "our trip")\" on Travel: \(c.link)\nOr open Travel and enter the code \(ShareCodes.display(c.code)). It works for 7 days."
+        String(localized: "Join \"\(model.trip?.title ?? String(localized: "our trip"))\" on Travel: \(c.link)\nOr open Travel and enter the code \(ShareCodes.display(c.code)). It works for 7 days.")
     }
     func whatsApp(_ c: ShareCode) -> URL {
         var u = URLComponents(string: "https://wa.me/")!
@@ -402,7 +402,7 @@ struct ShareCodeView: View {
         return u.url!
     }
     func ends(_ iso: String) -> String {
-        guard let d = ISO8601DateFormatter.withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "in 7 days" }
+        guard let d = ISO8601DateFormatter.withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return String(localized: "in 7 days") }
         return d.formatted(.dateTime.day().month(.abbreviated))
     }
     func makeCode(_ r: Role) async {
@@ -422,8 +422,8 @@ struct RoleSwitch: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            option(.viewer, "View only", "tick & add own items")
-            option(.editor, "Can edit", "change the plans")
+            option(.viewer, String(localized: "View only"), String(localized: "tick & add own items"))
+            option(.editor, String(localized: "Can edit"), String(localized: "change the plans"))
         }
         .padding(4)
         .background(Color(hex: 0xE6EAF1), in: .rect(cornerRadius: 14))
@@ -472,7 +472,7 @@ struct PeopleView: View {
         let invites = model.full?.invites ?? []
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ShareHeader(title: "Who's going", subtitle: subtitle).padding(.top, 8)
+                ShareHeader(title: String(localized: "Who's going"), subtitle: subtitle).padding(.top, 8)
                 ErrorBanner(message: Bindable(model).error).padding(.top, 12)
 
                 if model.isOwner {
@@ -549,9 +549,9 @@ struct PeopleView: View {
     }
 
     var subtitle: String {
-        if model.isOwner { return "Invite someone who already uses Travel. They get a card to accept." }
-        let whose = model.ownerName.isEmpty ? "A shared trip." : "\(model.ownerName)'s trip."
-        return model.canEdit ? "\(whose) You can change the plans, the checklist and shopping." : "\(whose) You can view it, tick things off and add your own items."
+        if model.isOwner { return String(localized: "Invite someone who already uses Travel. They get a card to accept.") }
+        let whose = model.ownerName.isEmpty ? String(localized: "A shared trip.") : String(localized: "\(model.ownerName)'s trip.")
+        return model.canEdit ? String(localized: "\(whose) You can change the plans, the checklist and shopping.") : String(localized: "\(whose) You can view it, tick things off and add your own items.")
     }
 
     // MARK: Owner: invite by email
@@ -612,7 +612,7 @@ struct PeopleView: View {
                 .frame(width: 42, height: 42).background(Theme.soft, in: .rect(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Invite code").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                Text(code.map { "\(ShareCodes.display($0.code)) · \(ShareCodes.label($0.role))" } ?? "Share by link or WhatsApp")
+                Text(code.map { "\(ShareCodes.display($0.code)) · \(ShareCodes.label($0.role))" } ?? String(localized: "Share by link or WhatsApp"))
                     .font(.system(size: 13.5)).foregroundStyle(Theme.muted)
             }
             Spacer()
@@ -628,9 +628,9 @@ struct PeopleView: View {
             Image(systemName: model.canEdit ? "pencil" : "eye").font(.system(size: 19, weight: .medium)).foregroundStyle(Color(hex: 0x2B4A7A))
                 .frame(width: 44, height: 44).background(Color(hex: 0xEEF3FB), in: .rect(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 2) {
-                Text("You: \(model.canEdit ? "Can edit" : "View only")").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                Text(model.canEdit ? "Only \(model.ownerName.isEmpty ? "the owner" : model.ownerName) can share the trip and change who's in"
-                                   : "Your ticks and \"Only you\" items are yours alone")
+                Text("You: \(model.canEdit ? String(localized: "Can edit") : String(localized: "View only"))").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(model.canEdit ? String(localized: "Only \(model.ownerName.isEmpty ? String(localized: "the owner") : model.ownerName) can share the trip and change who's in")
+                                   : String(localized: "Your ticks and \"Only you\" items are yours alone"))
                     .font(.system(size: 13.5)).foregroundStyle(Theme.muted)
             }
         }
@@ -723,9 +723,10 @@ struct AccessChip: View {
     @Environment(TripModel.self) private var model
     var body: some View {
         let viewer = !model.canEdit
+        let access = viewer ? String(localized: "View only") : String(localized: "Can edit")
         HStack(spacing: 6) {
             Image(systemName: viewer ? "eye" : "pencil")
-            Text("\(viewer ? "View only" : "Can edit")\(model.ownerName.isEmpty ? "" : " · \(model.ownerName)'s trip")")
+            Text(model.ownerName.isEmpty ? access : String(localized: "\(access) · \(model.ownerName)'s trip"))
         }
         .font(.system(size: 13, weight: .semibold))
         .foregroundStyle(Theme.muted)
@@ -804,7 +805,7 @@ struct JoinView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ShareHero(mood: mood, cheer: cheer, flight: flight, tint: failed ? Theme.red : Theme.blue)
-                ShareHeader(title: "Join a trip", subtitle: "Type the 8-character code someone sent you, or paste their link.")
+                ShareHeader(title: String(localized: "Join a trip"), subtitle: String(localized: "Type the 8-character code someone sent you, or paste their link."))
                 ZStack {
                     CodeBoxes(code: code, focused: focused && preview == nil, failed: failed)
                         .modifier(Shake(trigger: shakes))
@@ -880,8 +881,8 @@ struct JoinView: View {
     }
 
     var buttonTitle: String {
-        guard let p = preview else { return "Continue" }
-        return p.memberRole != nil ? "Open trip" : "Join trip"
+        guard let p = preview else { return String(localized: "Continue") }
+        return p.memberRole != nil ? String(localized: "Open trip") : String(localized: "Join trip")
     }
 
     func primary() async {
@@ -910,7 +911,7 @@ struct JoinView: View {
             let gone = (error as? APIError).map { [400, 403, 404, 410].contains($0.status) } ?? false
             withAnimation(Motion.settle) {
                 failed = gone
-                self.error = gone ? "That code doesn't work. It may have ended or been turned off." : error.localizedDescription
+                self.error = gone ? String(localized: "That code doesn't work. It may have ended or been turned off.") : error.localizedDescription
             }
             shakes += 1
         }
@@ -941,7 +942,7 @@ struct InviteCard: View {
                     .overlay(Image(systemName: "envelope.open.fill").font(.system(size: 20)).foregroundStyle(.white))
                     .frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("\(invite.invitedBy.isEmpty ? "Someone" : invite.invitedBy) invited you").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.blue)
+                    Text("\(invite.invitedBy.isEmpty ? String(localized: "Someone") : invite.invitedBy) invited you").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.blue)
                     Text(invite.trip.title).font(Theme.title).foregroundStyle(Theme.ink)
                     Text([Fmt.range(invite.trip.startDate, invite.trip.endDate), ShareCodes.label(invite.role)].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(Theme.small).foregroundStyle(Theme.muted)
@@ -978,13 +979,13 @@ struct InviteSheet: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             ShareHero(mood: .wave, cheer: cheer)
-                            ShareHeader(title: "\(invite.invitedBy.isEmpty ? "Someone" : invite.invitedBy) invited you",
-                                        subtitle: "Join the trip to see the days, bookings and checklist together.")
+                            ShareHeader(title: String(localized: "\(invite.invitedBy.isEmpty ? String(localized: "Someone") : invite.invitedBy) invited you"),
+                                        subtitle: String(localized: "Join the trip to see the days, bookings and checklist together."))
                             TripPeek(trip: invite.trip, role: invite.role, showOwner: false).padding(.top, 22)
                             if let error {
                                 Text(error).font(Theme.small).foregroundStyle(Theme.red).padding(.top, 12)
                             }
-                            SkyButton(title: "Accept invite", busy: busy) { Task { await accept() } }
+                            SkyButton(title: String(localized: "Accept invite"), busy: busy) { Task { await accept() } }
                                 .accessibilityIdentifier("acceptInvite-\(invite.id)")
                                 .padding(.top, 20)
                             Button("Decline") { Task { await decline() } }

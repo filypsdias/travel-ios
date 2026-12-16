@@ -11,19 +11,19 @@ struct MoreView: View {
         if let full = model.full {
             List {
                 Section {
-                    link("Checklist", "checklist", Theme.blue, "\(full.tasks.filter { $0.list == .todo && !$0.done }.count) left") { ChecklistView(list: .todo) }
-                    link("Packing", "suitcase.fill", Color(hex: 0x7A5AF8), "\(full.tasks.filter { $0.list == .packing && $0.done }.count)/\(full.tasks.filter { $0.list == .packing }.count)") { ChecklistView(list: .packing) }
-                    link("Budget", "brazilianrealsign.circle.fill", Theme.green, model.budget.map { Fmt.money($0.totalSpent ?? 0) } ?? "") { BudgetView() }
-                    link("Shopping", "bag.fill", Theme.orange, "\((full.shopping ?? []).filter { !$0.bought }.count) to buy") { ShoppingView() }
+                    link("Checklist", id: "Checklist", "checklist", Theme.blue, String(localized: "\(full.tasks.filter { $0.list == .todo && !$0.done }.count) left")) { ChecklistView(list: .todo) }
+                    link("Packing", id: "Packing", "suitcase.fill", Color(hex: 0x7A5AF8), "\(full.tasks.filter { $0.list == .packing && $0.done }.count)/\(full.tasks.filter { $0.list == .packing }.count)") { ChecklistView(list: .packing) }
+                    link("Budget", id: "Budget", "brazilianrealsign.circle.fill", Theme.green, model.budget.map { Fmt.money($0.totalSpent ?? 0) } ?? "") { BudgetView() }
+                    link("Shopping", id: "Shopping", "bag.fill", Theme.orange, String(localized: "\((full.shopping ?? []).filter { !$0.bought }.count) to buy")) { ShoppingView() }
                 }
                 Section {
-                    link("Photos", "photo.on.rectangle.angled", Color(hex: 0xE5484D), "\(full.photos.count)") { PhotosView() }
-                    link("People", "person.2.fill", Theme.blue, "\(full.members.count)") { PeopleView(onLeft: close) }
-                    link("Notes", "note.text", Theme.muted, "") { NotesView() }
+                    link("Photos", id: "Photos", "photo.on.rectangle.angled", Color(hex: 0xE5484D), "\(full.photos.count)") { PhotosView() }
+                    link("People", id: "People", "person.2.fill", Theme.blue, "\(full.members.count)") { PeopleView(onLeft: close) }
+                    link("Notes", id: "Notes", "note.text", Theme.muted, "") { NotesView() }
                 }
                 Section {
-                    link("Ask AI", "sparkles", Color(hex: 0x7A5AF8), "") { AskView() }
-                    link("AI settings", "slider.horizontal.3", Theme.muted, "") { AISettingsView() }
+                    link("Ask AI", id: "Ask AI", "sparkles", Color(hex: 0x7A5AF8), "") { AskView() }
+                    link("AI settings", id: "AI settings", "slider.horizontal.3", Theme.muted, "") { AISettingsView() }
                 }
                 Section {
                     if let live = model.service as? LiveService {
@@ -46,7 +46,7 @@ struct MoreView: View {
         }
     }
 
-    func link<D: View>(_ title: String, _ symbol: String, _ color: Color, _ value: String, @ViewBuilder destination: @escaping () -> D) -> some View {
+    func link<D: View>(_ title: LocalizedStringKey, id: String, _ symbol: String, _ color: Color, _ value: String, @ViewBuilder destination: @escaping () -> D) -> some View {
         NavigationLink(destination: destination) {
             HStack(spacing: 14) {
                 Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
@@ -56,7 +56,7 @@ struct MoreView: View {
                 Text(value).foregroundStyle(Theme.muted).contentTransition(.numericText())
             }
         }
-        .accessibilityIdentifier("more-\(title)")
+        .accessibilityIdentifier("more-\(id)")
     }
 }
 
@@ -243,8 +243,8 @@ struct ShoppingView: View {
             Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        chip("All", nil, count: all.filter(\.counts).count)
-                        chip("General", 0, count: all.filter { $0.counts && $0.listId == nil }.count)
+                        chip("All", nil, count: all.filter(\.counts).count, label: String(localized: "All"))
+                        chip("General", 0, count: all.filter { $0.counts && $0.listId == nil }.count, label: String(localized: "General"))
                         ForEach(lists) { l in
                             chip(l.name, l.id, count: all.filter { $0.counts && $0.listId == l.id }.count)
                                 .contextMenu {
@@ -309,11 +309,11 @@ struct ShoppingView: View {
         switch listFilter { case nil: true; case 0: s.listId == nil; case let id?: s.listId == id }
     }
 
-    func chip(_ name: String, _ id: Int?, count: Int) -> some View {
+    func chip(_ name: String, _ id: Int?, count: Int, label: String? = nil) -> some View {
         let on = listFilter == id
         return Button { withAnimation(Theme.spring) { listFilter = id } } label: {
             HStack(spacing: 6) {
-                Text(name).font(.system(size: 14, weight: .semibold))
+                Text(label ?? name).font(.system(size: 14, weight: .semibold))
                 Text("\(count)").font(.system(size: 12, weight: .bold)).foregroundStyle(on ? Theme.blue : Theme.muted)
                     .padding(.horizontal, 6).padding(.vertical, 1).background(on ? .white : Theme.line, in: .capsule)
             }
@@ -340,7 +340,7 @@ struct ShoppingView: View {
                     Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
                     if s.isPrivate { OnlyYouBadge() }
                 }
-                Text([s.store, s.who.map { "for \($0)" }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil, s.weightKg.map { Fmt.kg($0 * Double(s.qty ?? 1)) },
+                Text([s.store, s.who.map { String(localized: "for \($0)") }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil, s.weightKg.map { Fmt.kg($0 * Double(s.qty ?? 1)) },
                       listFilter == nil ? s.listId.flatMap { id in lists.first { $0.id == id }?.name } : nil].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 if let g = s.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
@@ -386,7 +386,7 @@ struct ShopForm: View {
                 TextField("For whom", text: $who)
                 HStack {
                     TextField("Price", text: $price).keyboardType(.decimalPad)
-                    Picker("", selection: $currency) { Text("US$").tag("USD"); Text("R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
+                    Picker("", selection: $currency) { Text(verbatim: "US$").tag("USD"); Text(verbatim: "R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
                 }
                 Stepper("Quantity: \(qty)", value: $qty, in: 1...99)
                 if !(model.full?.shopLists ?? []).isEmpty {

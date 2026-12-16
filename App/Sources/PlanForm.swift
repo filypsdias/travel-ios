@@ -49,7 +49,7 @@ struct PlanForm: View {
                     TextField("Confirmation code", text: $confirmation).textInputAutocapitalization(.characters).autocorrectionDisabled()
                     HStack {
                         TextField("Price", text: $price).keyboardType(.decimalPad)
-                        Picker("", selection: $currency) { Text("R$").tag("BRL"); Text("US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
+                        Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
                     }
                 }
                 Section("Notes") { TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...8) }
