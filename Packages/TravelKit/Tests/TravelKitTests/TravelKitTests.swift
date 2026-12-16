@@ -23,6 +23,34 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(t.warningCount, 1)
     }
 
+    func testDecodesServerReview() throws {
+        let url = Bundle.module.url(forResource: "review", withExtension: "json", subdirectory: "Fixtures")!
+        let r = try Coders.decoder.decode(TripReview.self, from: Data(contentsOf: url))
+        XCTAssertEqual(r.status, "ready")
+        XCTAssertEqual(r.regenerationsLeft, 3)
+        XCTAssertEqual(r.stats?.kmEst, 13980)
+        XCTAssertEqual(r.flightRoute, ["GRU–MCO", "MIA–GRU"])
+        XCTAssertEqual(r.days?[1].photoId, 1)
+        XCTAssertEqual(r.money?.byCategory.first?.id, "hotels")
+        XCTAssertEqual(r.money?.topPayer?.name, "Filipe Dias")
+        XCTAssertEqual(r.money?.settled, true)
+        XCTAssertEqual(r.people?.last?.child, true)
+        XCTAssertEqual(r.ai?.kids.first?.moments.count, 3)
+        let none = try Coders.decoder.decode(TripReview.self, from: Data(#"{"status":"none","ended":false,"regenerations_left":3}"#.utf8))
+        XCTAssertNil(none.stats)
+    }
+
+    func testDemoReview() async throws {
+        let demo = DemoService()
+        let r = try await demo.review(trip: 7)
+        XCTAssertEqual(r.trip?.title, "Lisbon & Porto")
+        let again = try await demo.makeReview(trip: 7)
+        XCTAssertEqual(again.regenerationsLeft, 2)
+        let none = try await demo.review(trip: 1)
+        XCTAssertEqual(none.status, "none")
+        XCTAssertEqual(demo.reviewPhoto(3), "asset:cover-lisbon")
+    }
+
     func testDaysAndSpans() throws {
         let t = try fixture()
         XCTAssertEqual(t.days.count, 11)
@@ -34,9 +62,13 @@ final class TravelKitTests: XCTestCase {
     }
 
     func testMoneyAndDates() {
+        Fmt.locale = Locale(identifier: "pt_BR")
         XCTAssertEqual(Fmt.money(4629.64), "R$ 4.629,64")
+        XCTAssertEqual(Fmt.percent(0.787), "79%")
+        Fmt.locale = Locale(identifier: "en_GB")
         XCTAssertEqual(Fmt.money(12, "USD"), "US$12.00")
         XCTAssertEqual(Fmt.range("2027-04-22", "2027-05-02"), "22 Apr – 2 May")
+        XCTAssertEqual(Fmt.range(nil, nil), "Dates to choose")
         let now = Fmt.date("2027-04-12")!
         XCTAssertEqual(Fmt.daysUntil("2027-04-22", now: now), 10)
     }

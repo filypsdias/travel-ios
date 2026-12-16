@@ -10,8 +10,8 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case flight, hotel, activity, food, transport, car, note
     public var label: String {
         switch self {
-        case .flight: "Flight"; case .hotel: "Stay"; case .activity: "Activity"; case .food: "Food"
-        case .transport: "Transport"; case .car: "Car"; case .note: "Note"
+        case .flight: Fmt.text("Flight"); case .hotel: Fmt.text("Stay"); case .activity: Fmt.text("Activity"); case .food: Fmt.text("Food")
+        case .transport: Fmt.text("Transport"); case .car: Fmt.text("Car"); case .note: Fmt.text("Note")
         }
     }
     public var symbol: String {
@@ -26,7 +26,7 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
 
 public enum ItemStatus: String, Codable, Sendable, CaseIterable {
     case idea, planned, booked, done, cancelled
-    public var label: String { rawValue.capitalized }
+    public var label: String { Fmt.text(rawValue.capitalized) }
 }
 
 public struct User: Codable, Sendable, Hashable, Identifiable {
@@ -66,6 +66,8 @@ public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
     /// Where the cover comes from: "auto" (a landmark photo picked from the trip's name), "picked", "photo" (one of the trip's own) or "none".
     public var headerMode: String?
     public var headerCredit: HeaderCredit?
+    /// The end-of-trip review: "ready", "failed", or left out while there is none (server 1203019+).
+    public var reviewStatus: String?
 }
 
 /// The trip's route on its pass: the first flight's airports, else home to the first destination.
@@ -232,13 +234,13 @@ public struct Photo: Codable, Sendable, Hashable, Identifiable {
 
 public enum DocKind: String, Codable, Sendable, CaseIterable {
     case passport, visa, insurance, other
-    public var label: String { switch self { case .passport: "Passport"; case .visa: "Visa"; case .insurance: "Travel insurance"; case .other: "Document" } }
+    public var label: String { switch self { case .passport: Fmt.text("Passport"); case .visa: Fmt.text("Visa"); case .insurance: Fmt.text("Travel insurance"); case .other: Fmt.text("Document") } }
     public var symbol: String { switch self { case .passport: "person.text.rectangle.fill"; case .visa: "checkmark.seal.fill"; case .insurance: "cross.case.fill"; case .other: "doc.fill" } }
 }
 
 public enum DocStatus: String, Codable, Sendable, CaseIterable {
     case have, todo, applied
-    public var label: String { switch self { case .have: "Have it"; case .todo: "To get"; case .applied: "Applied" } }
+    public var label: String { switch self { case .have: Fmt.text("Have it"); case .todo: Fmt.text("To get"); case .applied: Fmt.text("Applied") } }
 }
 
 public struct DocWarning: Codable, Sendable, Hashable { public var level: String; public var text: String }
@@ -449,7 +451,7 @@ public enum ShareCodes {
         return "\(c.prefix(4))-\(c.suffix(4))"
     }
     /// "View only" or "Can edit", the words the share sheet uses.
-    public static func label(_ role: Role) -> String { role == .viewer ? "View only" : role == .editor ? "Can edit" : "Owner" }
+    public static func label(_ role: Role) -> String { Fmt.text(role == .viewer ? "View only" : role == .editor ? "Can edit" : "Owner") }
 }
 
 public struct BudgetCategory: Codable, Sendable, Hashable, Identifiable { public var id: String; public var budget: Double?; public var spent: Double }

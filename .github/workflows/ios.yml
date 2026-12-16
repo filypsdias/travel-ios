@@ -75,14 +75,22 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || (grep -E "error:" build.log | sort -u | head -80; tail -60 build.log; exit 1)
           grep -E "warning:" build.log | sort -u | head -40 || true
 
+      - name: Export strings for translation
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/loc
+          xcodebuild -exportLocalizations -project Travel.xcodeproj -localizationPath artifacts/loc \
+            -exportLanguage en -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO > loc.log 2>&1 || tail -40 loc.log
+          ls -R artifacts/loc | head -20
+
       - name: UI walkthrough (recorded)
         run: |
           mkdir -p artifacts
           # Open the app once first: the simulator's recorder freezes on an app's very first launch,
           # which used to hide the start of the intro.
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
-          xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" com.filypsdias.travel && sleep 6
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" com.filypsdias.tripola && sleep 6
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
           sleep 1
           xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/walkthrough.mov &
           REC=$!
@@ -90,7 +98,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -101,7 +109,7 @@ jobs:
         if: always()
         run: |
           mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
           sleep 1
           xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/concierge.mov &
           REC=$!
@@ -126,7 +134,7 @@ jobs:
         if: always()
         run: |
           mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
           sleep 1
           xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/planner.mov &
           REC=$!
@@ -150,7 +158,7 @@ jobs:
         if: always()
         run: |
           mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
           sleep 1
           xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/slide.mov &
           REC=$!
@@ -165,6 +173,39 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Slide.xcresult --output-path artifacts/slide-screenshots || true
           exit $STATUS
 
+      - name: Trip review demo (recorded)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/review.mov &
+          REC=$!
+          sleep 2
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Review.xcresult \
+            -only-testing:TravelUITests/TripReviewDemoTests > review.log 2>&1
+          STATUS=$?
+          kill -INT $REC; wait $REC
+          tail -60 review.log
+          xcrun xcresulttool export attachments --path artifacts/Review.xcresult --output-path artifacts/review-screenshots || true
+          exit $STATUS
+
+      - name: Other languages (screenshots)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Languages.xcresult \
+            -only-testing:TravelUITests/LanguageScreensTests > languages.log 2>&1
+          STATUS=$?
+          tail -60 languages.log
+          xcrun xcresulttool export attachments --path artifacts/Languages.xcresult --output-path artifacts/language-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -172,6 +213,8 @@ jobs:
           name: walkthrough
           path: |
             artifacts/walkthrough.mov
+            artifacts/loc
+            artifacts/language-screenshots
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots
@@ -182,6 +225,9 @@ jobs:
             artifacts/slide.mov
             artifacts/slide-screenshots
             slide.log
+            artifacts/review.mov
+            artifacts/review-screenshots
+            review.log
             build.log
             test.log
             concierge.log

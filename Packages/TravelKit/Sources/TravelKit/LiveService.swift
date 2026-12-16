@@ -78,7 +78,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         try await withCheckedThrowingContinuation { cont in
             session.dataTask(with: req) { data, res, err in
                 if let err { cont.resume(throwing: err); return }
-                guard let http = res as? HTTPURLResponse else { cont.resume(throwing: APIError(status: 0, message: "No answer from the server.")); return }
+                guard let http = res as? HTTPURLResponse else { cont.resume(throwing: APIError(status: 0, message: Fmt.text("No answer from the server."))); return }
                 cont.resume(returning: (data ?? Data(), http))
             }.resume()
         }
@@ -87,7 +87,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
     static func check(_ data: Data, _ res: HTTPURLResponse) throws {
         guard !(200..<300).contains(res.statusCode) else { return }
         let msg = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
-        throw APIError(status: res.statusCode, message: msg ?? "The server answered \(res.statusCode).")
+        throw APIError(status: res.statusCode, message: msg ?? String(format: Fmt.text("The server answered %d."), res.statusCode))
     }
 
     func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {
@@ -95,6 +95,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         req.httpMethod = method
         req.timeoutInterval = method == "GET" ? 20 : 120
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue(Self.language, forHTTPHeaderField: "Accept-Language")
         if let body { req.httpBody = body; req.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         return req
     }
@@ -118,7 +119,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
             cache.save(data, key: key)
             return try Coders.decoder.decode(T.self, from: data)
         } catch is URLError {
-            guard let data = cache.load(key: key) else { throw APIError(status: -1, message: "You're offline, and this isn't saved on the phone yet.") }
+            guard let data = cache.load(key: key) else { throw APIError(status: -1, message: Fmt.text("You're offline, and this isn't saved on the phone yet.")) }
             return try Coders.decoder.decode(T.self, from: data)
         }
     }
@@ -130,6 +131,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     func write(_ method: String, _ path: String, _ body: Body? = [:]) async throws {
         _ = try await raw(request(method, path, body: try body.map { try Coders.encoder.encode($0) }))
     }
+
+    /// The app's language, so what the server writes (review summaries, AI replies, errors) comes back in it.
+    static var language: String { Bundle.main.preferredLocalizations.first.map { $0 == "Base" ? "en" : $0 } ?? "en" }
 
     struct Trips: Decodable { var trips: [TripSummary] }
     struct Tasks: Decodable { var tasks: [TripTask] }
@@ -158,6 +162,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func updateItem(_ id: Int, _ body: Body) async throws -> Item { try await write("PATCH", "/api/items/\(id)", body, as: ItemBox.self).item }
     public func deleteItem(_ id: Int) async throws { try await write("DELETE", "/api/items/\(id)", nil) }
 
+    public func review(trip: Int) async throws -> TripReview { try await get("/api/trips/\(trip)/review", TripReview.self, key: "review-\(trip)") }
+    public func makeReview(trip: Int) async throws -> TripReview { try await write("POST", "/api/trips/\(trip)/review", as: TripReview.self) }
     public func budget(trip: Int) async throws -> BudgetData { try await get("/api/trips/\(trip)/budget", BudgetData.self, key: "budget-\(trip)") }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData { try await write("POST", "/api/trips/\(trip)/expenses", body, as: BudgetData.self) }
     public func deleteExpense(_ id: Int) async throws -> BudgetData { try await write("DELETE", "/api/expenses/\(id)", nil, as: BudgetData.self) }
@@ -214,11 +220,11 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     public func shareCode(trip: Int) async throws -> ShareCode? { try await write("GET", "/api/trips/\(trip)/share", nil, as: CodeBox.self).code }
     public func newShareCode(trip: Int, role: Role) async throws -> ShareCode {
-        guard let c = try await write("POST", "/api/trips/\(trip)/share", ["role": .string(role.rawValue)], as: CodeBox.self).code else { throw APIError(status: 500, message: "No code came back. Try again.") }
+        guard let c = try await write("POST", "/api/trips/\(trip)/share", ["role": .string(role.rawValue)], as: CodeBox.self).code else { throw APIError(status: 500, message: Fmt.text("No code came back. Try again.")) }
         return c
     }
     public func setShareRole(trip: Int, role: Role) async throws -> ShareCode {
-        guard let c = try await write("PATCH", "/api/trips/\(trip)/share", ["role": .string(role.rawValue)], as: CodeBox.self).code else { throw APIError(status: 404, message: "There's no invite code. Make one first.") }
+        guard let c = try await write("PATCH", "/api/trips/\(trip)/share", ["role": .string(role.rawValue)], as: CodeBox.self).code else { throw APIError(status: 404, message: Fmt.text("There's no invite code. Make one first.")) }
         return c
     }
     public func revokeShareCode(trip: Int) async throws { try await write("DELETE", "/api/trips/\(trip)/share", nil) }
@@ -289,7 +295,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
             return data
         } catch is URLError {
             if let data = cache.load(key: key) { return data }
-            throw APIError(status: -1, message: "You're offline, and this file isn't saved on the phone yet.")
+            throw APIError(status: -1, message: Fmt.text("You're offline, and this file isn't saved on the phone yet."))
         }
     }
 

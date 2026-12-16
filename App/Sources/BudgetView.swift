@@ -9,22 +9,22 @@ struct BudgetView: View {
 
     static func label(_ c: String) -> (String, String) {
         switch c {
-        case "flights": ("Flights", "airplane")
-        case "hotels": ("Stays", "bed.double.fill")
-        case "food": ("Food", "fork.knife")
-        case "transport": ("Transport", "car.fill")
-        case "activities": ("Activities", "ticket.fill")
-        case "shopping": ("Shopping", "bag.fill")
-        default: ("Other", "ellipsis.circle.fill")
+        case "flights": (String(localized: "Flights"), "airplane")
+        case "hotels": (String(localized: "Stays"), "bed.double.fill")
+        case "food": (String(localized: "Food"), "fork.knife")
+        case "transport": (String(localized: "Transport"), "car.fill")
+        case "activities": (String(localized: "Activities"), "ticket.fill")
+        case "shopping": (String(localized: "Shopping"), "bag.fill")
+        default: (String(localized: "Other"), "ellipsis.circle.fill")
         }
     }
 
     /// How an expense was paid: the server stores card, cash or other; older free text shows as typed.
     static func payment(_ p: String?) -> String? {
         switch p?.lowercased() {
-        case "card": "Card"
-        case "cash": "Cash"
-        case "other": "Other"
+        case "card": String(localized: "Card")
+        case "cash": String(localized: "Cash")
+        case "other": String(localized: "Other")
         default: p
         }
     }
@@ -106,7 +106,7 @@ struct BudgetView: View {
             HStack {
                 Label(name, systemImage: symbol).font(.system(size: 15, weight: .medium))
                 Spacer()
-                Text("\(Fmt.money(c.spent))\(budget > 0 ? " / \(Fmt.money(budget))" : "")").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(verbatim: "\(Fmt.money(c.spent))\(budget > 0 ? " / \(Fmt.money(budget))" : "")").font(.system(size: 13)).foregroundStyle(Theme.muted)
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -136,7 +136,7 @@ struct ExpenseForm: View {
                 HStack {
                     TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
                         .accessibilityIdentifier("expenseAmount")
-                    Picker("", selection: $currency) { Text("R$").tag("BRL"); Text("US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
+                    Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
                 }
                 Picker("Category", selection: $category) {
                     ForEach(["flights", "hotels", "food", "transport", "activities", "shopping", "other"], id: \.self) { c in

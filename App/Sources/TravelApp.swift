@@ -6,7 +6,12 @@ import TravelKit
 struct TravelApp: App {
     @State private var app = AppModel()
 
-    init() { UNUserNotificationCenter.current().delegate = NotificationDelegate.shared }
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+        // Dates and amounts follow the app's language (and the phone's region); Fmt's own words come from Localizable.
+        Fmt.locale = Locale.current
+        Fmt.text = { NSLocalizedString($0, comment: "") }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -56,7 +61,9 @@ struct RootView: View {
 /// `-demo` on launch (UI tests, screen recordings) uses the made-up trip and never touches the network.
 @MainActor @Observable
 final class AppModel {
-    static let defaultServer = "https://travel.filipe-apps.duckdns.org"
+    /// The one place the app's server lives (sign-in default and the share-link fallback). Installs that saved
+    /// the older travel.filipe-apps.duckdns.org address keep working: the server answers on both names.
+    static let defaultServer = "https://tripola.app"
 
     var service: (any TravelService)?
     var userName: String = ""
@@ -67,7 +74,16 @@ final class AppModel {
     /// Which form the sign-in screen opens on, picked at the end of the intro.
     var authMode: AuthMode = .register
 
-    enum AuthMode: String, CaseIterable { case register = "Create account", signIn = "Sign in", code = "Code" }
+    enum AuthMode: String, CaseIterable {
+        case register = "Create account", signIn = "Sign in", code = "Code"
+        var label: String {
+            switch self {
+            case .register: String(localized: "Create account")
+            case .signIn: String(localized: "Sign in")
+            case .code: String(localized: "Code")
+            }
+        }
+    }
 
     init() {
         let args = ProcessInfo.processInfo.arguments
@@ -93,23 +109,29 @@ final class AppModel {
         if s.isEmpty { s = defaultServer }
         if !s.hasPrefix("http") { s = "https://" + s }
         while s.hasSuffix("/") { s.removeLast() }
-        guard let url = URL(string: s) else { throw APIError(status: 400, message: "That server address doesn't look right.") }
+        guard let url = URL(string: s) else { throw APIError(status: 400, message: String(localized: "That server address doesn't look right.")) }
         return (s, url)
     }
 
-    func pair(server: String, code: String) async throws {
+    func pair(server: String, code: String, then celebrate: @MainActor () async -> Void = {}) async throws {
         let (s, url) = try Self.serverURL(server)
-        finish(try await LiveService.pair(server: url, code: code, deviceName: UIDevice.current.name), s, url)
+        let result = try await LiveService.pair(server: url, code: code, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
     }
 
-    func register(server: String, name: String, email: String, password: String) async throws {
+    func register(server: String, name: String, email: String, password: String, then celebrate: @MainActor () async -> Void = {}) async throws {
         let (s, url) = try Self.serverURL(server)
-        finish(try await LiveService.register(server: url, name: name, email: email, password: password, deviceName: UIDevice.current.name), s, url)
+        let result = try await LiveService.register(server: url, name: name, email: email, password: password, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
     }
 
-    func signIn(server: String, email: String, password: String) async throws {
+    func signIn(server: String, email: String, password: String, then celebrate: @MainActor () async -> Void = {}) async throws {
         let (s, url) = try Self.serverURL(server)
-        finish(try await LiveService.signIn(server: url, email: email, password: password, deviceName: UIDevice.current.name), s, url)
+        let result = try await LiveService.signIn(server: url, email: email, password: password, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
     }
 
     private func finish(_ result: PairResult, _ s: String, _ url: URL) {

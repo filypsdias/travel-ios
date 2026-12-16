@@ -4,7 +4,7 @@ import TravelKit
 /// A red track whose knob (the plane mascot, sadder the further it goes) must be dragged all the way right to confirm, like "slide to power off".
 /// Letting go early springs it back. VoiceOver gets a plain "Delete" action instead of the drag.
 struct SlideToDelete: View {
-    var label = "Slide to delete"
+    var label = String(localized: "Slide to delete")
     var action: () async -> Bool
     @State private var x: CGFloat = 0
     @State private var busy = false
@@ -21,7 +21,7 @@ struct SlideToDelete: View {
                     .overlay(Capsule().strokeBorder(Theme.red.opacity(0.2), lineWidth: 1))
                 Capsule().fill(Theme.red)
                     .frame(width: x + knob + pad * 2)
-                Text(busy ? "Deleting…" : label)
+                Text(busy ? String(localized: "Deleting…") : label)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(busy ? AnyShapeStyle(.white) : AnyShapeStyle(shineStyle))
                     .opacity(busy ? 1 : 1 - p * 1.4)
@@ -181,7 +181,7 @@ struct DeleteTripSheet: View {
                         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 19, weight: .semibold)).foregroundStyle(Theme.red)
                             .frame(width: 46, height: 46).background(Theme.red.opacity(0.14), in: .circle)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(full?.trip.title ?? "This trip").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(full?.trip.title ?? String(localized: "This trip")).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                             if let d = full?.trip.destinations, !d.isEmpty { Text(d).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1) }
                         }
                         Spacer(minLength: 0)
@@ -191,9 +191,9 @@ struct DeleteTripSheet: View {
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Everything in it goes too").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
-                        if plans > 0 { row("calendar", plans == 1 ? "1 plan" : "\(plans) plans") }
-                        if photos > 0 { row("camera", photos == 1 ? "1 photo" : "\(photos) photos") }
-                        row("person.2", others == 0 ? "Only you have access" : others == 1 ? "Access for 1 other person" : "Access for \(others) other people")
+                        if plans > 0 { row("calendar", "\(plans) plans") }
+                        if photos > 0 { row("camera", "\(photos) photos") }
+                        row("person.2", others == 0 ? "Only you have access" : "Access for \(others) other people")
                         Text("Plus its checklist, budget, bookings, documents and notes.")
                             .font(.system(size: 13)).foregroundStyle(Theme.muted).padding(.leading, 30)
                     }
@@ -222,7 +222,7 @@ struct DeleteTripSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    func row(_ symbol: String, _ text: String) -> some View {
+    func row(_ symbol: String, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(Theme.muted).frame(width: 18)
             Text(text).font(.system(size: 16)).foregroundStyle(Theme.ink)

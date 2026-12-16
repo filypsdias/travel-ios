@@ -100,6 +100,13 @@ public protocol TravelService: Sendable {
     /// Make the trip from the draft (places become ideas); returns its id.
     func plannerCreate(draft: PlanDraft) async throws -> Int
 
+    /// The end-of-trip review, saved once on the server (status "none" until it's made).
+    func review(trip: Int) async throws -> TripReview
+    /// Make the review, or remake it (editors only, once the trip has ended; a few times at most).
+    func makeReview(trip: Int) async throws -> TripReview
+    /// Where a review photo's small picture lives (demo trips point at bundled pictures).
+    func reviewPhoto(_ id: Int) -> String
+
     /// A file behind sign-in: photo variants, document files, pass pictures (paths from the server).
     func file(_ path: String) async throws -> Data
     func signOut() async
@@ -126,10 +133,12 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public init(status: Int, message: String) { self.status = status; self.message = message }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
-    public static let offline = APIError(status: -1, message: "You're offline. This change needs a connection.")
+    public static let offline = APIError(status: -1, message: Fmt.text("You're offline. This change needs a connection."))
 }
 
 public extension TravelService {
+    func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
+
     /// Apply one Ask AI proposal through the normal endpoints.
     func apply(_ action: AIAction, trip: Int) async throws {
         switch action.type {
@@ -137,7 +146,7 @@ public extension TravelService {
         case "update_plan": if let id = action.id { _ = try await updateItem(id, action.changes?.object ?? [:]) }
         case "add_task": _ = try await addTask(trip: trip, action.task?.object ?? [:])
         case "add_shopping": _ = try await addShopping(trip: trip, action.item?.object ?? [:])
-        default: throw APIError(status: 400, message: "This suggestion can't be applied.")
+        default: throw APIError(status: 400, message: Fmt.text("This suggestion can't be applied."))
         }
     }
 }

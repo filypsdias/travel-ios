@@ -2,8 +2,10 @@ import SwiftUI
 import TravelKit
 
 /// Signed out: make an account, sign in with email and password, or connect with a one-time code
-/// from the web app (Account → iPhone app). Same sky and plane as the intro: a clean left-aligned
-/// title, soft filled fields with their icon on the right, one blue button, then the other ways in.
+/// from the web app (Account → iPhone app). The form is a white boarding pass with the plane mascot
+/// sitting on its top edge: its eyes follow the email as you type, its wing covers its eyes while you
+/// type a password (one eye peeks if you show it), it looks worried on an error and hops when you're in.
+/// The pass's tear-off stub switches between signing in and creating an account.
 struct PairView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,51 +13,56 @@ struct PairView: View {
     @State private var name = ""
     @State private var email = ""
     @State private var password = ""
-    @State private var repeatPassword = ""
     @State private var showPassword = false
     @State private var signupOpen = true
     @FocusState private var field: Field?
-    enum Field { case name, email, password, repeatPassword, code }
+    enum Field { case name, email, password, code }
     @State private var server = ""
     @State private var busy = false
+    @State private var done = false
     @State private var error: String?
     @State private var showServer = false
     @State private var forgot = false
     @State private var mood: PlaneMascot.Mood = .idle
     @State private var cheer = 0
+    @State private var shake = 0
     @State private var moodTask: Task<Void, Never>?
 
-    static let fill = Color(hex: 0xEDF1F7)
+    static let fill = Color(hex: 0xF3F5FA)
+    static let minPassword = 10
+    /// The floating label stands in for the placeholder, so the fields have none of their own.
+    static let noPrompt = ""
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 topBar
-                hero
-                header
-                form.padding(.top, 24)
+                VStack(spacing: -44) {
+                    PlaneMascot(mood: pose, cheer: cheer, shake: shake, gaze: gaze, size: 168)
+                        .contentShape(.rect)
+                        .onTapGesture {
+                            cheer += 1
+                            play([(.cheer, 1.2), (.idle, 0)])
+                        }
+                        .zIndex(1)
+                    card
+                }
+                .padding(.top, 6)
 
                 if showServer {
                     TextField("Server", text: $server)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .padding(.horizontal, 18).frame(height: 52)
-                        .background(Self.fill, in: .rect(cornerRadius: 16))
-                        .padding(.top, 12)
+                        .background(.white, in: .rect(cornerRadius: 16))
+                        .padding(.top, 14)
+                        .accessibilityIdentifier("serverField")
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
-                if let error {
-                    Label(error, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
-                        .padding(.top, 12)
-                        .transition(.opacity)
-                }
-
-                submitButton.padding(.top, 24)
                 orDivider.padding(.vertical, 20)
                 otherWays
-                footer.padding(.top, 22)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
             .padding(.bottom, 32)
             .animation(Motion.soft, value: app.authMode)
             .animation(Motion.soft, value: showServer)
@@ -75,21 +82,39 @@ struct PairView: View {
         .sheet(isPresented: $forgot) { ForgotPasswordView(server: server, email: email.trimmingCharacters(in: .whitespacesAndNewlines)) }
         .sensoryFeedback(.selection, trigger: app.authMode)
         .sensoryFeedback(.impact(weight: .medium), trigger: cheer)
+        .sensoryFeedback(.error, trigger: shake)
         .onAppear {
             server = app.server
             play([(.wave, 1.6), (.idle, 0)])
         }
         .onChange(of: app.authMode) {
-            error = nil
+            error = nil; done = false
             play([(.fly, 0.7), (.idle, 0)])
         }
+        // Typing again clears the error, so the mascot stops worrying.
+        .onChange(of: email) { if error != nil { withAnimation { error = nil } } }
+        .onChange(of: password) { if error != nil { withAnimation { error = nil } } }
         .task {
             if let url = try? AppModel.serverURL(app.server).1 { signupOpen = await LiveService.signupOpen(server: url) }
             if !signupOpen && app.authMode == .register { app.authMode = .signIn }
         }
     }
 
-    // MARK: Sky, top bar and the plane
+    /// What the mascot does right now: the form wins over the little scripted moods (waving hello, flying between forms).
+    var pose: PlaneMascot.Mood {
+        if done { return .cheer }
+        if field == .password { return showPassword ? .peek : .shy }
+        if error != nil { return .sad }
+        if field == .email || field == .name || field == .code { return .look }
+        return mood
+    }
+
+    var gaze: Double {
+        let text = field == .name ? name : field == .code ? code : email
+        return min(1, Double(text.count) / 28)
+    }
+
+    // MARK: Sky and top bar
 
     var sky: some View {
         ZStack(alignment: .top) {
@@ -102,9 +127,9 @@ struct PairView: View {
 
     var topBar: some View {
         HStack {
-            square("chevron.left", label: "What is Travel?", id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
+            square("chevron.left", label: String(localized: "What is Tripola?"), id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
             Spacer()
-            square("server.rack", label: showServer ? "Hide server" : "Change server", id: "serverToggle", filled: false) {
+            square("server.rack", label: showServer ? String(localized: "Hide server") : String(localized: "Change server"), id: "serverToggle", filled: false) {
                 showServer.toggle()
             }
         }
@@ -124,52 +149,161 @@ struct PairView: View {
         .accessibilityIdentifier(id)
     }
 
-    /// The mascot cruising in from a pin on the left, along a dotted route.
-    var hero: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            let start = CGPoint(x: w * 0.06, y: h * 0.82), end = CGPoint(x: w * 0.6, y: h * 0.5)
-            ZStack(alignment: .topLeading) {
-                Path { p in
-                    p.move(to: start)
-                    p.addQuadCurve(to: end, control: CGPoint(x: w * 0.26, y: h * 0.05))
+    // MARK: The boarding pass
+
+    var card: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                if app.authMode != .code {
+                    segmented
                 }
-                .stroke(Theme.blue.opacity(0.3), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 9]))
-                Image(systemName: "mappin.circle.fill").font(.system(size: 22)).foregroundStyle(Theme.blue, Color.white)
-                    .position(start)
-                PlaneMascot(mood: mood, cheer: cheer, size: 118)
-                    .contentShape(.rect)
-                    .onTapGesture {
-                        cheer += 1
-                        play([(.cheer, 1.2), (.idle, 0)])
-                    }
-                    .position(x: w * 0.74, y: h * 0.48)
+                header.padding(.top, app.authMode == .code ? 4 : 20)
+                form.padding(.top, 22)
+
+                if let error {
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Self.errorInk)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14).padding(.vertical, 11)
+                        .background(Color(hex: 0xFFF0F3), in: .rect(cornerRadius: 14))
+                        .padding(.top, 12)
+                        .transition(.opacity.combined(with: .offset(y: -4)))
+                        .accessibilityIdentifier("authError")
+                }
+
+                if app.authMode == .signIn {
+                    Button("Forgot password?") { field = nil; forgot = true }
+                        .font(.system(size: 14, weight: .semibold))
+                        .tint(Self.link)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, 12)
+                        .accessibilityIdentifier("forgotPassword")
+                }
+
+                submitButton.padding(.top, 18)
+
+                if app.authMode == .register {
+                    Text("By creating an account you agree to the Terms and Privacy Policy.")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 14)
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 48)
+            .padding(.bottom, 22)
+
+            stub
+        }
+        .background {
+            Ticket(stub: Self.stubHeight)
+                .fill(.white, style: FillStyle(eoFill: true))
+                .shadow(color: Theme.ink.opacity(0.04), radius: 1, y: 1)
+                .shadow(color: Theme.ink.opacity(0.14), radius: 30, y: 18)
+        }
+        .animation(Motion.soft, value: error)
+        .animation(Motion.soft, value: app.authMode)
+    }
+
+    static let stubHeight: CGFloat = 58
+    static let link = Color(hex: 0x0062C4)
+    static let errorInk = Color(hex: 0xC7254E)
+    static let success = Color(hex: 0x16703A)
+
+    /// Sign in | Create account, with a white pill that slides between them.
+    @Namespace private var segment
+    var segmented: some View {
+        HStack(spacing: 0) {
+            ForEach([AppModel.AuthMode.signIn, .register], id: \.self) { m in
+                let on = app.authMode == m
+                Button {
+                    if m == .register && !signupOpen { return }
+                    app.authMode = m
+                } label: {
+                    Text(m.label)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(on ? Theme.ink : Theme.muted)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity).frame(height: 36)
+                        .background {
+                            if on {
+                                Capsule().fill(.white)
+                                    .shadow(color: Theme.ink.opacity(0.16), radius: 6, y: 2)
+                                    .matchedGeometryEffect(id: "pill", in: segment)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .disabled(m == .register && !signupOpen)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier(m == .signIn ? "segSignIn" : "segRegister")
             }
         }
-        .frame(height: 150)
-        .accessibilityHidden(true)
+        .padding(4)
+        .background(Self.fill, in: .capsule)
+        .frame(maxWidth: 290)
+        .animation(.interpolatingSpring(stiffness: 420, damping: 34), value: app.authMode)
     }
 
     var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 32, weight: .bold)).kerning(-0.7).foregroundStyle(Theme.ink)
+        VStack(spacing: 6) {
+            Text(title).font(.system(size: 26, weight: .heavy)).kerning(-0.6).foregroundStyle(Theme.ink)
                 .contentTransition(.opacity)
-            Text(subtitle).font(Theme.body).lineSpacing(2).foregroundStyle(Theme.muted)
+            Text(subtitle).font(.system(size: 15)).lineSpacing(1.5).foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     var title: String {
-        switch app.authMode { case .register: "Create account"; case .signIn: "Welcome back"; case .code: "Connect this iPhone" }
+        switch app.authMode { case .register: String(localized: "Create your account"); case .signIn: String(localized: "Welcome back"); case .code: String(localized: "Connect this iPhone") }
     }
 
     var subtitle: String {
         switch app.authMode {
-        case .register: "Free for you and the family. Your trips, bookings and budget, ready for take-off."
-        case .signIn: "Sign in with the email and password you use on the Travel website."
-        case .code: "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code."
+        case .register: String(localized: "Free for you and the family. Your trips, bookings and budget, ready for take-off.")
+        case .signIn: String(localized: "Sign in with the email and password you use on the Tripola website.")
+        case .code: String(localized: "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.")
+        }
+    }
+
+    /// The torn-off stub under the dashed perforation: switch to the other form.
+    var stub: some View {
+        VStack(spacing: 0) {
+            PassPerforation().stroke(Theme.line, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                .frame(height: 2)
+                .padding(.horizontal, 22)
+            HStack(spacing: 8) {
+                Image(systemName: "airplane").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.blue).accessibilityHidden(true)
+                Group {
+                    if app.authMode == .register {
+                        Text("Already have an account?").foregroundStyle(Theme.muted)
+                        Spacer(minLength: 6)
+                        Button("Sign in") { app.authMode = .signIn }.accessibilityIdentifier("toSignIn")
+                    } else if app.authMode == .code {
+                        Text("Have a password?").foregroundStyle(Theme.muted)
+                        Spacer(minLength: 6)
+                        Button("Sign in") { app.authMode = .signIn }.accessibilityIdentifier("toSignIn")
+                    } else if signupOpen {
+                        Text("New to Tripola?").foregroundStyle(Theme.muted)
+                        Spacer(minLength: 6)
+                        Button("Create account") { app.authMode = .register }.accessibilityIdentifier("toRegister")
+                    } else {
+                        Text("Plans, maps and checklists for every trip.").foregroundStyle(Theme.muted)
+                        Spacer(minLength: 0)
+                    }
+                }
+                .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .font(.system(size: 14, weight: .medium))
+            .fontWeight(.semibold)
+            .tint(Self.link)
+            .padding(.horizontal, 22)
+            .frame(height: Self.stubHeight - 2)
         }
     }
 
@@ -180,24 +314,15 @@ struct PairView: View {
         VStack(spacing: 12) {
             switch app.authMode {
             case .register:
-                input("Full name", text: $name, field: .name, icon: "person", id: "regName").textContentType(.name)
-                input("Email address", text: $email, field: .email, icon: "envelope", id: "email")
+                input(String(localized: "Your name"), text: $name, field: .name, icon: "person", id: "regName").textContentType(.name)
+                input(String(localized: "Email address"), text: $email, field: .email, icon: "envelope", id: "email")
                     .textContentType(.emailAddress).keyboardType(.emailAddress)
-                passwordInput("Password (10+ characters)", text: $password, field: .password, id: "password").textContentType(.newPassword)
-                passwordInput("Repeat the password", text: $repeatPassword, field: .repeatPassword, id: "password2").textContentType(.newPassword)
-                if !repeatPassword.isEmpty && repeatPassword != password {
-                    Text("The passwords don't match yet.").font(Theme.small).foregroundStyle(Theme.orange)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                passwordInput(String(localized: "Password (10+ characters)"), text: $password, id: "password").textContentType(.newPassword)
+                Runway(length: password.count, min: Self.minPassword).padding(.top, 2)
             case .signIn:
-                input("Email address", text: $email, field: .email, icon: "envelope", id: "email")
+                input(String(localized: "Email address"), text: $email, field: .email, icon: "envelope", id: "email")
                     .textContentType(.username).keyboardType(.emailAddress)
-                passwordInput("Password", text: $password, field: .password, id: "password").textContentType(.password)
-                Button("Forgot password?") { field = nil; forgot = true }
-                    .font(.system(size: 14, weight: .medium))
-                    .tint(Theme.blue)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .accessibilityIdentifier("forgotPassword")
+                passwordInput(String(localized: "Password"), text: $password, id: "password").textContentType(.password)
             case .code:
                 TextField("XXXX-XXXX", text: $code)
                     .font(.system(size: 28, weight: .semibold, design: .monospaced))
@@ -220,49 +345,80 @@ struct PairView: View {
     }
 
     func input(_ label: String, text: Binding<String>, field f: Field, icon: String, id: String) -> some View {
-        box(f, icon: icon) {
-            TextField(label, text: text)
+        box(f, label: label, icon: icon, filled: !text.wrappedValue.isEmpty) {
+            TextField(Self.noPrompt, text: text)
                 .textInputAutocapitalization(f == .name ? .words : .never)
                 .autocorrectionDisabled()
                 .focused($field, equals: f)
                 .submitLabel(next(after: f) == nil ? .go : .next)
                 .onSubmit { advance(from: f) }
+                .accessibilityLabel(label)
                 .accessibilityIdentifier(id)
+        } trailing: {
+            EmptyView()
         }
     }
 
-    func passwordInput(_ label: String, text: Binding<String>, field f: Field, id: String) -> some View {
-        box(f, icon: nil) {
+    func passwordInput(_ label: String, text: Binding<String>, id: String) -> some View {
+        box(.password, label: label, icon: "lock", filled: !text.wrappedValue.isEmpty) {
             Group {
-                if showPassword { TextField(label, text: text) } else { SecureField(label, text: text) }
+                if showPassword { TextField(Self.noPrompt, text: text) } else { SecureField(Self.noPrompt, text: text) }
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .focused($field, equals: f)
-            .submitLabel(next(after: f) == nil ? .go : .next)
-            .onSubmit { advance(from: f) }
+            .focused($field, equals: .password)
+            .submitLabel(.go)
+            .onSubmit { advance(from: .password) }
+            .accessibilityLabel(label)
             .accessibilityIdentifier(id)
-            Button { showPassword.toggle() } label: {
-                Image(systemName: showPassword ? "eye" : "eye.slash").frame(width: 28, height: 28)
+        } trailing: {
+            Button {
+                showPassword.toggle()
+                // Swapping the secure field for a plain one drops focus; keep typing where you were.
+                if field != .password { field = .password }
+            } label: {
+                Image(systemName: showPassword ? "eye.slash" : "eye").font(.system(size: 17)).frame(width: 40, height: 40)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(field == f ? Theme.blue : Theme.muted.opacity(0.7))
-            .accessibilityLabel(showPassword ? "Hide password" : "Show password")
+            .foregroundStyle(Theme.muted)
+            .accessibilityLabel(showPassword ? String(localized: "Hide password") : String(localized: "Show password"))
+            .accessibilityIdentifier("togglePassword")
         }
     }
 
-    /// A soft grey field that turns white with a blue edge while you type in it.
-    func box<C: View>(_ f: Field, icon: String?, @ViewBuilder content: () -> C) -> some View {
+    /// A soft grey field with its icon on the left and a label that rides up once you type; white with a blue edge while active.
+    func box<C: View, T: View>(_ f: Field, label: String, icon: String, filled: Bool, @ViewBuilder content: () -> C, @ViewBuilder trailing: () -> T) -> some View {
         let on = field == f
+        let up = on || filled
+        let bad = error != nil && (f == .password || f == .email)
         return HStack(spacing: 12) {
-            content()
-            if let icon { Image(systemName: icon).foregroundStyle(on ? Theme.blue : Theme.muted.opacity(0.7)).accessibilityHidden(true) }
+            Image(systemName: icon).font(.system(size: 17))
+                .foregroundStyle(bad ? Self.errorInk : on ? Theme.blue : Theme.muted.opacity(0.8))
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            ZStack(alignment: .leading) {
+                Text(label)
+                    .font(.system(size: up ? 11.5 : 15.5, weight: up ? .semibold : .regular))
+                    .foregroundStyle(bad ? Self.errorInk : up && on ? Self.link : Theme.muted)
+                    .lineLimit(1)
+                    .offset(y: up ? -12 : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                content()
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Theme.ink)
+                    .offset(y: up ? 8 : 0)
+            }
+            trailing()
         }
-        .font(.system(size: 16))
-        .padding(.horizontal, 18).frame(height: 56)
-        .background(on ? Color.white : Self.fill, in: .rect(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(on ? Theme.blue : .clear, lineWidth: 1.5))
-        .shadow(color: on ? Theme.blue.opacity(0.12) : .clear, radius: 10, y: 4)
+        .padding(.leading, 16).padding(.trailing, 6)
+        .frame(height: 58)
+        .background(bad ? Color(hex: 0xFFF6F8) : on ? Color.white : Self.fill, in: .rect(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(bad ? Color(hex: 0xE0567A) : on ? Theme.blue : .clear, lineWidth: 1.5))
+        .background(RoundedRectangle(cornerRadius: 18).stroke(Theme.blue.opacity(on ? 0.14 : 0), lineWidth: 8))
+        .contentShape(.rect)
+        .onTapGesture { field = f }
+        .animation(Motion.follow, value: up)
         .animation(Motion.follow, value: on)
     }
 
@@ -275,36 +431,38 @@ struct PairView: View {
         } label: {
             HStack(spacing: 8) {
                 if busy { ProgressView().tint(.white) }
-                Text(busy ? busyTitle : submitTitle).contentTransition(.opacity)
-                if !busy { Image(systemName: submitSymbol) }
+                if done { Image(systemName: "checkmark").fontWeight(.heavy) }
+                Text(done ? doneTitle : busy ? busyTitle : submitTitle).contentTransition(.opacity)
+                if !busy && !done { Image(systemName: "arrow.right") }
             }
-            .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-            .frame(maxWidth: .infinity).frame(height: 56)
-            .background(Theme.blue.opacity(ready || busy ? 1 : 0.45), in: .rect(cornerRadius: 18))
-            .shadow(color: Theme.blue.opacity(ready ? 0.28 : 0), radius: 14, y: 8)
+            .font(.system(size: 16.5, weight: .semibold)).foregroundStyle(.white)
+            .frame(maxWidth: .infinity).frame(height: 54)
+            .background(done ? Self.success : Theme.blue.opacity(ready || busy ? 1 : 0.45), in: .capsule)
+            .shadow(color: (done ? Self.success : Theme.blue).opacity(ready ? 0.35 : 0), radius: 12, y: 8)
         }
-        .buttonStyle(PressStyle(scale: 0.96))
-        .disabled(!ready || busy)
+        .buttonStyle(PressStyle(scale: 0.97))
+        .disabled(!ready || busy || done)
         .animation(Motion.soft, value: ready)
+        .animation(Motion.soft, value: done)
         .accessibilityIdentifier(app.authMode == .code ? "pairConnect" : "authSubmit")
     }
 
     var orDivider: some View {
         HStack(spacing: 12) {
-            Rectangle().fill(Theme.line).frame(height: 1)
+            Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 1)
             Text("or continue with").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted).fixedSize()
-            Rectangle().fill(Theme.line).frame(height: 1)
+            Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 1)
         }
     }
 
     var otherWays: some View {
         HStack(spacing: 12) {
             if app.authMode == .code {
-                way("Email", symbol: "envelope.fill", tint: Theme.blue, id: "useEmail") { app.authMode = .signIn }
+                way(String(localized: "Email"), symbol: "envelope.fill", tint: Theme.blue, id: "useEmail") { app.authMode = .signIn }
             } else {
-                way("A code", symbol: "qrcode", tint: Theme.blue, id: "useCode") { app.authMode = .code }
+                way(String(localized: "A code"), symbol: "qrcode", tint: Theme.blue, id: "useCode") { app.authMode = .code }
             }
-            way("The demo", symbol: "sparkles", tint: Theme.orange, id: "tryDemo") { withAnimation { app.startDemo() } }
+            way(String(localized: "The demo"), symbol: "sparkles", tint: Theme.orange, id: "tryDemo") { withAnimation { app.startDemo() } }
         }
     }
 
@@ -315,43 +473,22 @@ struct PairView: View {
                 Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
             }
             .frame(maxWidth: .infinity).frame(height: 52)
-            .background(.white, in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line, lineWidth: 1))
-            .shadow(color: .black.opacity(0.04), radius: 8, y: 3)
+            .background(.white, in: .capsule)
+            .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
         }
         .buttonStyle(PressStyle(scale: 0.96))
         .accessibilityIdentifier(id)
     }
 
-    @ViewBuilder
-    var footer: some View {
-        HStack(spacing: 4) {
-            if app.authMode == .register {
-                Text("Already have an account?").foregroundStyle(Theme.muted)
-                Button("Sign in") { app.authMode = .signIn }.accessibilityIdentifier("toSignIn")
-            } else if signupOpen {
-                Text("New to Travel?").foregroundStyle(Theme.muted)
-                Button("Create account") { app.authMode = .register }.accessibilityIdentifier("toRegister")
-            } else if app.authMode == .code {
-                Text("Have a password?").foregroundStyle(Theme.muted)
-                Button("Sign in") { app.authMode = .signIn }.accessibilityIdentifier("toSignIn")
-            }
-        }
-        .font(.system(size: 15))
-        .fontWeight(.medium)
-        .tint(Theme.blue)
-        .frame(maxWidth: .infinity)
-    }
-
     // MARK: Logic
 
-    var submitTitle: String { switch app.authMode { case .register: "Create account"; case .signIn: "Sign in"; case .code: "Connect" } }
-    var submitSymbol: String { switch app.authMode { case .register: "airplane.departure"; case .signIn: "airplane"; case .code: "link" } }
-    var busyTitle: String { switch app.authMode { case .register: "Creating your account…"; case .signIn: "Signing in…"; case .code: "Connecting…" } }
+    var submitTitle: String { switch app.authMode { case .register: String(localized: "Create account"); case .signIn: String(localized: "Sign in"); case .code: String(localized: "Connect") } }
+    var busyTitle: String { switch app.authMode { case .register: String(localized: "Creating your account…"); case .signIn: String(localized: "Signing in…"); case .code: String(localized: "Connecting…") } }
+    var doneTitle: String { app.authMode == .register ? String(localized: "You're all set") : String(localized: "Signed in") }
     var emailOK: Bool { email.contains("@") && email.contains(".") }
     var ready: Bool {
         switch app.authMode {
-        case .register: !name.trimmingCharacters(in: .whitespaces).isEmpty && emailOK && password.count >= 10 && password == repeatPassword
+        case .register: !name.trimmingCharacters(in: .whitespaces).isEmpty && emailOK && password.count >= Self.minPassword
         case .signIn: emailOK && !password.isEmpty
         case .code: code.count == 9
         }
@@ -362,7 +499,6 @@ struct PairView: View {
         switch (app.authMode, f) {
         case (.register, .name): .email
         case (_, .email): .password
-        case (.register, .password): .repeatPassword
         default: nil
         }
     }
@@ -390,16 +526,93 @@ struct PairView: View {
         play([(.fly, 0)])
         defer { busy = false }
         let at = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // Once the server says yes: the green button and the hop for joy, then the app opens.
+        let celebrate: @MainActor () async -> Void = {
+            withAnimation { done = true }
+            cheer += 1
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 750))
+        }
         do {
             switch app.authMode {
-            case .register: try await app.register(server: server, name: name.trimmingCharacters(in: .whitespaces), email: at, password: password)
-            case .signIn: try await app.signIn(server: server, email: at, password: password)
-            case .code: try await app.pair(server: server, code: code)
+            case .register: try await app.register(server: server, name: name.trimmingCharacters(in: .whitespaces), email: at, password: password, then: celebrate)
+            case .signIn: try await app.signIn(server: server, email: at, password: password, then: celebrate)
+            case .code: try await app.pair(server: server, code: code, then: celebrate)
             }
-            cheer += 1
         } catch {
+            done = false
             withAnimation { self.error = error.localizedDescription }
+            shake += 1
             play([(.idle, 0)])
         }
+    }
+}
+
+/// The boarding pass: a rounded card with a half-circle notch cut from each side where the stub tears off.
+struct Ticket: Shape {
+    var stub: CGFloat
+    func path(in r: CGRect) -> Path {
+        var p = Path(roundedRect: r, cornerRadius: 30, style: .continuous)
+        let y = r.maxY - stub
+        p.addEllipse(in: CGRect(x: r.minX - 12, y: y - 12, width: 24, height: 24))
+        p.addEllipse(in: CGRect(x: r.maxX - 12, y: y - 12, width: 24, height: 24))
+        return p
+    }
+}
+
+/// A straight line across its frame, for the dashed perforation.
+private struct PassPerforation: Shape {
+    func path(in r: CGRect) -> Path {
+        Path { p in p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) }
+    }
+}
+
+/// Password length as a runway: the little plane rolls along as it grows and lifts off once it's long enough.
+struct Runway: View {
+    var length: Int
+    var min: Int
+
+    var body: some View {
+        let p = CGFloat(Swift.min(1, Double(length) / 16))
+        let ok = length >= min
+        let tint: Color = ok ? Color(hex: 0x34C759) : length > 5 ? Color(hex: 0xFF9500) : Color(hex: 0xFF5C7A)
+        VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { g in
+                let w = g.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(hex: 0xE8ECF3)).frame(height: 6)
+                    Capsule().fill(tint).frame(width: Swift.max(6, w * p), height: 6)
+                    // Where take-off starts.
+                    Rectangle().fill(.white).frame(width: 2, height: 6).offset(x: w * CGFloat(min) / 16)
+                    Image(systemName: "airplane")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(ok ? PairView.success : Theme.muted)
+                        .frame(width: 24, height: 24)
+                        .background(.white, in: .circle)
+                        .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+                        .rotationEffect(.degrees(ok ? -20 : 0))
+                        .offset(x: w * p - 12, y: ok ? -12 : 0)
+                }
+                .frame(height: 24)
+                .animation(.interpolatingSpring(stiffness: 200, damping: 22), value: length)
+                .animation(.interpolatingSpring(stiffness: 200, damping: 22), value: ok)
+            }
+            .frame(height: 24)
+            HStack(spacing: 6) {
+                Image(systemName: ok ? "checkmark" : "key").font(.system(size: 11, weight: .bold))
+                Text(label)
+            }
+            .font(.system(size: 12.5, weight: .medium))
+            .foregroundStyle(ok ? PairView.success : Theme.muted)
+            .contentTransition(.opacity)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+
+    var label: String {
+        if length == 0 { return String(localized: "At least \(min) characters") }
+        if length < min { return String(localized: "\(min - length) more to go") }
+        return length < 16 ? String(localized: "Good, cleared for take-off") : String(localized: "Strong. Up and away!")
     }
 }

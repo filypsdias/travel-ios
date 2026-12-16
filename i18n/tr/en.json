@@ -1,0 +1,98 @@
+{
+ "%@ \u00b7 %lld travellers": {
+  "one": "%@ \u00b7 %lld traveller",
+  "other": "%@ \u00b7 %lld travellers"
+ },
+ "%lld days": {
+  "one": "%lld day",
+  "other": "%lld days"
+ },
+ "%lld docs to check": {
+  "one": "%lld doc to check",
+  "other": "%lld docs to check"
+ },
+ "%lld more to go": {
+  "one": "%lld more to go",
+  "other": "%lld more to go"
+ },
+ "%lld nights": {
+  "one": "%lld night",
+  "other": "%lld nights"
+ },
+ "%lld notes": {
+  "one": "%lld note",
+  "other": "%lld notes"
+ },
+ "%lld people": {
+  "one": "%lld person",
+  "other": "%lld people"
+ },
+ "%lld people going": {
+  "one": "%lld person going",
+  "other": "%lld people going"
+ },
+ "%lld photos": {
+  "one": "%lld photo",
+  "other": "%lld photos"
+ },
+ "%lld places": {
+  "one": "%lld place",
+  "other": "%lld places"
+ },
+ "%lld plans": {
+  "one": "%lld plan",
+  "other": "%lld plans"
+ },
+ "%lld suggestions to review": {
+  "one": "%lld suggestion to review",
+  "other": "%lld suggestions to review"
+ },
+ "%lld to-dos": {
+  "one": "%lld to-do",
+  "other": "%lld to-dos"
+ },
+ "%lld travellers": {
+  "one": "%lld traveller",
+  "other": "%lld travellers"
+ },
+ "%lld trips": {
+  "one": "%lld trip",
+  "other": "%lld trips"
+ },
+ "+%lld bags": {
+  "one": "+%lld bag",
+  "other": "+%lld bags"
+ },
+ "+%lld extra bags of 23 kg": {
+  "one": "+%lld extra bag of 23 kg",
+  "other": "+%lld extra bags of 23 kg"
+ },
+ "Access for %lld other people": {
+  "one": "Access for %lld other person",
+  "other": "Access for %lld other people"
+ },
+ "All settled up \u00b7 %lld payments": {
+  "one": "All settled up \u00b7 %lld payment",
+  "other": "All settled up \u00b7 %lld payments"
+ },
+ "Create trip with %lld places": {
+  "one": "Create trip with %lld place",
+  "other": "Create trip with %lld places"
+ },
+ "See the plan \u00b7 %lld places": {
+  "one": "See the plan \u00b7 %lld place",
+  "other": "See the plan \u00b7 %lld places"
+ },
+ "Starts in %lld days": {
+  "one": "Starts in %lld day",
+  "other": "Starts in %lld days"
+ },
+ "Uploading %lld photos\u2026": {
+  "one": "Uploading %lld photo\u2026",
+  "other": "Uploading %lld photos\u2026"
+ },
+ "in %lld days": {
+  "one": "in %lld day",
+  "other": "in %lld days"
+ }
+}

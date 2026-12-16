@@ -111,11 +111,11 @@ struct DocRow: View {
                         .frame(width: 40, height: 40).background(Theme.soft, in: .rect(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(doc.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink)
-                        Text([doc.status.label, doc.expires.map { "Expires \(Fmt.short($0)) \(String($0.prefix(4)))" }].compactMap { $0 }.joined(separator: " · "))
+                        Text([doc.status.label, doc.expires.map { String(localized: "Expires \(Fmt.short($0)) \(String($0.prefix(4)))") }].compactMap { $0 }.joined(separator: " · "))
                             .font(Theme.small).foregroundStyle(Theme.muted)
                     }
                     Spacer()
-                    Badge(text: doc.status.label, color: doc.status == .have ? Theme.green : doc.status == .applied ? Theme.blue : Theme.orange)
+                    Badge(verbatim: doc.status.label, color: doc.status == .have ? Theme.green : doc.status == .applied ? Theme.blue : Theme.orange)
                 }
             }
             .buttonStyle(.plain)
@@ -173,7 +173,7 @@ struct DocRow: View {
 
     func upload(_ data: Data, name: String, type: String) async {
         busy = true; defer { busy = false }
-        guard data.count <= 15_000_000 else { model.error = "That file is bigger than 15 MB."; return }
+        guard data.count <= 15_000_000 else { model.error = String(localized: "That file is bigger than 15 MB."); return }
         await model.setTravellers { try await model.service.setDocumentFile(doc.id, data: data, name: name, type: type) }
     }
 
@@ -250,7 +250,7 @@ struct PassCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(pass.carrier ?? pass.title ?? "Pass").font(.system(size: 14, weight: .semibold))
+                Text(pass.carrier ?? pass.title ?? String(localized: "Pass")).font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Text(pass.number ?? "").font(.system(size: 14, weight: .semibold, design: .monospaced))
             }
@@ -285,9 +285,9 @@ struct PassCard: View {
         .shadow(color: color.opacity(0.35), radius: 14, y: 8)
     }
 
-    func field(_ l: String, _ v: String) -> some View {
+    func field(_ l: LocalizedStringKey, _ v: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(l.uppercased()).font(.system(size: 9, weight: .semibold)).opacity(0.75)
+            Text(l).textCase(.uppercase).font(.system(size: 9, weight: .semibold)).opacity(0.75)
             Text(v).font(.system(size: 14, weight: .semibold)).lineLimit(1)
         }
     }
@@ -345,7 +345,7 @@ struct PassView: View {
                 .padding(.bottom, 40)
             }
             .background(color.opacity(0.12).ignoresSafeArea())
-            .navigationTitle(pass.traveller ?? "Boarding pass")
+            .navigationTitle(pass.traveller ?? String(localized: "Boarding pass"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityIdentifier("closePass") }
@@ -373,9 +373,9 @@ struct PassView: View {
     var currentScreen: UIScreen? { (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen }
 
     @ViewBuilder
-    func info(_ l: String, _ v: String?) -> some View {
+    func info(_ l: LocalizedStringKey, _ v: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(l.uppercased()).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.muted)
+            Text(l).textCase(.uppercase).font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.muted)
             Text(v?.isEmpty == false ? v! : "—").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
         }
     }

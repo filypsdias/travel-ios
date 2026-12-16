@@ -99,13 +99,13 @@ struct TodayView: View {
             if let c = full.trip.headerCredit { PhotoCredit(credit: c) }
             Text(full.trip.destinations ?? "").font(Theme.body).foregroundStyle(Theme.muted)
             let people = full.travellers.isEmpty ? (full.trip.travelers ?? 0) : full.travellers.count
-            Text("\(Fmt.range(full.trip.startDate, full.trip.endDate))\(people > 0 ? " · \(people) travellers" : "")")
+            Text(people > 0 ? String(localized: "\(Fmt.range(full.trip.startDate, full.trip.endDate)) · \(people) travellers") : Fmt.range(full.trip.startDate, full.trip.endDate))
                 .font(Theme.small).foregroundStyle(Theme.ink)
             Divider().padding(.vertical, 8)
             HStack(spacing: 12) {
                 Avatars(names: full.members.map(\.name))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Planned by \(owner?.name ?? "you")").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text("Planned by \(owner?.name ?? String(localized: "you"))").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                     Text("\(full.members.count) people · \(full.items.count) plans").font(Theme.small).foregroundStyle(Theme.muted)
                 }
                 Spacer()
@@ -119,12 +119,12 @@ struct TodayView: View {
         let d = Fmt.daysUntil(full.trip.startDate)
         let end = Fmt.daysUntil(full.trip.endDate)
         let (title, sub): (String, String) = {
-            guard let d else { return ("Pick your dates", "Add dates to see the countdown") }
-            if d > 1 { return ("Starts in \(d) days", Fmt.longDate(full.trip.startDate)) }
-            if d == 1 { return ("Starts tomorrow", Fmt.longDate(full.trip.startDate)) }
-            if d == 0 { return ("Starts today", "Have a great trip!") }
-            if let end, end >= 0 { return ("Day \(-d + 1) of \(full.days.count)", "Ends \(Fmt.longDate(full.trip.endDate))") }
-            return ("Trip finished", "Hope it was wonderful")
+            guard let d else { return (String(localized: "Pick your dates"), String(localized: "Add dates to see the countdown")) }
+            if d > 1 { return (String(localized: "Starts in \(d) days"), Fmt.longDate(full.trip.startDate)) }
+            if d == 1 { return (String(localized: "Starts tomorrow"), Fmt.longDate(full.trip.startDate)) }
+            if d == 0 { return (String(localized: "Starts today"), String(localized: "Have a great trip!")) }
+            if let end, end >= 0 { return (String(localized: "Day \(-d + 1) of \(full.days.count)"), String(localized: "Ends \(Fmt.longDate(full.trip.endDate))")) }
+            return (String(localized: "Trip finished"), String(localized: "Hope it was wonderful"))
         }()
         Button { tab = .days } label: {
             HStack(spacing: 16) {
@@ -165,19 +165,19 @@ struct TodayView: View {
             SectionTitle(title: "Trip at a glance")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                 NavigationLink { ChecklistView(list: .todo) } label: {
-                    Tile(symbol: "checklist", color: Theme.blue, value: "\(full.tasks.filter { $0.list == .todo && $0.counts && !$0.done }.count)", label: "To-dos left")
+                    Tile(symbol: "checklist", color: Theme.blue, value: "\(full.tasks.filter { $0.list == .todo && $0.counts && !$0.done }.count)", label: String(localized: "To-dos left"))
                 }
                 NavigationLink { BudgetView() } label: {
                     Tile(symbol: "brazilianrealsign.circle.fill", color: Theme.green,
-                         value: Fmt.money(budget?.totalSpent ?? 0).replacingOccurrences(of: ",00", with: ""), label: "Spent so far")
+                         value: Fmt.money(budget?.totalSpent ?? 0).replacingOccurrences(of: ",00", with: ""), label: String(localized: "Spent so far"))
                 }
                 Button { tab = .docs } label: {
                     Tile(symbol: warnings > 0 ? "exclamationmark.triangle.fill" : "checkmark.shield.fill", color: warnings > 0 ? Theme.orange : Theme.green,
-                         value: warnings > 0 ? "\(warnings)" : "All set", label: warnings > 0 ? "Document alerts" : "Documents")
+                         value: warnings > 0 ? "\(warnings)" : String(localized: "All set"), label: warnings > 0 ? String(localized: "Document alerts") : String(localized: "Documents"))
                 }
                 NavigationLink { ChecklistView(list: .packing) } label: {
                     Tile(symbol: "suitcase.fill", color: Color(hex: 0x7A5AF8),
-                         value: "\(full.tasks.filter { $0.list == .packing && $0.counts && $0.done }.count)/\(full.tasks.filter { $0.list == .packing && $0.counts }.count)", label: "Packed")
+                         value: "\(full.tasks.filter { $0.list == .packing && $0.counts && $0.done }.count)/\(full.tasks.filter { $0.list == .packing && $0.counts }.count)", label: String(localized: "Packed"))
                 }
             }
             .buttonStyle(.press)
@@ -246,7 +246,7 @@ struct PlanRow: View {
         var parts: [String] = []
         if showDate { parts.append(Fmt.weekdayDate(item.startDate)) }
         if let day, item.startDate != day, item.kind == .hotel || item.kind == .car {
-            parts.append(item.endDate == day ? (item.kind == .car ? "Return" : "Check-out") : "Continues")
+            parts.append(item.endDate == day ? (item.kind == .car ? String(localized: "Return") : String(localized: "Check-out")) : String(localized: "Continues"))
         } else if let t = item.startTime { parts.append(Fmt.time(t)) }
         if let l = item.location, !l.isEmpty { parts.append(l) }
         return parts.joined(separator: " · ")

@@ -164,7 +164,15 @@ struct PlannerView: View {
     @State private var camera: MapCameraPosition = .automatic
     @FocusState private var focused: Bool
 
-    enum Tab: String, CaseIterable { case chat = "Chat", plan = "Plan" }
+    enum Tab: String, CaseIterable {
+        case chat = "Chat", plan = "Plan"
+        var label: String {
+            switch self {
+            case .chat: String(localized: "Chat")
+            case .plan: String(localized: "Plan")
+            }
+        }
+    }
 
     init(service: any TravelService, created: @escaping (Int) -> Void) {
         self.service = service; self.created = created
@@ -172,8 +180,8 @@ struct PlannerView: View {
     }
 
     let ideas: [(icon: String, text: String, tint: Color)] = [
-        ("building.2.fill", "New York with a toddler", Theme.blue), ("ticket.fill", "Orlando theme parks", Theme.orange),
-        ("leaf.fill", "Lisbon in spring", Color(hex: 0xE0457B)), ("fork.knife", "Buenos Aires for food", Theme.green),
+        ("building.2.fill", String(localized: "New York with a toddler"), Theme.blue), ("ticket.fill", String(localized: "Orlando theme parks"), Theme.orange),
+        ("leaf.fill", String(localized: "Lisbon in spring"), Color(hex: 0xE0457B)), ("fork.knife", String(localized: "Buenos Aires for food"), Theme.green),
     ]
 
     var body: some View {
@@ -195,7 +203,7 @@ struct PlannerView: View {
                 if model.hasDays {
                     ToolbarItem(placement: .principal) {
                         Picker("View", selection: $tab.animation(Theme.spring)) {
-                            ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            ForEach(Tab.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.segmented).frame(width: 190)
                         .accessibilityIdentifier("plannerTab")
@@ -296,7 +304,7 @@ struct PlannerView: View {
             // Bento: the AI does it all on the big tile, two shortcuts beside it.
             HStack(spacing: 10) {
                 Button { focused = true } label: {
-                    tile(icon: "sparkles", title: "Plan it\nfor me", detail: "Tell me the dream, I do the rest", big: true)
+                    tile(icon: "sparkles", title: String(localized: "Plan it\nfor me"), detail: String(localized: "Tell me the dream, I do the rest"), big: true)
                         .background(LinearGradient(colors: [PlaneMascot.body1, Theme.blue], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .overlay(alignment: .topTrailing) {
                             PlaneMascot(mood: .wave, size: 150).rotationEffect(.degrees(-8)).offset(x: 16, y: 30).allowsHitTesting(false)
@@ -306,8 +314,8 @@ struct PlannerView: View {
                 .buttonStyle(.press)
                 .accessibilityIdentifier("planForMe")
                 VStack(spacing: 10) {
-                    shortcut("beach.umbrella.fill", "Weekend getaway", "2–3 days, close by", [Color(hex: 0xFFE58A), PlaneMascot.sun], ask: "A weekend getaway close to home")
-                    shortcut("creditcard.fill", "Use my miles", "LATAM · Smiles · Azul", [Color(hex: 0xFFD3DD), Color(hex: 0xFF9FB4)], ask: "Where can we fly with our miles?")
+                    shortcut("beach.umbrella.fill", String(localized: "Weekend getaway"), String(localized: "2–3 days, close by"), [Color(hex: 0xFFE58A), PlaneMascot.sun], ask: String(localized: "A weekend getaway close to home"))
+                    shortcut("creditcard.fill", String(localized: "Use my miles"), "LATAM · Smiles · Azul", [Color(hex: 0xFFD3DD), Color(hex: 0xFF9FB4)], ask: String(localized: "Where can we fly with our miles?"))
                 }
             }
             .frame(height: 300)
@@ -465,13 +473,13 @@ struct PlannerView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(d.title.isEmpty ? d.destination : d.title).font(Theme.display(24)).foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("planTitle")
-            Text([d.destination, d.startDate == nil ? "" : Fmt.range(d.startDate, d.endDate), d.travelers.map { "\($0) travellers" } ?? ""]
+            Text([d.destination, d.startDate == nil ? "" : Fmt.range(d.startDate, d.endDate), d.travelers.map { String(localized: "\($0) travellers") } ?? ""]
                 .filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(Theme.small).foregroundStyle(Theme.muted)
-            let tags = [d.pace?.capitalized, d.kids.isEmpty ? nil : "With \(d.kids)"].compactMap { $0 } + d.interests.prefix(4).map { $0.capitalized }
+            let tags = [d.pace?.capitalized, d.kids.isEmpty ? nil : String(localized: "With \(d.kids)")].compactMap { $0 } + d.interests.prefix(4).map { $0.capitalized }
             if !tags.isEmpty {
                 ScrollView(.horizontal) {
-                    HStack(spacing: 6) { ForEach(tags, id: \.self) { Badge(text: $0, color: Theme.blue) } }
+                    HStack(spacing: 6) { ForEach(tags, id: \.self) { Badge(verbatim: $0, color: Theme.blue) } }
                 }
                 .scrollIndicators(.hidden)
             }
@@ -539,7 +547,7 @@ struct PlannerView: View {
                         Circle().fill(Theme.color(for: pin.kind)).frame(width: 30, height: 30)
                             .overlay(Circle().stroke(.white, lineWidth: 3))
                             .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-                        Text("\(pin.n)").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                        Text(verbatim: "\(pin.n)").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
                     }
                 }
                 .annotationTitles(.hidden)
@@ -563,8 +571,8 @@ struct PlannerView: View {
     func dayChips(_ d: PlanDraft) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                chip("All days", on: dayFilter == nil) { dayFilter = nil }
-                ForEach(d.days.indices, id: \.self) { i in chip("Day \(i + 1)", on: dayFilter == i) { dayFilter = i } }
+                chip(String(localized: "All days"), on: dayFilter == nil) { dayFilter = nil }
+                ForEach(d.days.indices, id: \.self) { i in chip(String(localized: "Day \(i + 1)"), on: dayFilter == i) { dayFilter = i } }
             }
         }
         .scrollIndicators(.hidden)
@@ -606,7 +614,7 @@ struct PlannerView: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 8) {
-                if let c = p.estCostBrl { Text(c == 0 ? "Free" : Fmt.money(c)).font(.system(size: 14, weight: .semibold)).foregroundStyle(c == 0 ? Theme.green : Theme.ink) }
+                if let c = p.estCostBrl { Text(c == 0 ? String(localized: "Free") : Fmt.money(c)).font(.system(size: 14, weight: .semibold)).foregroundStyle(c == 0 ? Theme.green : Theme.ink) }
                 Menu { placeActions(di, pi, p) } label: {
                     Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 32, height: 28).contentShape(.rect)
@@ -624,12 +632,12 @@ struct PlannerView: View {
     func placeActions(_ di: Int, _ pi: Int, _ p: PlanPlace) -> some View {
         Button("Swap for something else", systemImage: "arrow.triangle.2.circlepath") {
             withAnimation(Theme.spring) { tab = .chat }
-            send("Swap \(p.name) on day \(di + 1) for something else.")
+            send(String(localized: "Swap \(p.name) on day \(di + 1) for something else."))
         }
         Button("Remove", systemImage: "trash", role: .destructive) { model.remove(day: di, place: pi) }
     }
 
-    func duration(_ m: Int) -> String { m < 60 ? "\(m) min" : m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60)" }
+    func duration(_ m: Int) -> String { m < 60 ? String(localized: "\(m) min") : m % 60 == 0 ? String(localized: "\(m / 60) h") : String(localized: "\(m / 60) h \(m % 60)") }
 
     var createBar: some View {
         let n = model.draft?.placeCount ?? 0
@@ -664,7 +672,7 @@ struct Picks: View {
 
     var answer: [String] {
         let o = otherText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return picked + (other && !o.isEmpty ? ["Other: \(o)"] : [])
+        return picked + (other && !o.isEmpty ? [String(localized: "Other: \(o)")] : [])
     }
 
     var body: some View {
@@ -677,7 +685,7 @@ struct Picks: View {
                     }
                     .accessibilityIdentifier("pick-\(o)")
                 }
-                box("Other", on: other) {
+                box(String(localized: "Other"), on: other) {
                     other.toggle()
                     otherFocused = other
                 }

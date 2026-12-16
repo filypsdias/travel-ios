@@ -1,0 +1,2770 @@
+{
+ "InfoPlist": {
+  "CFBundleDisplayName": {
+   "source": "Tripola",
+   "note": "Bundle display name"
+  },
+  "CFBundleName": {
+   "source": "Tripola",
+   "note": "Bundle name"
+  },
+  "NSPhotoLibraryUsageDescription": {
+   "source": "Tripola adds the photos you pick to your trip and attaches document scans.",
+   "note": "Privacy - Photo Library Usage Description"
+  }
+ },
+ "Localizable": {
+  "%@ %@": {
+   "source": "%1$@ %2$@",
+   "note": ""
+  },
+  "%@ %@ %@": {
+   "source": "%1$@ %2$@ %3$@",
+   "note": ""
+  },
+  "%@ You can change the plans, the checklist and shopping.": {
+   "source": "%@ You can change the plans, the checklist and shopping.",
+   "note": ""
+  },
+  "%@ You can view it, tick things off and add your own items.": {
+   "source": "%@ You can view it, tick things off and add your own items.",
+   "note": ""
+  },
+  "%@ a day": {
+   "source": "%@ a day",
+   "note": ""
+  },
+  "%@ invited you": {
+   "source": "%@ invited you",
+   "note": ""
+  },
+  "%@ is now in your trips.\n%@": {
+   "source": "%1$@ is now in your trips.\n%2$@",
+   "note": ""
+  },
+  "%@ left": {
+   "source": "%@ left",
+   "note": ""
+  },
+  "%@ left for everything else.": {
+   "source": "%@ left for everything else.",
+   "note": ""
+  },
+  "%@ over": {
+   "source": "%@ over",
+   "note": ""
+  },
+  "%@ over budget": {
+   "source": "%@ over budget",
+   "note": ""
+  },
+  "%@ saved": {
+   "source": "%@ saved",
+   "note": ""
+  },
+  "%@ under budget": {
+   "source": "%@ under budget",
+   "note": ""
+  },
+  "%@ · %@": {
+   "source": "%1$@ · %2$@",
+   "note": ""
+  },
+  "%@ · %@ left": {
+   "source": "%1$@ · %2$@ left",
+   "note": ""
+  },
+  "%@ · %@'s trip": {
+   "source": "%1$@ · %2$@'s trip",
+   "note": ""
+  },
+  "%@ · %lld travellers": {
+   "source": "%1$@ · %2$lld travellers",
+   "note": ""
+  },
+  "%@'s trip": {
+   "source": "%@'s trip",
+   "note": ""
+  },
+  "%@'s trip.": {
+   "source": "%@'s trip.",
+   "note": ""
+  },
+  "%@, %@": {
+   "source": "%1$@, %2$@",
+   "note": ""
+  },
+  "%lld": {
+   "source": "%lld",
+   "note": ""
+  },
+  "%lld booked": {
+   "source": "%lld booked",
+   "note": ""
+  },
+  "%lld booked · %lld to book": {
+   "source": "%1$lld booked · %2$lld to book",
+   "note": ""
+  },
+  "%lld days": {
+   "source": "%lld days",
+   "note": ""
+  },
+  "%lld days · %lld places": {
+   "source": "%1$lld days · %2$lld places",
+   "note": ""
+  },
+  "%lld docs to check": {
+   "source": "%lld docs to check",
+   "note": ""
+  },
+  "%lld h": {
+   "source": "%lld h",
+   "note": ""
+  },
+  "%lld h %lld": {
+   "source": "%1$lld h %2$lld",
+   "note": ""
+  },
+  "%lld left": {
+   "source": "%lld left",
+   "note": ""
+  },
+  "%lld min": {
+   "source": "%lld min",
+   "note": ""
+  },
+  "%lld new": {
+   "source": "%lld new",
+   "note": ""
+  },
+  "%lld nights": {
+   "source": "%lld nights",
+   "note": ""
+  },
+  "%lld notes": {
+   "source": "%lld notes",
+   "note": ""
+  },
+  "%lld of %lld booked": {
+   "source": "%1$lld of %2$lld booked",
+   "note": ""
+  },
+  "%lld of %lld done": {
+   "source": "%1$lld of %2$lld done",
+   "note": ""
+  },
+  "%lld people": {
+   "source": "%lld people",
+   "note": ""
+  },
+  "%lld people going": {
+   "source": "%lld people going",
+   "note": ""
+  },
+  "%lld people · %lld plans": {
+   "source": "%1$lld people · %2$lld plans",
+   "note": ""
+  },
+  "%lld photos": {
+   "source": "%lld photos",
+   "note": ""
+  },
+  "%lld places": {
+   "source": "%lld places",
+   "note": ""
+  },
+  "%lld plans": {
+   "source": "%lld plans",
+   "note": ""
+  },
+  "%lld saved": {
+   "source": "%lld saved",
+   "note": ""
+  },
+  "%lld suggestions to review": {
+   "source": "%lld suggestions to review",
+   "note": ""
+  },
+  "%lld to buy": {
+   "source": "%lld to buy",
+   "note": ""
+  },
+  "%lld to check": {
+   "source": "%lld to check",
+   "note": ""
+  },
+  "%lld to-dos": {
+   "source": "%lld to-dos",
+   "note": ""
+  },
+  "%lld travellers": {
+   "source": "%lld travellers",
+   "note": ""
+  },
+  "%lld trips": {
+   "source": "%lld trips",
+   "note": ""
+  },
+  "%lld/%lld packed": {
+   "source": "%1$lld/%2$lld packed",
+   "note": ""
+  },
+  "(you)": {
+   "source": "(you)",
+   "note": ""
+  },
+  "+%lld bags": {
+   "source": "+%lld bags",
+   "note": ""
+  },
+  "+%lld extra bags of 23 kg": {
+   "source": "+%lld extra bags of 23 kg",
+   "note": ""
+  },
+  "2–3 days, close by": {
+   "source": "2–3 days, close by",
+   "note": ""
+  },
+  "13–16 May · 3 travellers": {
+   "source": "13–16 May · 3 travellers",
+   "note": ""
+  },
+  "A JSON file with everything in your account: trips, plans, budget, checklists and travellers. Keep it, or open it in another app.": {
+   "source": "A JSON file with everything in your account: trips, plans, budget, checklists and travellers. Keep it, or open it in another app.",
+   "note": ""
+  },
+  "A code": {
+   "source": "A code",
+   "note": ""
+  },
+  "A free day": {
+   "source": "A free day",
+   "note": ""
+  },
+  "A landmark photo picked from the trip's name": {
+   "source": "A landmark photo picked from the trip's name",
+   "note": ""
+  },
+  "A look back at the days, places, photos and spending, with a short summary written by AI. It's made once and saved for everyone on the trip.": {
+   "source": "A look back at the days, places, photos and spending, with a short summary written by AI. It's made once and saved for everyone on the trip.",
+   "note": ""
+  },
+  "A shared trip.": {
+   "source": "A shared trip.",
+   "note": ""
+  },
+  "A weekend getaway close to home": {
+   "source": "A weekend getaway close to home",
+   "note": ""
+  },
+  "AI": {
+   "source": "AI",
+   "note": ""
+  },
+  "AI Concierge": {
+   "source": "AI Concierge",
+   "note": ""
+  },
+  "AI settings": {
+   "source": "AI settings",
+   "note": ""
+  },
+  "API key": {
+   "source": "API key",
+   "note": ""
+  },
+  "About %@ over budget. Ask the AI for cheaper picks.": {
+   "source": "About %@ over budget. Ask the AI for cheaper picks.",
+   "note": ""
+  },
+  "Accept": {
+   "source": "Accept",
+   "note": ""
+  },
+  "Accept invite": {
+   "source": "Accept invite",
+   "note": ""
+  },
+  "Access": {
+   "source": "Access",
+   "note": ""
+  },
+  "Access for %lld other people": {
+   "source": "Access for %lld other people",
+   "note": ""
+  },
+  "Account": {
+   "source": "Account",
+   "note": ""
+  },
+  "Account and data": {
+   "source": "Account and data",
+   "note": ""
+  },
+  "Activities": {
+   "source": "Activities",
+   "note": ""
+  },
+  "Activities & food": {
+   "source": "Activities & food",
+   "note": ""
+  },
+  "Add": {
+   "source": "Add",
+   "note": ""
+  },
+  "Add a to-do": {
+   "source": "Add a to-do",
+   "note": ""
+  },
+  "Add a to-do to book car seats": {
+   "source": "Add a to-do to book car seats",
+   "note": ""
+  },
+  "Add a traveller": {
+   "source": "Add a traveller",
+   "note": ""
+  },
+  "Add a trip yourself": {
+   "source": "Add a trip yourself",
+   "note": ""
+  },
+  "Add dates to see the countdown": {
+   "source": "Add dates to see the countdown",
+   "note": ""
+  },
+  "Add photos from your library. Everyone on the trip sees them.": {
+   "source": "Add photos from your library. Everyone on the trip sees them.",
+   "note": ""
+  },
+  "Add something to pack": {
+   "source": "Add something to pack",
+   "note": ""
+  },
+  "Add the first ones": {
+   "source": "Add the first ones",
+   "note": ""
+  },
+  "Add the trip yourself": {
+   "source": "Add the trip yourself",
+   "note": ""
+  },
+  "Add things to buy before or during the trip.": {
+   "source": "Add things to buy before or during the trip.",
+   "note": ""
+  },
+  "Add to day": {
+   "source": "Add to day",
+   "note": ""
+  },
+  "Add to shopping": {
+   "source": "Add to shopping",
+   "note": ""
+  },
+  "Add what you spend; dollars convert to reais.": {
+   "source": "Add what you spend; dollars convert to reais.",
+   "note": ""
+  },
+  "Added": {
+   "source": "Added",
+   "note": ""
+  },
+  "Added as an idea": {
+   "source": "Added as an idea",
+   "note": ""
+  },
+  "Added to Checklist: %@": {
+   "source": "Added to Checklist: %@",
+   "note": ""
+  },
+  "Added to Shopping: %@": {
+   "source": "Added to Shopping: %@",
+   "note": ""
+  },
+  "Address": {
+   "source": "Address",
+   "note": ""
+  },
+  "All": {
+   "source": "All",
+   "note": ""
+  },
+  "All bookings": {
+   "source": "All bookings",
+   "note": ""
+  },
+  "All bought": {
+   "source": "All bought",
+   "note": ""
+  },
+  "All days": {
+   "source": "All days",
+   "note": ""
+  },
+  "All done": {
+   "source": "All done",
+   "note": ""
+  },
+  "All good": {
+   "source": "All good",
+   "note": ""
+  },
+  "All set": {
+   "source": "All set",
+   "note": ""
+  },
+  "All settled up": {
+   "source": "All settled up",
+   "note": ""
+  },
+  "All settled up · %lld payments": {
+   "source": "All settled up · %lld payments",
+   "note": ""
+  },
+  "All trips": {
+   "source": "All trips",
+   "note": ""
+  },
+  "Already have an account?": {
+   "source": "Already have an account?",
+   "note": ""
+  },
+  "Amount": {
+   "source": "Amount",
+   "note": ""
+  },
+  "Any language. The suggestions follow it.": {
+   "source": "Any language. The suggestions follow it.",
+   "note": ""
+  },
+  "Anyone with this code can join. It works for 7 days, for as many people as you like.": {
+   "source": "Anyone with this code can join. It works for 7 days, for as many people as you like.",
+   "note": ""
+  },
+  "Applied": {
+   "source": "Applied",
+   "note": ""
+  },
+  "Apply": {
+   "source": "Apply",
+   "note": ""
+  },
+  "Ask AI": {
+   "source": "Ask AI",
+   "note": ""
+  },
+  "Ask about %@": {
+   "source": "Ask about %@",
+   "note": ""
+  },
+  "Ask about this trip": {
+   "source": "Ask about this trip",
+   "note": ""
+  },
+  "Ask about this trip…": {
+   "source": "Ask about this trip…",
+   "note": ""
+  },
+  "Ask anything about the trip": {
+   "source": "Ask anything about the trip",
+   "note": ""
+  },
+  "Ask the owner for a new code.": {
+   "source": "Ask the owner for a new code.",
+   "note": ""
+  },
+  "At a set time": {
+   "source": "At a set time",
+   "note": ""
+  },
+  "Attach": {
+   "source": "Attach",
+   "note": ""
+  },
+  "Automatic": {
+   "source": "Automatic",
+   "note": ""
+  },
+  "Baby clothes, sneakers and electronics at the outlets, at good prices": {
+   "source": "Baby clothes, sneakers and electronics at the outlets, at good prices",
+   "note": ""
+  },
+  "Beaches and parks with shade": {
+   "source": "Beaches and parks with shade",
+   "note": ""
+  },
+  "Before you go": {
+   "source": "Before you go",
+   "note": ""
+  },
+  "Best places": {
+   "source": "Best places",
+   "note": ""
+  },
+  "Biggest expense": {
+   "source": "Biggest expense",
+   "note": ""
+  },
+  "Boarding": {
+   "source": "Boarding",
+   "note": ""
+  },
+  "Boarding pass": {
+   "source": "Boarding pass",
+   "note": ""
+  },
+  "Boarding passes": {
+   "source": "Boarding passes",
+   "note": ""
+  },
+  "Booked total ≈ %@": {
+   "source": "Booked total ≈ %@",
+   "note": ""
+  },
+  "Booking": {
+   "source": "Booking",
+   "note": ""
+  },
+  "Bookings": {
+   "source": "Bookings",
+   "note": ""
+  },
+  "Budget": {
+   "source": "Budget",
+   "note": ""
+  },
+  "Budget · %@": {
+   "source": "Budget · %@",
+   "note": ""
+  },
+  "Buenos Aires for food": {
+   "source": "Buenos Aires for food",
+   "note": ""
+  },
+  "Can edit": {
+   "source": "Can edit",
+   "note": ""
+  },
+  "Cancel": {
+   "source": "Cancel",
+   "note": ""
+  },
+  "Cancel invite": {
+   "source": "Cancel invite",
+   "note": ""
+  },
+  "Car": {
+   "source": "Car",
+   "note": ""
+  },
+  "Card": {
+   "source": "Card",
+   "note": ""
+  },
+  "Cash": {
+   "source": "Cash",
+   "note": ""
+  },
+  "Category": {
+   "source": "Category",
+   "note": ""
+  },
+  "Change server": {
+   "source": "Change server",
+   "note": ""
+  },
+  "Change trip photo": {
+   "source": "Change trip photo",
+   "note": ""
+  },
+  "Chat": {
+   "source": "Chat",
+   "note": ""
+  },
+  "Check-out": {
+   "source": "Check-out",
+   "note": ""
+  },
+  "Checklist": {
+   "source": "Checklist",
+   "note": ""
+  },
+  "Choose a file": {
+   "source": "Choose a file",
+   "note": ""
+  },
+  "Choose a photo": {
+   "source": "Choose a photo",
+   "note": ""
+  },
+  "Clear": {
+   "source": "Clear",
+   "note": ""
+  },
+  "Close": {
+   "source": "Close",
+   "note": ""
+  },
+  "Code": {
+   "source": "Code",
+   "note": ""
+  },
+  "Confirm": {
+   "source": "Confirm",
+   "note": ""
+  },
+  "Confirmation": {
+   "source": "Confirmation",
+   "note": ""
+  },
+  "Confirmation code": {
+   "source": "Confirmation code",
+   "note": ""
+  },
+  "Connect": {
+   "source": "Connect",
+   "note": ""
+  },
+  "Connect this iPhone": {
+   "source": "Connect this iPhone",
+   "note": ""
+  },
+  "Connecting…": {
+   "source": "Connecting…",
+   "note": ""
+  },
+  "Continue": {
+   "source": "Continue",
+   "note": ""
+  },
+  "Continue with %lld": {
+   "source": "Continue with %lld",
+   "note": ""
+  },
+  "Continues": {
+   "source": "Continues",
+   "note": ""
+  },
+  "Copied": {
+   "source": "Copied",
+   "note": ""
+  },
+  "Copy link": {
+   "source": "Copy link",
+   "note": ""
+  },
+  "Costs are the AI's estimates for activities and food, not prices from the places. Places become ideas on the trip; confirm them later.": {
+   "source": "Costs are the AI's estimates for activities and food, not prices from the places. Places become ideas on the trip; confirm them later.",
+   "note": ""
+  },
+  "Couldn't search Wikimedia Commons: %@": {
+   "source": "Couldn't search Wikimedia Commons: %@",
+   "note": ""
+  },
+  "Create": {
+   "source": "Create",
+   "note": ""
+  },
+  "Create account": {
+   "source": "Create account",
+   "note": ""
+  },
+  "Create trip with %lld places": {
+   "source": "Create trip with %lld places",
+   "note": ""
+  },
+  "Creating the trip…": {
+   "source": "Creating the trip…",
+   "note": ""
+  },
+  "Creating your account…": {
+   "source": "Creating your account…",
+   "note": ""
+  },
+  "DAY %lld": {
+   "source": "DAY %lld",
+   "note": ""
+  },
+  "Date": {
+   "source": "Date",
+   "note": ""
+  },
+  "Dates": {
+   "source": "Dates",
+   "note": ""
+  },
+  "Day %lld": {
+   "source": "Day %lld",
+   "note": ""
+  },
+  "Day %lld of %lld": {
+   "source": "Day %1$lld of %2$lld",
+   "note": ""
+  },
+  "Day 2": {
+   "source": "Day 2",
+   "note": ""
+  },
+  "Day 2 of 4": {
+   "source": "Day 2 of 4",
+   "note": ""
+  },
+  "Day by day": {
+   "source": "Day by day",
+   "note": ""
+  },
+  "Day by day, on the map.": {
+   "source": "Day by day, on the map.",
+   "note": ""
+  },
+  "Days": {
+   "source": "Days",
+   "note": ""
+  },
+  "Decline": {
+   "source": "Decline",
+   "note": ""
+  },
+  "Delete": {
+   "source": "Delete",
+   "note": ""
+  },
+  "Delete %@?": {
+   "source": "Delete %@?",
+   "note": ""
+  },
+  "Delete account": {
+   "source": "Delete account",
+   "note": ""
+  },
+  "Delete document": {
+   "source": "Delete document",
+   "note": ""
+  },
+  "Delete goal": {
+   "source": "Delete goal",
+   "note": ""
+  },
+  "Delete list (items move to General)": {
+   "source": "Delete list (items move to General)",
+   "note": ""
+  },
+  "Delete my account": {
+   "source": "Delete my account",
+   "note": ""
+  },
+  "Delete this pass?": {
+   "source": "Delete this pass?",
+   "note": ""
+  },
+  "Delete this photo for everyone?": {
+   "source": "Delete this photo for everyone?",
+   "note": ""
+  },
+  "Delete trip": {
+   "source": "Delete trip",
+   "note": ""
+  },
+  "Delete trip?": {
+   "source": "Delete trip?",
+   "note": ""
+  },
+  "Deleting your account can't be undone.": {
+   "source": "Deleting your account can't be undone.",
+   "note": ""
+  },
+  "Deleting…": {
+   "source": "Deleting…",
+   "note": ""
+  },
+  "Demo trip": {
+   "source": "Demo trip",
+   "note": ""
+  },
+  "Demo trip — changes stay on this iPhone until you close the app": {
+   "source": "Demo trip — changes stay on this iPhone until you close the app",
+   "note": ""
+  },
+  "Demo trip — nothing is saved": {
+   "source": "Demo trip — nothing is saved",
+   "note": ""
+  },
+  "Depart": {
+   "source": "Depart",
+   "note": ""
+  },
+  "Destinations": {
+   "source": "Destinations",
+   "note": ""
+  },
+  "Directions": {
+   "source": "Directions",
+   "note": ""
+  },
+  "Dismiss": {
+   "source": "Dismiss",
+   "note": ""
+  },
+  "Dismissed: %@": {
+   "source": "Dismissed: %@",
+   "note": ""
+  },
+  "Docs": {
+   "source": "Docs",
+   "note": ""
+  },
+  "Document alerts": {
+   "source": "Document alerts",
+   "note": ""
+  },
+  "Documents": {
+   "source": "Documents",
+   "note": ""
+  },
+  "Done": {
+   "source": "Done",
+   "note": ""
+  },
+  "Double-tap to delete. This can't be undone.": {
+   "source": "Double-tap to delete. This can't be undone.",
+   "note": ""
+  },
+  "Drafting 4 days": {
+   "source": "Drafting 4 days",
+   "note": ""
+  },
+  "Due %@": {
+   "source": "Due %@",
+   "note": ""
+  },
+  "Edit": {
+   "source": "Edit",
+   "note": ""
+  },
+  "Edit document": {
+   "source": "Edit document",
+   "note": ""
+  },
+  "Edit plan": {
+   "source": "Edit plan",
+   "note": ""
+  },
+  "Edit preferences": {
+   "source": "Edit preferences",
+   "note": ""
+  },
+  "Email": {
+   "source": "Email",
+   "note": ""
+  },
+  "Email address": {
+   "source": "Email address",
+   "note": ""
+  },
+  "End": {
+   "source": "End",
+   "note": ""
+  },
+  "Ends": {
+   "source": "Ends",
+   "note": ""
+  },
+  "Ends %@": {
+   "source": "Ends %@",
+   "note": ""
+  },
+  "Ends %@ ·": {
+   "source": "Ends %@ ·",
+   "note": ""
+  },
+  "Enter the password you sign in with.": {
+   "source": "Enter the password you sign in with.",
+   "note": ""
+  },
+  "Estimated": {
+   "source": "Estimated",
+   "note": ""
+  },
+  "Every place pinned on the map, with directions, times and reminders before you leave.": {
+   "source": "Every place pinned on the map, with directions, times and reminders before you leave.",
+   "note": ""
+  },
+  "Every trip in one place.": {
+   "source": "Every trip in one place.",
+   "note": ""
+  },
+  "Everyone on the trip sees it, and its price counts in the budget once bought.": {
+   "source": "Everyone on the trip sees it, and its price counts in the budget once bought.",
+   "note": ""
+  },
+  "Everything": {
+   "source": "Everything",
+   "note": ""
+  },
+  "Everything in it goes too": {
+   "source": "Everything in it goes too",
+   "note": ""
+  },
+  "Expenses": {
+   "source": "Expenses",
+   "note": ""
+  },
+  "Expires": {
+   "source": "Expires",
+   "note": ""
+  },
+  "Expires %@ %@": {
+   "source": "Expires %1$@ %2$@",
+   "note": ""
+  },
+  "Export my data": {
+   "source": "Export my data",
+   "note": ""
+  },
+  "Extra bags of 23 kg: %lld": {
+   "source": "Extra bags of 23 kg: %lld",
+   "note": ""
+  },
+  "Facts saved %@": {
+   "source": "Facts saved %@",
+   "note": ""
+  },
+  "Find places": {
+   "source": "Find places",
+   "note": ""
+  },
+  "Finding the places on the map…": {
+   "source": "Finding the places on the map…",
+   "note": ""
+  },
+  "Fit %lld of 100": {
+   "source": "Fit %lld of 100",
+   "note": ""
+  },
+  "Fit mixes your preferences, the price level, the distance and the opening hours from OpenStreetMap. There are no public star ratings here.": {
+   "source": "Fit mixes your preferences, the price level, the distance and the opening hours from OpenStreetMap. There are no public star ratings here.",
+   "note": ""
+  },
+  "Flights": {
+   "source": "Flights",
+   "note": ""
+  },
+  "Flights, stays and the rental car you add show up here.": {
+   "source": "Flights, stays and the rental car you add show up here.",
+   "note": ""
+  },
+  "Food": {
+   "source": "Food",
+   "note": ""
+  },
+  "For someone's own wishes, or a store.": {
+   "source": "For someone's own wishes, or a store.",
+   "note": ""
+  },
+  "For the luggage meter": {
+   "source": "For the luggage meter",
+   "note": ""
+  },
+  "For whom": {
+   "source": "For whom",
+   "note": ""
+  },
+  "Forget my key": {
+   "source": "Forget my key",
+   "note": ""
+  },
+  "Forgot password": {
+   "source": "Forgot password",
+   "note": ""
+  },
+  "Forgot password?": {
+   "source": "Forgot password?",
+   "note": ""
+  },
+  "Free": {
+   "source": "Free",
+   "note": ""
+  },
+  "Free day": {
+   "source": "Free day",
+   "note": ""
+  },
+  "Free for you and the family. Your trips, bookings and budget, ready for take-off.": {
+   "source": "Free for you and the family. Your trips, bookings and budget, ready for take-off.",
+   "note": ""
+  },
+  "Free photos, credited under the trip's title.": {
+   "source": "Free photos, credited under the trip's title.",
+   "note": ""
+  },
+  "From %@": {
+   "source": "From %@",
+   "note": ""
+  },
+  "From %@ (centre)": {
+   "source": "From %@ (centre)",
+   "note": ""
+  },
+  "From %@ to %@": {
+   "source": "From %1$@ to %2$@",
+   "note": ""
+  },
+  "From Wikimedia Commons": {
+   "source": "From Wikimedia Commons",
+   "note": ""
+  },
+  "Gate": {
+   "source": "Gate",
+   "note": ""
+  },
+  "General": {
+   "source": "General",
+   "note": ""
+  },
+  "Get a key": {
+   "source": "Get a key",
+   "note": ""
+  },
+  "Goal": {
+   "source": "Goal",
+   "note": ""
+  },
+  "Goal not found": {
+   "source": "Goal not found",
+   "note": ""
+  },
+  "Good afternoon": {
+   "source": "Good afternoon",
+   "note": ""
+  },
+  "Good evening": {
+   "source": "Good evening",
+   "note": ""
+  },
+  "Good morning": {
+   "source": "Good morning",
+   "note": ""
+  },
+  "Grandma's list": {
+   "source": "Grandma's list",
+   "note": ""
+  },
+  "Happening now": {
+   "source": "Happening now",
+   "note": ""
+  },
+  "Has an expiry date": {
+   "source": "Has an expiry date",
+   "note": ""
+  },
+  "Have a great trip!": {
+   "source": "Have a great trip!",
+   "note": ""
+  },
+  "Have a password?": {
+   "source": "Have a password?",
+   "note": ""
+  },
+  "Hidden: %@": {
+   "source": "Hidden: %@",
+   "note": ""
+  },
+  "Hide password": {
+   "source": "Hide password",
+   "note": ""
+  },
+  "Hide server": {
+   "source": "Hide server",
+   "note": ""
+  },
+  "Hide this place": {
+   "source": "Hide this place",
+   "note": ""
+  },
+  "Hope it was wonderful": {
+   "source": "Hope it was wonderful",
+   "note": ""
+  },
+  "Hours to confirm": {
+   "source": "Hours to confirm",
+   "note": ""
+  },
+  "How far": {
+   "source": "How far",
+   "note": ""
+  },
+  "How much have we spent?": {
+   "source": "How much have we spent?",
+   "note": ""
+  },
+  "How the AI ranked them": {
+   "source": "How the AI ranked them",
+   "note": ""
+  },
+  "How they're ranked": {
+   "source": "How they're ranked",
+   "note": ""
+  },
+  "I couldn't answer that: %@": {
+   "source": "I couldn't answer that: %@",
+   "note": ""
+  },
+  "I have an account": {
+   "source": "I have an account",
+   "note": ""
+  },
+  "Ideas to start": {
+   "source": "Ideas to start",
+   "note": ""
+  },
+  "If an account exists for this email, we sent a link to choose a new password.": {
+   "source": "If an account exists for this email, we sent a link to choose a new password.",
+   "note": ""
+  },
+  "In May, 4 days": {
+   "source": "In May, 4 days",
+   "note": ""
+  },
+  "In your words": {
+   "source": "In your words",
+   "note": ""
+  },
+  "Invite": {
+   "source": "Invite",
+   "note": ""
+  },
+  "Invite code": {
+   "source": "Invite code",
+   "note": ""
+  },
+  "Invite someone who already uses Tripola. They get a card to accept.": {
+   "source": "Invite someone who already uses Tripola. They get a card to accept.",
+   "note": ""
+  },
+  "Invite to %@": {
+   "source": "Invite to %@",
+   "note": ""
+  },
+  "Invited": {
+   "source": "Invited",
+   "note": ""
+  },
+  "Invited · %@ once they accept": {
+   "source": "Invited · %@ once they accept",
+   "note": ""
+  },
+  "It may have been deleted.": {
+   "source": "It may have been deleted.",
+   "note": ""
+  },
+  "Its places go. Suggestions nobody accepted go too; what you accepted stays on your lists.": {
+   "source": "Its places go. Suggestions nobody accepted go too; what you accepted stays on your lists.",
+   "note": ""
+  },
+  "Join": {
+   "source": "Join",
+   "note": ""
+  },
+  "Join \"%@\" on Tripola: %@\nOr open Tripola and enter the code %@. It works for 7 days.": {
+   "source": "Join \"%1$@\" on Tripola: %2$@\nOr open Tripola and enter the code %3$@. It works for 7 days.",
+   "note": ""
+  },
+  "Join a trip": {
+   "source": "Join a trip",
+   "note": ""
+  },
+  "Join a trip with a code": {
+   "source": "Join a trip with a code",
+   "note": ""
+  },
+  "Join the trip to see the days, bookings and checklist together.": {
+   "source": "Join the trip to see the days, bookings and checklist together.",
+   "note": ""
+  },
+  "Join trip": {
+   "source": "Join trip",
+   "note": ""
+  },
+  "Join with code": {
+   "source": "Join with code",
+   "note": ""
+  },
+  "Joins as": {
+   "source": "Joins as",
+   "note": ""
+  },
+  "Kid-friendly": {
+   "source": "Kid-friendly",
+   "note": ""
+  },
+  "Kid-friendly restaurants near the hotel, up to R$ 300 a meal": {
+   "source": "Kid-friendly restaurants near the hotel, up to R$ 300 a meal",
+   "note": ""
+  },
+  "Leave": {
+   "source": "Leave",
+   "note": ""
+  },
+  "Leave the demo": {
+   "source": "Leave the demo",
+   "note": ""
+  },
+  "Leave this trip?": {
+   "source": "Leave this trip?",
+   "note": ""
+  },
+  "Leave trip": {
+   "source": "Leave trip",
+   "note": ""
+  },
+  "Letters and numbers only": {
+   "source": "Letters and numbers only",
+   "note": ""
+  },
+  "Link (optional)": {
+   "source": "Link (optional)",
+   "note": ""
+  },
+  "Lisbon in spring": {
+   "source": "Lisbon in spring",
+   "note": ""
+  },
+  "List": {
+   "source": "List",
+   "note": ""
+  },
+  "Load models": {
+   "source": "Load models",
+   "note": ""
+  },
+  "Look back at the days, photos and spending": {
+   "source": "Look back at the days, photos and spending",
+   "note": ""
+  },
+  "Look further away": {
+   "source": "Look further away",
+   "note": ""
+  },
+  "Luggage": {
+   "source": "Luggage",
+   "note": ""
+  },
+  "Make %@ the owner?": {
+   "source": "Make %@ the owner?",
+   "note": ""
+  },
+  "Make a code": {
+   "source": "Make a code",
+   "note": ""
+  },
+  "Make a code anyone can use to join. It works for 7 days, for as many people as you like.": {
+   "source": "Make a code anyone can use to join. It works for 7 days, for as many people as you like.",
+   "note": ""
+  },
+  "Make owner": {
+   "source": "Make owner",
+   "note": ""
+  },
+  "Make the review": {
+   "source": "Make the review",
+   "note": ""
+  },
+  "Map": {
+   "source": "Map",
+   "note": ""
+  },
+  "Model": {
+   "source": "Model",
+   "note": ""
+  },
+  "Mom added 12 photos": {
+   "source": "Mom added 12 photos",
+   "note": ""
+  },
+  "More": {
+   "source": "More",
+   "note": ""
+  },
+  "More for %@": {
+   "source": "More for %@",
+   "note": ""
+  },
+  "Move to list": {
+   "source": "Move to list",
+   "note": ""
+  },
+  "Must-haves": {
+   "source": "Must-haves",
+   "note": ""
+  },
+  "Name": {
+   "source": "Name",
+   "note": ""
+  },
+  "Name (optional), e.g. US visa": {
+   "source": "Name (optional), e.g. US visa",
+   "note": ""
+  },
+  "Needs a retry": {
+   "source": "Needs a retry",
+   "note": ""
+  },
+  "New York in May, with Theo": {
+   "source": "New York in May, with Theo",
+   "note": ""
+  },
+  "New York with a toddler": {
+   "source": "New York with a toddler",
+   "note": ""
+  },
+  "New York with the family": {
+   "source": "New York with the family",
+   "note": ""
+  },
+  "New York, Orlando, Lisbon…": {
+   "source": "New York, Orlando, Lisbon…",
+   "note": ""
+  },
+  "New code": {
+   "source": "New code",
+   "note": ""
+  },
+  "New document": {
+   "source": "New document",
+   "note": ""
+  },
+  "New expense": {
+   "source": "New expense",
+   "note": ""
+  },
+  "New goal": {
+   "source": "New goal",
+   "note": ""
+  },
+  "New items stay private: only you see them.": {
+   "source": "New items stay private: only you see them.",
+   "note": ""
+  },
+  "New list": {
+   "source": "New list",
+   "note": ""
+  },
+  "New plan": {
+   "source": "New plan",
+   "note": ""
+  },
+  "New to Tripola?": {
+   "source": "New to Tripola?",
+   "note": ""
+  },
+  "New trip": {
+   "source": "New trip",
+   "note": ""
+  },
+  "Next": {
+   "source": "Next",
+   "note": ""
+  },
+  "Next trip": {
+   "source": "Next trip",
+   "note": ""
+  },
+  "Next up": {
+   "source": "Next up",
+   "note": ""
+  },
+  "No": {
+   "source": "No",
+   "note": ""
+  },
+  "No bookings yet": {
+   "source": "No bookings yet",
+   "note": ""
+  },
+  "No budget set": {
+   "source": "No budget set",
+   "note": ""
+  },
+  "No code": {
+   "source": "No code",
+   "note": ""
+  },
+  "No code on this pass": {
+   "source": "No code on this pass",
+   "note": ""
+  },
+  "No code? Ask the trip owner to send one.": {
+   "source": "No code? Ask the trip owner to send one.",
+   "note": ""
+  },
+  "No day yet, keep it as an idea": {
+   "source": "No day yet, keep it as an idea",
+   "note": ""
+  },
+  "No documents yet": {
+   "source": "No documents yet",
+   "note": ""
+  },
+  "No expenses yet": {
+   "source": "No expenses yet",
+   "note": ""
+  },
+  "No landscape photos for “%@”. Try a landmark or a neighbourhood.": {
+   "source": "No landscape photos for “%@”. Try a landmark or a neighbourhood.",
+   "note": ""
+  },
+  "No limit": {
+   "source": "No limit",
+   "note": ""
+  },
+  "No map positions yet": {
+   "source": "No map positions yet",
+   "note": ""
+  },
+  "No photos found for this trip yet. Search for a place.": {
+   "source": "No photos found for this trip yet. Search for a place.",
+   "note": ""
+  },
+  "No photos yet": {
+   "source": "No photos yet",
+   "note": ""
+  },
+  "No places on this day yet": {
+   "source": "No places on this day yet",
+   "note": ""
+  },
+  "No review yet": {
+   "source": "No review yet",
+   "note": ""
+  },
+  "No trip planned": {
+   "source": "No trip planned",
+   "note": ""
+  },
+  "Nobody else can join with it. People already on the trip stay.": {
+   "source": "Nobody else can join with it. People already on the trip stay.",
+   "note": ""
+  },
+  "None yet": {
+   "source": "None yet",
+   "note": ""
+  },
+  "Not on the list until you accept. They don't count in the progress.": {
+   "source": "Not on the list until you accept. They don't count in the progress.",
+   "note": ""
+  },
+  "Not on the list until you accept. They stay out of the totals.": {
+   "source": "Not on the list until you accept. They stay out of the totals.",
+   "note": ""
+  },
+  "Not over yet": {
+   "source": "Not over yet",
+   "note": ""
+  },
+  "Not ticked": {
+   "source": "Not ticked",
+   "note": ""
+  },
+  "Note plans": {
+   "source": "Note plans",
+   "note": ""
+  },
+  "Notes": {
+   "source": "Notes",
+   "note": ""
+  },
+  "Nothing found": {
+   "source": "Nothing found",
+   "note": ""
+  },
+  "Nothing found nearby": {
+   "source": "Nothing found nearby",
+   "note": ""
+  },
+  "Nothing is added until you say yes. Items go to Shopping, to-dos to the Checklist.": {
+   "source": "Nothing is added until you say yes. Items go to Shopping, to-dos to the Checklist.",
+   "note": ""
+  },
+  "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.": {
+   "source": "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.",
+   "note": ""
+  },
+  "Nothing planned. Ask the AI to add something.": {
+   "source": "Nothing planned. Ask the AI to add something.",
+   "note": ""
+  },
+  "Nothing to buy yet": {
+   "source": "Nothing to buy yet",
+   "note": ""
+  },
+  "Nothing yet": {
+   "source": "Nothing yet",
+   "note": ""
+  },
+  "Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.": {
+   "source": "Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.",
+   "note": ""
+  },
+  "Now": {
+   "source": "Now",
+   "note": ""
+  },
+  "Off": {
+   "source": "Off",
+   "note": ""
+  },
+  "Offline": {
+   "source": "Offline",
+   "note": ""
+  },
+  "Offline · showing the copy saved on this iPhone": {
+   "source": "Offline · showing the copy saved on this iPhone",
+   "note": ""
+  },
+  "On": {
+   "source": "On",
+   "note": ""
+  },
+  "On %@": {
+   "source": "On %@",
+   "note": ""
+  },
+  "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.": {
+   "source": "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.",
+   "note": ""
+  },
+  "On this trip · %lld": {
+   "source": "On this trip · %lld",
+   "note": ""
+  },
+  "On this trip · %lld · %lld invited": {
+   "source": "On this trip · %1$lld · %2$lld invited",
+   "note": ""
+  },
+  "Only %@ can share the trip and change who's in": {
+   "source": "Only %@ can share the trip and change who's in",
+   "note": ""
+  },
+  "Only me": {
+   "source": "Only me",
+   "note": ""
+  },
+  "Only you": {
+   "source": "Only you",
+   "note": ""
+  },
+  "Only you have access": {
+   "source": "Only you have access",
+   "note": ""
+  },
+  "Only you see it, and it stays out of the trip's budget.": {
+   "source": "Only you see it, and it stays out of the trip's budget.",
+   "note": ""
+  },
+  "Open booking page": {
+   "source": "Open booking page",
+   "note": ""
+  },
+  "Open trip": {
+   "source": "Open trip",
+   "note": ""
+  },
+  "Open trip ›": {
+   "source": "Open trip ›",
+   "note": ""
+  },
+  "Or add the trip yourself": {
+   "source": "Or add the trip yourself",
+   "note": ""
+  },
+  "Orlando theme parks": {
+   "source": "Orlando theme parks",
+   "note": ""
+  },
+  "Other": {
+   "source": "Other",
+   "note": ""
+  },
+  "Other: %@": {
+   "source": "Other: %@",
+   "note": ""
+  },
+  "Outdoors": {
+   "source": "Outdoors",
+   "note": ""
+  },
+  "Over by %@: add a bag": {
+   "source": "Over by %@: add a bag",
+   "note": ""
+  },
+  "Packed": {
+   "source": "Packed",
+   "note": ""
+  },
+  "Packing": {
+   "source": "Packing",
+   "note": ""
+  },
+  "Page %lld of %lld": {
+   "source": "Page %1$lld of %2$lld",
+   "note": ""
+  },
+  "Paid the most": {
+   "source": "Paid the most",
+   "note": ""
+  },
+  "Paid with": {
+   "source": "Paid with",
+   "note": ""
+  },
+  "Pass": {
+   "source": "Pass",
+   "note": ""
+  },
+  "Passenger": {
+   "source": "Passenger",
+   "note": ""
+  },
+  "Password": {
+   "source": "Password",
+   "note": ""
+  },
+  "Password (10+ characters)": {
+   "source": "Password (10+ characters)",
+   "note": ""
+  },
+  "Past": {
+   "source": "Past",
+   "note": ""
+  },
+  "Past trip": {
+   "source": "Past trip",
+   "note": ""
+  },
+  "People": {
+   "source": "People",
+   "note": ""
+  },
+  "Photo": {
+   "source": "Photo",
+   "note": ""
+  },
+  "Photos": {
+   "source": "Photos",
+   "note": ""
+  },
+  "Photos you add to the trip show up here.": {
+   "source": "Photos you add to the trip show up here.",
+   "note": ""
+  },
+  "Pick all that apply": {
+   "source": "Pick all that apply",
+   "note": ""
+  },
+  "Pick your dates": {
+   "source": "Pick your dates",
+   "note": ""
+  },
+  "Place": {
+   "source": "Place",
+   "note": ""
+  },
+  "Places come from OpenStreetMap (© OpenStreetMap contributors). The AI ranks them; check opening hours and prices before you go.": {
+   "source": "Places come from OpenStreetMap (© OpenStreetMap contributors). The AI ranks them; check opening hours and prices before you go.",
+   "note": ""
+  },
+  "Plan": {
+   "source": "Plan",
+   "note": ""
+  },
+  "Plan a trip with AI": {
+   "source": "Plan a trip with AI",
+   "note": ""
+  },
+  "Plan it\nfor me": {
+   "source": "Plan it\nfor me",
+   "note": ""
+  },
+  "Plan it together.": {
+   "source": "Plan it together.",
+   "note": ""
+  },
+  "Planned by %@": {
+   "source": "Planned by %@",
+   "note": ""
+  },
+  "Plans": {
+   "source": "Plans",
+   "note": ""
+  },
+  "Plans, bookings, budget and documents are all in context. Suggested changes wait for your Apply.": {
+   "source": "Plans, bookings, budget and documents are all in context. Suggested changes wait for your Apply.",
+   "note": ""
+  },
+  "Plans, bookings, maps, checklists and the budget in R$, for the whole family.": {
+   "source": "Plans, bookings, maps, checklists and the budget in R$, for the whole family.",
+   "note": ""
+  },
+  "Playgrounds and indoor fun for a 2-year-old": {
+   "source": "Playgrounds and indoor fun for a 2-year-old",
+   "note": ""
+  },
+  "Plus its checklist, budget, bookings, documents and notes.": {
+   "source": "Plus its checklist, budget, bookings, documents and notes.",
+   "note": ""
+  },
+  "Preferences": {
+   "source": "Preferences",
+   "note": ""
+  },
+  "Preparing your data…": {
+   "source": "Preparing your data…",
+   "note": ""
+  },
+  "Price": {
+   "source": "Price",
+   "note": ""
+  },
+  "Provider": {
+   "source": "Provider",
+   "note": ""
+  },
+  "QR code to join the trip": {
+   "source": "QR code to join the trip",
+   "note": ""
+  },
+  "Quantity: %lld": {
+   "source": "Quantity: %lld",
+   "note": ""
+  },
+  "R$": {
+   "source": "R$",
+   "note": ""
+  },
+  "R$ 10.000": {
+   "source": "R$ 10.000",
+   "note": ""
+  },
+  "Ranked by AI": {
+   "source": "Ranked by AI",
+   "note": ""
+  },
+  "Ready": {
+   "source": "Ready",
+   "note": ""
+  },
+  "Real places from OpenStreetMap, ranked by the AI for “%@”. This takes a few seconds.": {
+   "source": "Real places from OpenStreetMap, ranked by the AI for “%@”. This takes a few seconds.",
+   "note": ""
+  },
+  "Real places near you, ranked by fit, ready on the trip's AI Concierge page.": {
+   "source": "Real places near you, ranked by fit, ready on the trip's AI Concierge page.",
+   "note": ""
+  },
+  "Regenerate": {
+   "source": "Regenerate",
+   "note": ""
+  },
+  "Remind": {
+   "source": "Remind",
+   "note": ""
+  },
+  "Remind me": {
+   "source": "Remind me",
+   "note": ""
+  },
+  "Remove": {
+   "source": "Remove",
+   "note": ""
+  },
+  "Remove %@ from the trip?": {
+   "source": "Remove %@ from the trip?",
+   "note": ""
+  },
+  "Remove file": {
+   "source": "Remove file",
+   "note": ""
+  },
+  "Remove from trip": {
+   "source": "Remove from trip",
+   "note": ""
+  },
+  "Remove reminder": {
+   "source": "Remove reminder",
+   "note": ""
+  },
+  "Replace": {
+   "source": "Replace",
+   "note": ""
+  },
+  "Replay the intro": {
+   "source": "Replay the intro",
+   "note": ""
+  },
+  "Reply": {
+   "source": "Reply",
+   "note": ""
+  },
+  "Return": {
+   "source": "Return",
+   "note": ""
+  },
+  "Review": {
+   "source": "Review",
+   "note": ""
+  },
+  "Save": {
+   "source": "Save",
+   "note": ""
+  },
+  "Save a copy of your data first if you might want it later.": {
+   "source": "Save a copy of your data first if you might want it later.",
+   "note": ""
+  },
+  "Save and search": {
+   "source": "Save and search",
+   "note": ""
+  },
+  "Saved": {
+   "source": "Saved",
+   "note": ""
+  },
+  "Saved for offline": {
+   "source": "Saved for offline",
+   "note": ""
+  },
+  "Saved key %@": {
+   "source": "Saved key %@",
+   "note": ""
+  },
+  "Saved on %@. Later changes to the trip don't change this review.": {
+   "source": "Saved on %@. Later changes to the trip don't change this review.",
+   "note": ""
+  },
+  "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places.": {
+   "source": "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places.",
+   "note": ""
+  },
+  "Say what you want from %@. It ranks real places near your hotel and suggests what to buy and do.": {
+   "source": "Say what you want from %@. It ranks real places near your hotel and suggests what to buy and do.",
+   "note": ""
+  },
+  "Search Wikimedia Commons": {
+   "source": "Search Wikimedia Commons",
+   "note": ""
+  },
+  "Search again": {
+   "source": "Search again",
+   "note": ""
+  },
+  "Searching": {
+   "source": "Searching",
+   "note": ""
+  },
+  "Searching…": {
+   "source": "Searching…",
+   "note": ""
+  },
+  "Seat": {
+   "source": "Seat",
+   "note": ""
+  },
+  "See the plan · %lld places": {
+   "source": "See the plan · %lld places",
+   "note": ""
+  },
+  "Selected": {
+   "source": "Selected",
+   "note": ""
+  },
+  "Send link": {
+   "source": "Send link",
+   "note": ""
+  },
+  "Send on WhatsApp": {
+   "source": "Send on WhatsApp",
+   "note": ""
+  },
+  "Server": {
+   "source": "Server",
+   "note": ""
+  },
+  "Set a time": {
+   "source": "Set a time",
+   "note": ""
+  },
+  "Settings": {
+   "source": "Settings",
+   "note": ""
+  },
+  "Share": {
+   "source": "Share",
+   "note": ""
+  },
+  "Share a trip with family. Everyone sees the same plans, photos and documents.": {
+   "source": "Share a trip with family. Everyone sees the same plans, photos and documents.",
+   "note": ""
+  },
+  "Share by link or WhatsApp": {
+   "source": "Share by link or WhatsApp",
+   "note": ""
+  },
+  "Share the export (%@)": {
+   "source": "Share the export (%@)",
+   "note": ""
+  },
+  "Share trip": {
+   "source": "Share trip",
+   "note": ""
+  },
+  "Shared": {
+   "source": "Shared",
+   "note": ""
+  },
+  "Shared with you": {
+   "source": "Shared with you",
+   "note": ""
+  },
+  "Shopping": {
+   "source": "Shopping",
+   "note": ""
+  },
+  "Show password": {
+   "source": "Show password",
+   "note": ""
+  },
+  "Sightseeing": {
+   "source": "Sightseeing",
+   "note": ""
+  },
+  "Sign in": {
+   "source": "Sign in",
+   "note": ""
+  },
+  "Sign in with the email and password you use on the Tripola website.": {
+   "source": "Sign in with the email and password you use on the Tripola website.",
+   "note": ""
+  },
+  "Sign out of this iPhone": {
+   "source": "Sign out of this iPhone",
+   "note": ""
+  },
+  "Signed in": {
+   "source": "Signed in",
+   "note": ""
+  },
+  "Signed in as %@": {
+   "source": "Signed in as %@",
+   "note": ""
+  },
+  "Signing in…": {
+   "source": "Signing in…",
+   "note": ""
+  },
+  "Skip": {
+   "source": "Skip",
+   "note": ""
+  },
+  "Slide to delete": {
+   "source": "Slide to delete",
+   "note": ""
+  },
+  "Someone": {
+   "source": "Someone",
+   "note": ""
+  },
+  "Something else": {
+   "source": "Something else",
+   "note": ""
+  },
+  "Spending": {
+   "source": "Spending",
+   "note": ""
+  },
+  "Spent": {
+   "source": "Spent",
+   "note": ""
+  },
+  "Spent so far": {
+   "source": "Spent so far",
+   "note": ""
+  },
+  "Start a list": {
+   "source": "Start a list",
+   "note": ""
+  },
+  "Start over": {
+   "source": "Start over",
+   "note": ""
+  },
+  "Starting the search…": {
+   "source": "Starting the search…",
+   "note": ""
+  },
+  "Starts": {
+   "source": "Starts",
+   "note": ""
+  },
+  "Starts in %lld days": {
+   "source": "Starts in %lld days",
+   "note": ""
+  },
+  "Starts today": {
+   "source": "Starts today",
+   "note": ""
+  },
+  "Starts tomorrow": {
+   "source": "Starts tomorrow",
+   "note": ""
+  },
+  "Status": {
+   "source": "Status",
+   "note": ""
+  },
+  "Stays": {
+   "source": "Stays",
+   "note": ""
+  },
+  "Stays on this iPhone": {
+   "source": "Stays on this iPhone",
+   "note": ""
+  },
+  "Still to settle": {
+   "source": "Still to settle",
+   "note": ""
+  },
+  "Store": {
+   "source": "Store",
+   "note": ""
+  },
+  "Stores you like (Nike, Carter's…)": {
+   "source": "Stores you like (Nike, Carter's…)",
+   "note": ""
+  },
+  "Suggested by the AI Concierge": {
+   "source": "Suggested by the AI Concierge",
+   "note": ""
+  },
+  "Suggested for this goal": {
+   "source": "Suggested for this goal",
+   "note": ""
+  },
+  "Summary": {
+   "source": "Summary",
+   "note": ""
+  },
+  "Swap %@ on day %lld for something else.": {
+   "source": "Swap %1$@ on day %2$lld for something else.",
+   "note": ""
+  },
+  "Swap for something else": {
+   "source": "Swap for something else",
+   "note": ""
+  },
+  "Switch to %@": {
+   "source": "Switch to %@",
+   "note": ""
+  },
+  "Tap a pass to pull it out": {
+   "source": "Tap a pass to pull it out",
+   "note": ""
+  },
+  "Tap someone's access to change it, make them owner or remove them.": {
+   "source": "Tap someone's access to change it, make them owner or remove them.",
+   "note": ""
+  },
+  "Tap the stack to switch trips · Pull down to put the pass back": {
+   "source": "Tap the stack to switch trips · Pull down to put the pass back",
+   "note": ""
+  },
+  "Tell me in a few words, e.g. jazz clubs": {
+   "source": "Tell me in a few words, e.g. jazz clubs",
+   "note": ""
+  },
+  "Tell me the dream, I do the rest": {
+   "source": "Tell me the dream, I do the rest",
+   "note": ""
+  },
+  "Tell the AI where you want to go.": {
+   "source": "Tell the AI where you want to go.",
+   "note": ""
+  },
+  "Terminal": {
+   "source": "Terminal",
+   "note": ""
+  },
+  "That code doesn't work. It may have ended or been turned off.": {
+   "source": "That code doesn't work. It may have ended or been turned off.",
+   "note": ""
+  },
+  "That file is bigger than 15 MB.": {
+   "source": "That file is bigger than 15 MB.",
+   "note": ""
+  },
+  "That server address doesn't look right.": {
+   "source": "That server address doesn't look right.",
+   "note": ""
+  },
+  "The AI Concierge will search for": {
+   "source": "The AI Concierge will search for",
+   "note": ""
+  },
+  "The best places for what you want from the trip": {
+   "source": "The best places for what you want from the trip",
+   "note": ""
+  },
+  "The demo": {
+   "source": "The demo",
+   "note": ""
+  },
+  "The key is stored encrypted on your Tripola server, never on this iPhone.": {
+   "source": "The key is stored encrypted on your Tripola server, never on this iPhone.",
+   "note": ""
+  },
+  "The kids' favourites": {
+   "source": "The kids' favourites",
+   "note": ""
+  },
+  "The must-sees, without long queues": {
+   "source": "The must-sees, without long queues",
+   "note": ""
+  },
+  "The review is made the day after the trip ends.": {
+   "source": "The review is made the day after the trip ends.",
+   "note": ""
+  },
+  "The search stopped": {
+   "source": "The search stopped",
+   "note": ""
+  },
+  "The summary couldn't be written this time. Everything else below is saved.": {
+   "source": "The summary couldn't be written this time. Everything else below is saved.",
+   "note": ""
+  },
+  "Their email": {
+   "source": "Their email",
+   "note": ""
+  },
+  "Their private items on this trip are deleted too.": {
+   "source": "Their private items on this trip are deleted too.",
+   "note": ""
+  },
+  "They'll manage sharing and the trip's settings. You stay on the trip and can still edit.": {
+   "source": "They'll manage sharing and the trip's settings. You stay on the trip and can still edit.",
+   "note": ""
+  },
+  "This iPhone and your other devices are signed out.": {
+   "source": "This iPhone and your other devices are signed out.",
+   "note": ""
+  },
+  "This is your own setting; it applies to Ask AI on every trip.": {
+   "source": "This is your own setting; it applies to Ask AI on every trip.",
+   "note": ""
+  },
+  "This trip": {
+   "source": "This trip",
+   "note": ""
+  },
+  "Ticked": {
+   "source": "Ticked",
+   "note": ""
+  },
+  "Time": {
+   "source": "Time",
+   "note": ""
+  },
+  "Times are Brasília time. The reminder is also saved on the website.": {
+   "source": "Times are Brasília time. The reminder is also saved on the website.",
+   "note": ""
+  },
+  "Title": {
+   "source": "Title",
+   "note": ""
+  },
+  "To-dos": {
+   "source": "To-dos",
+   "note": ""
+  },
+  "To-dos left": {
+   "source": "To-dos left",
+   "note": ""
+  },
+  "Today": {
+   "source": "Today",
+   "note": ""
+  },
+  "Transport": {
+   "source": "Transport",
+   "note": ""
+  },
+  "Tripola": {
+   "source": "Tripola",
+   "note": ""
+  },
+  "Trip": {
+   "source": "Trip",
+   "note": ""
+  },
+  "Trip at a glance": {
+   "source": "Trip at a glance",
+   "note": ""
+  },
+  "Trip budget": {
+   "source": "Trip budget",
+   "note": ""
+  },
+  "Trip complete": {
+   "source": "Trip complete",
+   "note": ""
+  },
+  "Trip finished": {
+   "source": "Trip finished",
+   "note": ""
+  },
+  "Trip name, e.g. Summer in Orlando": {
+   "source": "Trip name, e.g. Summer in Orlando",
+   "note": ""
+  },
+  "Trip photo": {
+   "source": "Trip photo",
+   "note": ""
+  },
+  "Trip planner": {
+   "source": "Trip planner",
+   "note": ""
+  },
+  "Trip review": {
+   "source": "Trip review",
+   "note": ""
+  },
+  "Trips only you own are deleted, with their photos and documents.": {
+   "source": "Trips only you own are deleted, with their photos and documents.",
+   "note": ""
+  },
+  "Trips you share are handed to another member, so they keep them.": {
+   "source": "Trips you share are handed to another member, so they keep them.",
+   "note": ""
+  },
+  "Try again": {
+   "source": "Try again",
+   "note": ""
+  },
+  "Try looking further away or with fewer preferences.": {
+   "source": "Try looking further away or with fewer preferences.",
+   "note": ""
+  },
+  "Try one": {
+   "source": "Try one",
+   "note": ""
+  },
+  "Try the demo": {
+   "source": "Try the demo",
+   "note": ""
+  },
+  "Turn off": {
+   "source": "Turn off",
+   "note": ""
+  },
+  "Turn off the invite code?": {
+   "source": "Turn off the invite code?",
+   "note": ""
+  },
+  "Type": {
+   "source": "Type",
+   "note": ""
+  },
+  "Type DELETE": {
+   "source": "Type DELETE",
+   "note": ""
+  },
+  "Type the 8-character code someone sent you, or paste their link.": {
+   "source": "Type the 8-character code someone sent you, or paste their link.",
+   "note": ""
+  },
+  "Undo": {
+   "source": "Undo",
+   "note": ""
+  },
+  "Uploading %lld photos…": {
+   "source": "Uploading %lld photos…",
+   "note": ""
+  },
+  "Use my miles": {
+   "source": "Use my miles",
+   "note": ""
+  },
+  "View": {
+   "source": "View",
+   "note": ""
+  },
+  "View only": {
+   "source": "View only",
+   "note": ""
+  },
+  "Wallet": {
+   "source": "Wallet",
+   "note": ""
+  },
+  "We'll email a link to choose a new password. Open it on this iPhone or any browser, then sign in here with the new password.": {
+   "source": "We'll email a link to choose a new password. Open it on this iPhone or any browser, then sign in here with the new password.",
+   "note": ""
+  },
+  "Website": {
+   "source": "Website",
+   "note": ""
+  },
+  "Weekend getaway": {
+   "source": "Weekend getaway",
+   "note": ""
+  },
+  "Weight": {
+   "source": "Weight",
+   "note": ""
+  },
+  "Welcome back": {
+   "source": "Welcome back",
+   "note": ""
+  },
+  "What is Tripola?": {
+   "source": "What is Tripola?",
+   "note": ""
+  },
+  "What to buy": {
+   "source": "What to buy",
+   "note": ""
+  },
+  "What was it?": {
+   "source": "What was it?",
+   "note": ""
+  },
+  "What would you like from this trip?": {
+   "source": "What would you like from this trip?",
+   "note": ""
+  },
+  "What you add here only you can see, and it stays out of the trip's budget.": {
+   "source": "What you add here only you can see, and it stays out of the trip's budget.",
+   "note": ""
+  },
+  "What you add here only you can see. Your ticks on the shared list are yours too.": {
+   "source": "What you add here only you can see. Your ticks on the shared list are yours too.",
+   "note": ""
+  },
+  "What's it about?": {
+   "source": "What's it about?",
+   "note": ""
+  },
+  "What's on day 3?": {
+   "source": "What's on day 3?",
+   "note": ""
+  },
+  "When": {
+   "source": "When",
+   "note": ""
+  },
+  "Where": {
+   "source": "Where",
+   "note": ""
+  },
+  "Where are we\nflying next?": {
+   "source": "Where are we\nflying next?",
+   "note": ""
+  },
+  "Where can we fly with our miles?": {
+   "source": "Where can we fly with our miles?",
+   "note": ""
+  },
+  "Where do you want to go?": {
+   "source": "Where do you want to go?",
+   "note": ""
+  },
+  "Where to next?": {
+   "source": "Where to next?",
+   "note": ""
+  },
+  "Which day?": {
+   "source": "Which day?",
+   "note": ""
+  },
+  "Which documents are missing?": {
+   "source": "Which documents are missing?",
+   "note": ""
+  },
+  "Who's going": {
+   "source": "Who's going",
+   "note": ""
+  },
+  "With %@": {
+   "source": "With %@",
+   "note": ""
+  },
+  "With the kids": {
+   "source": "With the kids",
+   "note": ""
+  },
+  "Write one": {
+   "source": "Write one",
+   "note": ""
+  },
+  "Writing…": {
+   "source": "Writing…",
+   "note": ""
+  },
+  "Written by AI · %@": {
+   "source": "Written by AI · %@",
+   "note": ""
+  },
+  "XXXX-XXXX": {
+   "source": "XXXX-XXXX",
+   "note": ""
+  },
+  "Yes": {
+   "source": "Yes",
+   "note": ""
+  },
+  "You can edit plans with %@.": {
+   "source": "You can edit plans with %@.",
+   "note": ""
+  },
+  "You can edit the plans too.": {
+   "source": "You can edit the plans too.",
+   "note": ""
+  },
+  "You can follow the plans and keep your own items.": {
+   "source": "You can follow the plans and keep your own items.",
+   "note": ""
+  },
+  "You'll be able to edit": {
+   "source": "You'll be able to edit",
+   "note": ""
+  },
+  "You're in": {
+   "source": "You're in",
+   "note": ""
+  },
+  "You're on this trip · %@": {
+   "source": "You're on this trip · %@",
+   "note": ""
+  },
+  "You: %@": {
+   "source": "You: %@",
+   "note": ""
+  },
+  "Your account has no password, so type DELETE to confirm.": {
+   "source": "Your account has no password, so type DELETE to confirm.",
+   "note": ""
+  },
+  "Your data": {
+   "source": "Your data",
+   "note": ""
+  },
+  "Your password": {
+   "source": "Your password",
+   "note": ""
+  },
+  "Your photos": {
+   "source": "Your photos",
+   "note": ""
+  },
+  "Your private items on this trip are deleted. You can join again with a new code.": {
+   "source": "Your private items on this trip are deleted. You can join again with a new code.",
+   "note": ""
+  },
+  "Your ticks and \"Only you\" items are yours alone": {
+   "source": "Your ticks and \"Only you\" items are yours alone",
+   "note": ""
+  },
+  "Your trip concierge": {
+   "source": "Your trip concierge",
+   "note": ""
+  },
+  "Your trips": {
+   "source": "Your trips",
+   "note": ""
+  },
+  "Zone": {
+   "source": "Zone",
+   "note": ""
+  },
+  "change the plans": {
+   "source": "change the plans",
+   "note": ""
+  },
+  "cities": {
+   "source": "cities",
+   "note": ""
+  },
+  "city": {
+   "source": "city",
+   "note": ""
+  },
+  "day to %@": {
+   "source": "day to %@",
+   "note": ""
+  },
+  "days": {
+   "source": "days",
+   "note": ""
+  },
+  "days to %@": {
+   "source": "days to %@",
+   "note": ""
+  },
+  "flight": {
+   "source": "flight",
+   "note": ""
+  },
+  "flights": {
+   "source": "flights",
+   "note": ""
+  },
+  "for %@": {
+   "source": "for %@",
+   "note": ""
+  },
+  "idea": {
+   "source": "idea",
+   "note": ""
+  },
+  "in %@": {
+   "source": "in %@",
+   "note": ""
+  },
+  "in %lld days": {
+   "source": "in %lld days",
+   "note": ""
+  },
+  "in 7 days": {
+   "source": "in 7 days",
+   "note": ""
+  },
+  "kg": {
+   "source": "kg",
+   "note": ""
+  },
+  "kid-friendly": {
+   "source": "kid-friendly",
+   "note": ""
+  },
+  "km": {
+   "source": "km",
+   "note": ""
+  },
+  "night": {
+   "source": "night",
+   "note": ""
+  },
+  "nights": {
+   "source": "nights",
+   "note": ""
+  },
+  "of %@": {
+   "source": "of %@",
+   "note": ""
+  },
+  "of %@ budget": {
+   "source": "of %@ budget",
+   "note": ""
+  },
+  "or continue with": {
+   "source": "or continue with",
+   "note": ""
+  },
+  "our trip": {
+   "source": "our trip",
+   "note": ""
+  },
+  "photos": {
+   "source": "photos",
+   "note": ""
+  },
+  "places": {
+   "source": "places",
+   "note": ""
+  },
+  "spent so far": {
+   "source": "spent so far",
+   "note": ""
+  },
+  "the owner": {
+   "source": "the owner",
+   "note": ""
+  },
+  "the trip": {
+   "source": "the trip",
+   "note": ""
+  },
+  "this trip": {
+   "source": "this trip",
+   "note": ""
+  },
+  "tick & add own items": {
+   "source": "tick & add own items",
+   "note": ""
+  },
+  "tomorrow": {
+   "source": "tomorrow",
+   "note": ""
+  },
+  "up to %@": {
+   "source": "up to %@",
+   "note": ""
+  },
+  "up to %@ away": {
+   "source": "up to %@ away",
+   "note": ""
+  },
+  "you": {
+   "source": "you",
+   "note": ""
+  },
+  "© OpenStreetMap contributors": {
+   "source": "© OpenStreetMap contributors",
+   "note": ""
+  },
+  "© OpenStreetMap contributors · Apple Maps": {
+   "source": "© OpenStreetMap contributors · Apple Maps",
+   "note": ""
+  },
+  "≈ %@ at %@": {
+   "source": "≈ %1$@ at %2$@",
+   "note": ""
+  },
+  "≈ %@ at today's rate": {
+   "source": "≈ %@ at today's rate",
+   "note": ""
+  },
+  "Activity": {
+   "source": "Activity",
+   "note": "TravelKit label/message"
+  },
+  "Document": {
+   "source": "Document",
+   "note": "TravelKit label/message"
+  },
+  "Flight": {
+   "source": "Flight",
+   "note": "TravelKit label/message"
+  },
+  "Have it": {
+   "source": "Have it",
+   "note": "TravelKit label/message"
+  },
+  "No answer from the server.": {
+   "source": "No answer from the server.",
+   "note": "TravelKit label/message"
+  },
+  "No code came back. Try again.": {
+   "source": "No code came back. Try again.",
+   "note": "TravelKit label/message"
+  },
+  "Note": {
+   "source": "Note",
+   "note": "TravelKit label/message"
+  },
+  "Passport": {
+   "source": "Passport",
+   "note": "TravelKit label/message"
+  },
+  "Stay": {
+   "source": "Stay",
+   "note": "TravelKit label/message"
+  },
+  "The server answered %d.": {
+   "source": "The server answered %d.",
+   "note": "TravelKit label/message"
+  },
+  "There's no invite code. Make one first.": {
+   "source": "There's no invite code. Make one first.",
+   "note": "TravelKit label/message"
+  },
+  "This suggestion can't be applied.": {
+   "source": "This suggestion can't be applied.",
+   "note": "TravelKit label/message"
+  },
+  "To get": {
+   "source": "To get",
+   "note": "TravelKit label/message"
+  },
+  "Travel insurance": {
+   "source": "Travel insurance",
+   "note": "TravelKit label/message"
+  },
+  "Visa": {
+   "source": "Visa",
+   "note": "TravelKit label/message"
+  },
+  "You're offline, and this file isn't saved on the phone yet.": {
+   "source": "You're offline, and this file isn't saved on the phone yet.",
+   "note": "TravelKit label/message"
+  },
+  "You're offline, and this isn't saved on the phone yet.": {
+   "source": "You're offline, and this isn't saved on the phone yet.",
+   "note": "TravelKit label/message"
+  },
+  "You're offline. This change needs a connection.": {
+   "source": "You're offline. This change needs a connection.",
+   "note": "TravelKit label/message"
+  },
+  "Idea": {
+   "source": "Idea",
+   "note": "TravelKit label/message"
+  },
+  "Planned": {
+   "source": "Planned",
+   "note": "TravelKit label/message"
+  },
+  "Booked": {
+   "source": "Booked",
+   "note": "TravelKit label/message"
+  },
+  "Cancelled": {
+   "source": "Cancelled",
+   "note": "TravelKit label/message"
+  },
+  "Owner": {
+   "source": "Owner",
+   "note": "TravelKit label/message"
+  },
+  "Dates to choose": {
+   "source": "Dates to choose",
+   "note": "TravelKit label/message"
+  },
+  "Create your account": {
+   "source": "Create your account",
+   "note": ""
+  },
+  "Your name": {
+   "source": "Your name",
+   "note": ""
+  },
+  "By creating an account you agree to the Terms and Privacy Policy.": {
+   "source": "By creating an account you agree to the Terms and Privacy Policy.",
+   "note": ""
+  },
+  "Plans, maps and checklists for every trip.": {
+   "source": "Plans, maps and checklists for every trip.",
+   "note": ""
+  },
+  "You're all set": {
+   "source": "You're all set",
+   "note": ""
+  },
+  "At least %lld characters": {
+   "source": "At least %lld characters",
+   "note": ""
+  },
+  "%lld more to go": {
+   "source": "%lld more to go",
+   "note": ""
+  },
+  "Good, cleared for take-off": {
+   "source": "Good, cleared for take-off",
+   "note": ""
+  },
+  "Strong. Up and away!": {
+   "source": "Strong. Up and away!",
+   "note": ""
+  }
+ }
+}

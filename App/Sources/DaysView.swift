@@ -39,7 +39,7 @@ struct DaysView: View {
                 .tabViewStyle(.page(indexDisplayMode: .never))
             }
             .screenBackground()
-            .navigationTitle(day.isEmpty ? "Days" : Fmt.longDate(day))
+            .navigationTitle(day.isEmpty ? String(localized: "Days") : Fmt.longDate(day))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if model.canEdit {
@@ -71,7 +71,7 @@ struct DaysView: View {
                             Circle().fill(Theme.color(for: item.kind)).frame(width: 34, height: 34)
                                 .overlay(Circle().stroke(.white, lineWidth: 3))
                                 .shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-                            Text("\(i + 1)").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+                            Text(verbatim: "\(i + 1)").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
                         }
                     }
                     .buttonStyle(.press)

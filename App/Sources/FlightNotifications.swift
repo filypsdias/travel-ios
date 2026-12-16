@@ -11,7 +11,7 @@ import TravelKit
 /// it's open, and whenever iOS lets it refresh in the background.
 @MainActor
 enum FlightNotifications {
-    static let refreshTask = "com.filypsdias.travel.flight-alerts"
+    static let refreshTask = "com.filypsdias.tripola.flight-alerts"
     static let prefix = "flight-"
     private static let ledgerKey = "flightAlertLedger"
 
@@ -49,8 +49,8 @@ enum FlightNotifications {
 
     static func sendTest() async {
         let c = UNMutableNotificationContent()
-        c.title = "Notifications are on"
-        c.body = "You'll get your flight alerts here."
+        c.title = String(localized: "Notifications are on")
+        c.body = String(localized: "You'll get your flight alerts here.")
         c.sound = .default
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "test", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)))
     }
@@ -107,7 +107,7 @@ struct NotificationsView: View {
                     }
                     .accessibilityIdentifier("notifyTest")
                 case .denied:
-                    Label("Notifications are off for Travel", systemImage: "bell.slash").foregroundStyle(Theme.orange)
+                    Label("Notifications are off for Tripola", systemImage: "bell.slash").foregroundStyle(Theme.orange)
                     Button("Open iPhone Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }
@@ -118,7 +118,7 @@ struct NotificationsView: View {
             } header: {
                 Text("This iPhone")
             } footer: {
-                Text("Check-in and airport reminders are set on the iPhone, so they arrive even offline. Updates, take-off and landing arrive when Travel checks: every 2 minutes while it's open, and in the background when iOS allows, which can be late.")
+                Text("Check-in and airport reminders are set on the iPhone, so they arrive even offline. Updates, take-off and landing arrive when Tripola checks: every 2 minutes while it's open, and in the background when iOS allows, which can be late.")
             }
             Section {
                 Toggle("Check in", isOn: $prefs.checkin.on).accessibilityIdentifier("notifyCheckin")
@@ -175,6 +175,6 @@ struct NotificationsView: View {
     }
 
     static func hours(_ h: Double) -> String {
-        h == h.rounded() ? "\(Int(h)) hours before" : "\(Int(h))½ hours before"
+        h == h.rounded() ? String(localized: "\(Int(h)) hours before") : String(localized: "\(Int(h))½ hours before")
     }
 }
