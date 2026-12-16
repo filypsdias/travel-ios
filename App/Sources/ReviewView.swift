@@ -81,7 +81,7 @@ struct ReviewView: View {
                     Label("Trip complete", systemImage: "checkmark.seal.fill")
                         .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 10).frame(height: 26)
-                        .glassEffect(.regular.tint(.white.opacity(0.18)), in: .capsule)
+                        .background(.black.opacity(0.45), in: .capsule)
                     Text(t?.title ?? title).font(Theme.display(30)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.7)
                     if let t {
                         Text([Fmt.range(t.startDate, t.endDate), days > 0 ? "\(days) days" : nil].compactMap { $0 }.joined(separator: " · "))
@@ -403,10 +403,10 @@ struct ReviewView: View {
 
     func kidsCard(_ kids: [TripReview.AI.Kid]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(kids, id: \.name) { k in
+            ForEach(Array(kids.enumerated()), id: \.element.name) { i, k in
                 HStack(alignment: .top, spacing: 12) {
                     Text(String(k.name.prefix(1))).font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: 36, height: 36).background(Covers.gradient(seed: k.name.count), in: .circle)
+                        .frame(width: 36, height: 36).background(Covers.gradient(seed: i + 1), in: .circle)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(k.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                         ReviewChips(items: k.moments)
