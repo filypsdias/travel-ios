@@ -271,7 +271,7 @@ public actor DemoService: TravelService {
         let e = email.trimmingCharacters(in: .whitespaces).lowercased()
         guard e.contains("@"), e.contains(".") else { throw APIError(status: 400, message: "Enter a valid email address.") }
         // In the demo, addresses at example.com have accounts; anything else gets the server's answer for "no account".
-        guard e.hasSuffix("@example.com") else { throw APIError(status: 404, message: "No Travel account uses that email. Send them the invite code instead.") }
+        guard e.hasSuffix("@example.com") else { throw APIError(status: 404, message: "No Tripola account uses that email. Send them the invite code instead.") }
         if full.members.contains(where: { $0.email == e }) { throw APIError(status: 409, message: "They're already on this trip.") }
         if (full.invites ?? []).contains(where: { $0.email == e }) { throw APIError(status: 409, message: "You already invited them.") }
         let name = e.components(separatedBy: "@").first?.capitalized ?? e
@@ -436,7 +436,7 @@ public enum DemoData {
 
     static func shareCode(today: Date, role: Role, code: String) -> ShareCode {
         let f = ISO8601DateFormatter()
-        return ShareCode(code: code, link: "https://travel.example.com/j/\(code)", role: role, createdAt: f.string(from: today), expiresAt: f.string(from: today.addingTimeInterval(7 * 86_400)))
+        return ShareCode(code: code, link: "https://tripola.app/j/\(code)", role: role, createdAt: f.string(from: today), expiresAt: f.string(from: today.addingTimeInterval(7 * 86_400)))
     }
     static func card(_ t: Trip, owner: String) -> InviteTrip {
         InviteTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, ownerName: owner, memberCount: nil)

@@ -1,7 +1,7 @@
 import SwiftUI
 import TravelKit
 
-/// Airbnb-style tokens with the Travel blue accent: light, photo-led, generous whitespace, modest weights.
+/// Airbnb-style tokens with the Tripola blue accent: light, photo-led, generous whitespace, modest weights.
 enum Theme {
     static let blue = Color(hex: 0x0A84FF)
     static let ink = Color(hex: 0x0B1220)

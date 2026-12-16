@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Travel's mascot: a chubby little plane drawn from shapes. How it looks and moves lives only here,
+/// Tripola's mascot: a chubby little plane drawn from shapes. How it looks and moves lives only here,
 /// so a Rive animation can replace this one view later without touching the screens that use it.
 struct PlaneMascot: View {
     /// `look`: reads along a field (see `gaze`). `shy`: the near wing covers both eyes, for typing a password.

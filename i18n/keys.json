@@ -1,15 +1,15 @@
 {
  "InfoPlist": {
   "CFBundleDisplayName": {
-   "source": "Travel",
+   "source": "Tripola",
    "note": "Bundle display name"
   },
   "CFBundleName": {
-   "source": "Travel",
+   "source": "Tripola",
    "note": "Bundle name"
   },
   "NSPhotoLibraryUsageDescription": {
-   "source": "Travel adds the photos you pick to your trip and attaches document scans.",
+   "source": "Tripola adds the photos you pick to your trip and attaches document scans.",
    "note": "Privacy - Photo Library Usage Description"
   }
  },
@@ -1138,8 +1138,8 @@
    "source": "Invite code",
    "note": ""
   },
-  "Invite someone who already uses Travel. They get a card to accept.": {
-   "source": "Invite someone who already uses Travel. They get a card to accept.",
+  "Invite someone who already uses Tripola. They get a card to accept.": {
+   "source": "Invite someone who already uses Tripola. They get a card to accept.",
    "note": ""
   },
   "Invite to %@": {
@@ -1166,8 +1166,8 @@
    "source": "Join",
    "note": ""
   },
-  "Join \"%@\" on Travel: %@\nOr open Travel and enter the code %@. It works for 7 days.": {
-   "source": "Join \"%1$@\" on Travel: %2$@\nOr open Travel and enter the code %3$@. It works for 7 days.",
+  "Join \"%@\" on Tripola: %@\nOr open Tripola and enter the code %@. It works for 7 days.": {
+   "source": "Join \"%1$@\" on Tripola: %2$@\nOr open Tripola and enter the code %3$@. It works for 7 days.",
    "note": ""
   },
   "Join a trip": {
@@ -1354,8 +1354,8 @@
    "source": "New plan",
    "note": ""
   },
-  "New to Travel?": {
-   "source": "New to Travel?",
+  "New to Tripola?": {
+   "source": "New to Tripola?",
    "note": ""
   },
   "New trip": {
@@ -1502,8 +1502,8 @@
    "source": "Nothing yet",
    "note": ""
   },
-  "Notifications are off for Travel. Turn them on in Settings → Apps → Travel.": {
-   "source": "Notifications are off for Travel. Turn them on in Settings → Apps → Travel.",
+  "Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.": {
+   "source": "Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.",
    "note": ""
   },
   "Now": {
@@ -1530,8 +1530,8 @@
    "source": "On %@",
    "note": ""
   },
-  "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code.": {
-   "source": "On the Travel website, open Account → iPhone app → Connect iPhone, then type the 8-character code.",
+  "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.": {
+   "source": "On the Tripola website, open Account → iPhone app → Connect iPhone, then type the 8-character code.",
    "note": ""
   },
   "On this trip · %lld": {
@@ -1942,8 +1942,8 @@
    "source": "Sign in",
    "note": ""
   },
-  "Sign in with the email and password you use on the Travel website.": {
-   "source": "Sign in with the email and password you use on the Travel website.",
+  "Sign in with the email and password you use on the Tripola website.": {
+   "source": "Sign in with the email and password you use on the Tripola website.",
    "note": ""
   },
   "Sign out of this iPhone": {
@@ -2118,8 +2118,8 @@
    "source": "The demo",
    "note": ""
   },
-  "The key is stored encrypted on your Travel server, never on this iPhone.": {
-   "source": "The key is stored encrypted on your Travel server, never on this iPhone.",
+  "The key is stored encrypted on your Tripola server, never on this iPhone.": {
+   "source": "The key is stored encrypted on your Tripola server, never on this iPhone.",
    "note": ""
   },
   "The kids' favourites": {
@@ -2198,8 +2198,8 @@
    "source": "Transport",
    "note": ""
   },
-  "Travel": {
-   "source": "Travel",
+  "Tripola": {
+   "source": "Tripola",
    "note": ""
   },
   "Trip": {
@@ -2326,8 +2326,8 @@
    "source": "Welcome back",
    "note": ""
   },
-  "What is Travel?": {
-   "source": "What is Travel?",
+  "What is Tripola?": {
+   "source": "What is Tripola?",
    "note": ""
   },
   "What to buy": {

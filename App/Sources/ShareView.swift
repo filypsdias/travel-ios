@@ -3,7 +3,7 @@ import UIKit
 import TravelKit
 
 // Sharing a trip between accounts (src/sharing.mjs on the server). The owner shares with an invite code
-// (link, WhatsApp or read out; 7 days, any number of uses) or invites someone who already uses Travel by
+// (link, WhatsApp or read out; 7 days, any number of uses) or invites someone who already uses Tripola by
 // email, who then accepts on their trips page. Owners manage people; editors change plans; viewers look,
 // tick the checklist for themselves and keep their own private items.
 //
@@ -350,7 +350,7 @@ struct ShareCodeView: View {
                         .buttonStyle(.press)
                         .sensoryFeedback(.success, trigger: copied) { _, new in new }
                         .accessibilityIdentifier("copyLink")
-                        ShareLink(item: URL(string: code.link) ?? URL(string: "https://travel.filipe-apps.duckdns.org")!, message: Text(message(code))) {
+                        ShareLink(item: URL(string: code.link) ?? URL(string: AppModel.defaultServer)!, message: Text(message(code))) {
                             GhostLabel(title: String(localized: "More"), symbol: "square.and.arrow.up")
                         }
                         .buttonStyle(.press)
@@ -394,7 +394,7 @@ struct ShareCodeView: View {
     }
 
     func message(_ c: ShareCode) -> String {
-        String(localized: "Join \"\(model.trip?.title ?? String(localized: "our trip"))\" on Travel: \(c.link)\nOr open Travel and enter the code \(ShareCodes.display(c.code)). It works for 7 days.")
+        String(localized: "Join \"\(model.trip?.title ?? String(localized: "our trip"))\" on Tripola: \(c.link)\nOr open Tripola and enter the code \(ShareCodes.display(c.code)). It works for 7 days.")
     }
     func whatsApp(_ c: ShareCode) -> URL {
         var u = URLComponents(string: "https://wa.me/")!
@@ -549,7 +549,7 @@ struct PeopleView: View {
     }
 
     var subtitle: String {
-        if model.isOwner { return String(localized: "Invite someone who already uses Travel. They get a card to accept.") }
+        if model.isOwner { return String(localized: "Invite someone who already uses Tripola. They get a card to accept.") }
         let whose = model.ownerName.isEmpty ? String(localized: "A shared trip.") : String(localized: "\(model.ownerName)'s trip.")
         return model.canEdit ? String(localized: "\(whose) You can change the plans, the checklist and shopping.") : String(localized: "\(whose) You can view it, tick things off and add your own items.")
     }
