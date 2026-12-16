@@ -5,6 +5,12 @@ import TravelKit
 struct TravelApp: App {
     @State private var app = AppModel()
 
+    init() {
+        // Dates and amounts follow the app's language (and the phone's region); Fmt's own words come from Localizable.
+        Fmt.locale = Locale.current
+        Fmt.text = { NSLocalizedString($0, comment: "") }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

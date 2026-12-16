@@ -1,19 +1,35 @@
 import Foundation
 
-/// Dates, money and the day-by-day grouping, the same way the web app shows them (Brasília time, BRL).
+/// Dates, money and the day-by-day grouping: trip dates in Brasília time, words and number styles in the app's language.
 public enum Fmt {
     public static let tz = TimeZone(identifier: "America/Sao_Paulo")!
-    public static let calendar: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = tz; c.locale = Locale(identifier: "en_US"); return c }()
+    public static let calendar: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = tz; c.locale = Locale(identifier: "en_US_POSIX"); return c }()
 
-    static func formatter(_ format: String, locale: String = "en_US") -> DateFormatter {
-        let f = DateFormatter(); f.calendar = calendar; f.timeZone = tz; f.locale = Locale(identifier: locale); f.dateFormat = format; return f
+    /// The language dates and amounts are written in. The app sets it from its own localization at launch.
+    nonisolated(unsafe) public static var locale = Locale(identifier: "en_GB") { didSet { lock.withLock { cache.removeAll() } } }
+    /// Words Fmt writes itself ("Dates to choose"), looked up in the app's strings. English while unset.
+    nonisolated(unsafe) public static var text: (String) -> String = { $0 }
+
+    nonisolated(unsafe) static var cache: [String: Formatter] = [:]
+    static let lock = NSLock()
+    /// One formatter per style and language, made on first use.
+    static func cached<F: Formatter>(_ key: String, _ make: () -> F) -> F {
+        lock.withLock {
+            if let f = cache[key] as? F { return f }
+            let f = make(); cache[key] = f; return f
+        }
     }
-    nonisolated(unsafe) static let ymdF = formatter("yyyy-MM-dd")
-    nonisolated(unsafe) static let dayMonth = formatter("d MMM")
-    nonisolated(unsafe) static let weekdayDay = formatter("EEE d MMM")
-    nonisolated(unsafe) static let weekdayLong = formatter("EEEE, d MMMM")
-    nonisolated(unsafe) static let weekdayShort = formatter("EEE")
-    nonisolated(unsafe) static let dayNumber = formatter("d")
+    static func formatter(template: String) -> DateFormatter {
+        cached("d|" + template) { let f = DateFormatter(); f.calendar = calendar; f.timeZone = tz; f.locale = locale; f.setLocalizedDateFormatFromTemplate(template); return f }
+    }
+    nonisolated(unsafe) static let ymdF: DateFormatter = {
+        let f = DateFormatter(); f.calendar = calendar; f.timeZone = tz; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f
+    }()
+    static var dayMonth: DateFormatter { formatter(template: "dMMM") }
+    static var weekdayDay: DateFormatter { formatter(template: "EEEdMMM") }
+    static var weekdayLong: DateFormatter { formatter(template: "EEEEdMMMM") }
+    static var weekdayShort: DateFormatter { formatter(template: "EEE") }
+    static var dayNumber: DateFormatter { formatter(template: "d") }
 
     public static func date(_ ymd: String?) -> Date? { ymd.flatMap { ymdF.date(from: String($0.prefix(10))) } }
     public static func ymd(_ d: Date) -> String { ymdF.string(from: d) }
@@ -28,7 +44,7 @@ public enum Fmt {
         switch (date(a), date(b)) {
         case let (s?, e?): return "\(dayMonth.string(from: s)) – \(dayMonth.string(from: e))"
         case let (s?, nil): return dayMonth.string(from: s)
-        default: return "Dates to choose"
+        default: return text("Dates to choose")
         }
     }
 
@@ -50,17 +66,22 @@ public enum Fmt {
         return out
     }
 
-    static let brl: NumberFormatter = { let f = NumberFormatter(); f.numberStyle = .currency; f.locale = Locale(identifier: "pt_BR"); f.currencyCode = "BRL"; return f }()
-    static let usd: NumberFormatter = { let f = NumberFormatter(); f.numberStyle = .currency; f.locale = Locale(identifier: "en_US"); f.currencyCode = "USD"; return f }()
-
-    /// "R$ 4.629,64" or "US$ 120.00"
     /// One rounding rule for every budget percentage (78.7% shows as 79%).
-    public static func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
+    public static func percent(_ fraction: Double) -> String {
+        let f: NumberFormatter = cached("p") { let f = NumberFormatter(); f.numberStyle = .percent; f.locale = locale; f.maximumFractionDigits = 0; return f }
+        return f.string(from: NSNumber(value: (fraction * 100).rounded() / 100)) ?? "\(Int((fraction * 100).rounded()))%"
+    }
 
+    /// The amount in the app's language: "R$ 4.629,64" in Portuguese, "R$4,629.64" in English, "4.629,64 R$" in German. Dollars always say US$.
     public static func money(_ v: Double?, _ currency: String? = "BRL") -> String {
         guard let v else { return "" }
-        if currency == "USD" { return "US" + (usd.string(from: NSNumber(value: v)) ?? "$\(v)") }
-        return (brl.string(from: NSNumber(value: v)) ?? "R$ \(v)").replacingOccurrences(of: "\u{00A0}", with: " ")
+        let code = currency ?? "BRL"
+        let f: NumberFormatter = cached("m|" + code) {
+            let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code
+            if code == "USD" { f.currencySymbol = "US$" }
+            return f
+        }
+        return (f.string(from: NSNumber(value: v)) ?? "\(code) \(v)").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
     public static func time(_ hhmm: String?) -> String { hhmm.map { String($0.prefix(5)) } ?? "" }

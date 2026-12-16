@@ -62,9 +62,13 @@ final class TravelKitTests: XCTestCase {
     }
 
     func testMoneyAndDates() {
+        Fmt.locale = Locale(identifier: "pt_BR")
         XCTAssertEqual(Fmt.money(4629.64), "R$ 4.629,64")
+        XCTAssertEqual(Fmt.percent(0.787), "79%")
+        Fmt.locale = Locale(identifier: "en_GB")
         XCTAssertEqual(Fmt.money(12, "USD"), "US$12.00")
         XCTAssertEqual(Fmt.range("2027-04-22", "2027-05-02"), "22 Apr – 2 May")
+        XCTAssertEqual(Fmt.range(nil, nil), "Dates to choose")
         let now = Fmt.date("2027-04-12")!
         XCTAssertEqual(Fmt.daysUntil("2027-04-22", now: now), 10)
     }
