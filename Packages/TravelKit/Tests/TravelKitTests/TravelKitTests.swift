@@ -284,13 +284,13 @@ final class TravelKitTests: XCTestCase {
         catch let e as APIError { XCTAssertEqual(e.status, 409); XCTAssertEqual(e.message, "You are the only admin.") }
 
         MockURL.reply(200, #"{"ok":true}"#)
-        try await LiveService.forgotPassword(server: api.server, email: "sam@example.com", session: session)
+        try await LiveService.forgotPassword(server: api.server, email: "sam@example.com", tz: "America/Sao_Paulo", lang: "pt-BR", session: session)
         req = try XCTUnwrap(MockURL.last)
         XCTAssertEqual(req.httpMethod, "POST")
         XCTAssertEqual(req.url?.path, "/auth/forgot")
         XCTAssertEqual(req.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
         XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"))
-        XCTAssertEqual(MockURL.lastBody, ["email": "sam@example.com"])
+        XCTAssertEqual(MockURL.lastBody, ["email": "sam@example.com", "tz": "America/Sao_Paulo", "lang": "pt-BR"])
 
         MockURL.reply(200, #"{"token":"new-token","user":{"id":7,"email":"sam@example.com","name":"Sam"}}"#)
         let signedIn = try await api.resetPassword(token: "reset-123", password: "a-new-long-password", deviceName: "Test iPhone")
@@ -299,6 +299,37 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(req.url?.path, "/auth/reset")
         XCTAssertEqual(req.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
         XCTAssertEqual(MockURL.lastBody, ["token": "reset-123", "password": "a-new-long-password", "device": true, "device_name": "Test iPhone"])
+    }
+
+    func testEmailConfirmation() async throws {
+        let (api, _) = mocked()
+        let user = try Coders.decoder.decode(User.self, from: Data(#"{"id":7,"email":"sam@example.com","name":"Sam","email_verified":false}"#.utf8))
+        XCTAssertEqual(user.emailVerified, false)
+        XCTAssertNil(try Coders.decoder.decode(User.self, from: Data(#"{"id":7,"email":"sam@example.com","name":"Sam"}"#.utf8)).emailVerified)
+
+        MockURL.reply(200, #"{"ok":true}"#)
+        let sent = try await api.sendVerifyEmail()
+        XCTAssertEqual(sent, .sent)
+        let req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.httpMethod, "POST")
+        XCTAssertEqual(req.url?.path, "/api/me/verify-email")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "Authorization"), "Bearer demo-token")
+        if case .object(let body)? = MockURL.lastBody { XCTAssertNotNil(body["lang"]) } else { XCTFail("the language goes along") }
+
+        MockURL.reply(200, #"{"ok":true,"verified":true}"#)
+        let already = try await api.sendVerifyEmail()
+        XCTAssertEqual(already, .verified)
+
+        MockURL.reply(429, #"{"error":"A confirmation email was sent a moment ago. Try again later.","code":"verify_wait","retry_after":42}"#)
+        let wait = try await api.sendVerifyEmail()
+        XCTAssertEqual(wait, .wait(seconds: 42))
+
+        MockURL.reply(500, #"{"error":"Mail is not set up."}"#)
+        do { _ = try await api.sendVerifyEmail(); XCTFail("a server error should throw") }
+        catch let e as APIError { XCTAssertEqual(e, APIError(status: 500, message: "Mail is not set up.")) }
+
+        let demoSent = try await DemoService().sendVerifyEmail()
+        XCTAssertEqual(demoSent, .sent)
     }
 
     func testDemoExportAndDelete() async throws {

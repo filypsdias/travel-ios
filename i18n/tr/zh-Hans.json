@@ -694,5 +694,13 @@
   "other": "还差 %lld 个"
  },
  "Good, cleared for take-off": "不错，可以起飞了",
- "Strong. Up and away!": "很强，起飞！"
+ "Strong. Up and away!": "很强，起飞！",
+ "Confirm your email": "确认你的邮箱",
+ "We sent a link to %@. Open it to confirm your address.": "我们已向 %@ 发送了链接。打开链接即可确认你的邮箱地址。",
+ "Hide": "隐藏",
+ "Sending…": "正在发送…",
+ "Resend the link": "重新发送链接",
+ "Sent. Check your inbox.": "已发送。请查看收件箱。",
+ "You can ask again in %lld s.": "%lld 秒后可再次请求。",
+ "Couldn't send it. Try again in a moment.": "无法发送。请稍后再试。"
 }

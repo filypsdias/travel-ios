@@ -195,6 +195,97 @@ struct OfflineBanner: View {
     }
 }
 
+// MARK: - Confirm-your-email banner
+
+/// A gentle reminder at the top of Home while the account's email isn't confirmed: Resend, then sent / wait / error.
+/// It never blocks anything, and hiding it lasts until the app is next opened. The link in the email opens the
+/// website's /verify page in Safari.
+/// TODO: universal links (applinks:tripola.app) so /verify and /reset open in the app; needs the Apple team id for
+/// the apple-app-site-association file, which there isn't yet.
+struct VerifyBanner: View {
+    var service: any TravelService
+    enum Step: Equatable { case idle, sending, sent, wait(Int), failed }
+    @State private var email: String?
+    @State private var step = Step.idle
+    @State private var hidden = false
+
+    var body: some View {
+        Group {
+            if let email, !hidden {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "envelope.badge").foregroundStyle(Theme.orange).font(.system(size: 17, weight: .semibold))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Confirm your email").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                            Text("We sent a link to \(email). Open it to confirm your address.")
+                                .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                            note
+                        }
+                        Spacer(minLength: 0)
+                        Button { withAnimation(Theme.spring) { hidden = true } } label: { Image(systemName: "xmark").font(.footnote.weight(.semibold)) }
+                            .tint(Theme.muted)
+                            .accessibilityLabel("Hide")
+                            .accessibilityIdentifier("verifyHide")
+                    }
+                    Button { Task { await resend() } } label: {
+                        HStack(spacing: 6) {
+                            if step == .sending { ProgressView().controlSize(.small) }
+                            else if step == .sent { Image(systemName: "checkmark") }
+                            Text(step == .sending ? LocalizedStringKey("Sending…") : "Resend the link")
+                        }
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.ink)
+                    .disabled(step != .idle && step != .failed)
+                    .accessibilityIdentifier("verifyResend")
+                }
+                .padding(14)
+                .glassEffect(.regular.tint(Theme.orange.opacity(0.12)), in: .rect(cornerRadius: Theme.rLg))
+                .padding(.horizontal, 16).padding(.top, 12)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("verifyBanner")
+            }
+        }
+        .task {
+            guard let user = try? await service.me().user, user.emailVerified == false else { return }
+            withAnimation(Theme.spring) { email = user.email }
+        }
+        .task(id: step) {
+            // Count down the wait the server asked for, then let Resend be tapped again.
+            guard case .wait(let left) = step else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            step = left > 1 ? .wait(left - 1) : .idle
+        }
+    }
+
+    @ViewBuilder var note: some View {
+        switch step {
+        case .sent: Text("Sent. Check your inbox.").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.green)
+        case .wait(let seconds): Text("You can ask again in \(seconds) s.").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.muted).monospacedDigit()
+        case .failed: Text("Couldn't send it. Try again in a moment.").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.red)
+        default: EmptyView()
+        }
+    }
+
+    func resend() async {
+        withAnimation(Theme.spring) { step = .sending }
+        do {
+            switch try await service.sendVerifyEmail() {
+            case .sent: withAnimation(Theme.spring) { step = .sent }
+            case .verified: withAnimation(Theme.spring) { email = nil }
+            case .wait(let seconds): withAnimation(Theme.spring) { step = .wait(min(seconds, 86_400)) }
+            }
+        } catch {
+            withAnimation(Theme.spring) { step = .failed }
+        }
+    }
+}
+
 // MARK: - Local reminders for checklist items
 
 enum Reminders {

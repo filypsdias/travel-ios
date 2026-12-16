@@ -782,5 +782,13 @@
   "other": "Faltan %lld"
  },
  "Good, cleared for take-off": "Bien, listo para despegar",
- "Strong. Up and away!": "Segura. ¡A volar!"
+ "Strong. Up and away!": "Segura. ¡A volar!",
+ "Confirm your email": "Confirma tu correo",
+ "We sent a link to %@. Open it to confirm your address.": "Hemos enviado un enlace a %@. Ábrelo para confirmar tu dirección.",
+ "Hide": "Ocultar",
+ "Sending…": "Enviando…",
+ "Resend the link": "Reenviar el enlace",
+ "Sent. Check your inbox.": "Enviado. Revisa tu bandeja de entrada.",
+ "You can ask again in %lld s.": "Puedes volver a pedirlo en %lld s.",
+ "Couldn't send it. Try again in a moment.": "No se ha podido enviar. Inténtalo de nuevo en un momento."
 }

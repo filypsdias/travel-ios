@@ -694,5 +694,13 @@
   "other": "あと%lld文字"
  },
  "Good, cleared for take-off": "OK、離陸準備完了",
- "Strong. Up and away!": "強力。テイクオフ！"
+ "Strong. Up and away!": "強力。テイクオフ！",
+ "Confirm your email": "メールアドレスを確認してください",
+ "We sent a link to %@. Open it to confirm your address.": "%@ にリンクを送信しました。リンクを開いてアドレスを確認してください。",
+ "Hide": "非表示",
+ "Sending…": "送信中…",
+ "Resend the link": "リンクを再送信",
+ "Sent. Check your inbox.": "送信しました。受信トレイを確認してください。",
+ "You can ask again in %lld s.": "%lld 秒後にもう一度リクエストできます。",
+ "Couldn't send it. Try again in a moment.": "送信できませんでした。しばらくしてからもう一度お試しください。"
 }

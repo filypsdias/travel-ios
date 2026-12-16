@@ -78,6 +78,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 OfflineBanner(service: service).frame(maxWidth: .infinity).padding(.top, 12)
+                VerifyBanner(service: service)
                 ErrorBanner(message: $error)
 
                 Group {

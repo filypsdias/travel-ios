@@ -2765,6 +2765,38 @@
   "Strong. Up and away!": {
    "source": "Strong. Up and away!",
    "note": ""
+  },
+  "Confirm your email": {
+   "source": "Confirm your email",
+   "note": "Banner title on Home while the account's email isn't confirmed"
+  },
+  "We sent a link to %@. Open it to confirm your address.": {
+   "source": "We sent a link to %@. Open it to confirm your address.",
+   "note": "Banner text; %@ is the email address"
+  },
+  "Hide": {
+   "source": "Hide",
+   "note": "Hides the confirm-email banner"
+  },
+  "Sending…": {
+   "source": "Sending…",
+   "note": "Button while the link is being sent"
+  },
+  "Resend the link": {
+   "source": "Resend the link",
+   "note": "Button: send the confirmation email again"
+  },
+  "Sent. Check your inbox.": {
+   "source": "Sent. Check your inbox.",
+   "note": "After the confirmation email was sent again"
+  },
+  "You can ask again in %lld s.": {
+   "source": "You can ask again in %lld s.",
+   "note": "Rate limit countdown; %lld is seconds"
+  },
+  "Couldn't send it. Try again in a moment.": {
+   "source": "Couldn't send it. Try again in a moment.",
+   "note": "Sending the confirmation email failed"
   }
  }
 }
