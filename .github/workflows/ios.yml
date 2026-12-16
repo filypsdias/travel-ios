@@ -90,7 +90,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -165,6 +165,25 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Slide.xcresult --output-path artifacts/slide-screenshots || true
           exit $STATUS
 
+      - name: Trip review demo (recorded)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/review.mov &
+          REC=$!
+          sleep 2
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Review.xcresult \
+            -only-testing:TravelUITests/TripReviewDemoTests > review.log 2>&1
+          STATUS=$?
+          kill -INT $REC; wait $REC
+          tail -60 review.log
+          xcrun xcresulttool export attachments --path artifacts/Review.xcresult --output-path artifacts/review-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -182,6 +201,9 @@ jobs:
             artifacts/slide.mov
             artifacts/slide-screenshots
             slide.log
+            artifacts/review.mov
+            artifacts/review-screenshots
+            review.log
             build.log
             test.log
             concierge.log

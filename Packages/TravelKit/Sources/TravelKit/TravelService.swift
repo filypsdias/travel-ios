@@ -100,6 +100,13 @@ public protocol TravelService: Sendable {
     /// Make the trip from the draft (places become ideas); returns its id.
     func plannerCreate(draft: PlanDraft) async throws -> Int
 
+    /// The end-of-trip review, saved once on the server (status "none" until it's made).
+    func review(trip: Int) async throws -> TripReview
+    /// Make the review, or remake it (editors only, once the trip has ended; a few times at most).
+    func makeReview(trip: Int) async throws -> TripReview
+    /// Where a review photo's small picture lives (demo trips point at bundled pictures).
+    func reviewPhoto(_ id: Int) -> String
+
     /// A file behind sign-in: photo variants, document files, pass pictures (paths from the server).
     func file(_ path: String) async throws -> Data
     func signOut() async
@@ -125,6 +132,8 @@ public struct APIError: LocalizedError, Sendable, Equatable {
 }
 
 public extension TravelService {
+    func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
+
     /// Apply one Ask AI proposal through the normal endpoints.
     func apply(_ action: AIAction, trip: Int) async throws {
         switch action.type {
