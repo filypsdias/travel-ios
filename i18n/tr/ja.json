@@ -683,5 +683,16 @@
  "Booked": "予約済み",
  "Cancelled": "キャンセル",
  "Owner": "オーナー",
- "Dates to choose": "日程未定"
+ "Dates to choose": "日程未定",
+ "Create your account": "アカウントを作成",
+ "Your name": "お名前",
+ "By creating an account you agree to the Terms and Privacy Policy.": "アカウントを作成すると、利用規約とプライバシーポリシーに同意したことになります。",
+ "Plans, maps and checklists for every trip.": "すべての旅に、プラン・地図・チェックリストを。",
+ "You're all set": "準備完了",
+ "At least %lld characters": "%lld文字以上",
+ "%lld more to go": {
+  "other": "あと%lld文字"
+ },
+ "Good, cleared for take-off": "OK、離陸準備完了",
+ "Strong. Up and away!": "強力。テイクオフ！"
 }

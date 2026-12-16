@@ -39,8 +39,23 @@ final class LanguageScreensTests: XCTestCase {
         pause()
     }
 
+    /// The sign-in screen: Create account with the password meter, then Sign in.
+    func signIn(_ language: String, _ locale: String) {
+        app.launchArguments = ["-intro", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        guard app.buttons["introNext"].waitForExistence(timeout: 15) else { XCTFail("No intro"); return }
+        for _ in 0..<3 { app.buttons["introNext"].tap(); pause(1.2) }
+        guard tapWhenReady(app.buttons["introCreate"]), app.textFields["regName"].waitForExistence(timeout: 5) else { XCTFail("No Create account"); return }
+        app.textFields["regName"].tap(); app.typeText("Alex\n"); app.typeText("alex@example.com\n"); app.typeText("lisbon-20")
+        pause(); shot("00a-register")
+        app.swipeDown(); pause(0.6)
+        if tapWhenReady(app.buttons["segSignIn"], timeout: 3) { pause(); shot("00b-sign-in") }
+        app.terminate()
+    }
+
     func tour(_ language: String, _ locale: String) {
         lang = language
+        signIn(language, locale)
         app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         app.launch()
         pause(2.5); shot("01-wallet")

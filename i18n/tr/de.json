@@ -752,5 +752,17 @@
  "Booked": "Gebucht",
  "Cancelled": "Storniert",
  "Owner": "Besitzer",
- "Dates to choose": "Daten noch offen"
+ "Dates to choose": "Daten noch offen",
+ "Create your account": "Konto erstellen",
+ "Your name": "Dein Name",
+ "By creating an account you agree to the Terms and Privacy Policy.": "Mit dem Erstellen eines Kontos stimmst du den Nutzungsbedingungen und der Datenschutzerklärung zu.",
+ "Plans, maps and checklists for every trip.": "Pläne, Karten und Checklisten für jede Reise.",
+ "You're all set": "Alles bereit",
+ "At least %lld characters": "Mindestens %lld Zeichen",
+ "%lld more to go": {
+  "one": "Noch %lld",
+  "other": "Noch %lld"
+ },
+ "Good, cleared for take-off": "Gut, startklar",
+ "Strong. Up and away!": "Stark. Abheben!"
 }

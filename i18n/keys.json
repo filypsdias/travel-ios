@@ -1014,10 +1014,6 @@
    "source": "From Wikimedia Commons",
    "note": ""
   },
-  "Full name": {
-   "source": "Full name",
-   "note": ""
-  },
   "Gate": {
    "source": "Gate",
    "note": ""
@@ -1798,10 +1794,6 @@
    "source": "Remove reminder",
    "note": ""
   },
-  "Repeat the password": {
-   "source": "Repeat the password",
-   "note": ""
-  },
   "Replace": {
    "source": "Replace",
    "note": ""
@@ -2136,10 +2128,6 @@
   },
   "The must-sees, without long queues": {
    "source": "The must-sees, without long queues",
-   "note": ""
-  },
-  "The passwords don't match yet.": {
-   "source": "The passwords don't match yet.",
    "note": ""
   },
   "The review is made the day after the trip ends.": {
@@ -2741,6 +2729,42 @@
   "Dates to choose": {
    "source": "Dates to choose",
    "note": "TravelKit label/message"
+  },
+  "Create your account": {
+   "source": "Create your account",
+   "note": ""
+  },
+  "Your name": {
+   "source": "Your name",
+   "note": ""
+  },
+  "By creating an account you agree to the Terms and Privacy Policy.": {
+   "source": "By creating an account you agree to the Terms and Privacy Policy.",
+   "note": ""
+  },
+  "Plans, maps and checklists for every trip.": {
+   "source": "Plans, maps and checklists for every trip.",
+   "note": ""
+  },
+  "You're all set": {
+   "source": "You're all set",
+   "note": ""
+  },
+  "At least %lld characters": {
+   "source": "At least %lld characters",
+   "note": ""
+  },
+  "%lld more to go": {
+   "source": "%lld more to go",
+   "note": ""
+  },
+  "Good, cleared for take-off": {
+   "source": "Good, cleared for take-off",
+   "note": ""
+  },
+  "Strong. Up and away!": {
+   "source": "Strong. Up and away!",
+   "note": ""
   }
  }
 }

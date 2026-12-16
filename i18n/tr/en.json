@@ -11,6 +11,10 @@
   "one": "%lld doc to check",
   "other": "%lld docs to check"
  },
+ "%lld more to go": {
+  "one": "%lld more to go",
+  "other": "%lld more to go"
+ },
  "%lld nights": {
   "one": "%lld night",
   "other": "%lld nights"

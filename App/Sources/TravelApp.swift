@@ -96,19 +96,25 @@ final class AppModel {
         return (s, url)
     }
 
-    func pair(server: String, code: String) async throws {
+    func pair(server: String, code: String, then celebrate: @MainActor () async -> Void = {}) async throws {
         let (s, url) = try Self.serverURL(server)
-        finish(try await LiveService.pair(server: url, code: code, deviceName: UIDevice.current.name), s, url)
+        let result = try await LiveService.pair(server: url, code: code, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
     }
 
-    func register(server: String, name: String, email: String, password: String) async throws {
+    func register(server: String, name: String, email: String, password: String, then celebrate: @MainActor () async -> Void = {}) async throws {
         let (s, url) = try Self.serverURL(server)
-        finish(try await LiveService.register(server: url, name: name, email: email, password: password, deviceName: UIDevice.current.name), s, url)
+        let result = try await LiveService.register(server: url, name: name, email: email, password: password, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
     }
 
-    func signIn(server: String, email: String, password: String) async throws {
+    func signIn(server: String, email: String, password: String, then celebrate: @MainActor () async -> Void = {}) async throws {
         let (s, url) = try Self.serverURL(server)
-        finish(try await LiveService.signIn(server: url, email: email, password: password, deviceName: UIDevice.current.name), s, url)
+        let result = try await LiveService.signIn(server: url, email: email, password: password, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
     }
 
     private func finish(_ result: PairResult, _ s: String, _ url: URL) {
