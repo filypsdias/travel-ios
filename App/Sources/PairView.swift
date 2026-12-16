@@ -572,7 +572,7 @@ struct Runway: View {
     var min: Int
 
     var body: some View {
-        let p = Swift.min(1, Double(length) / 16)
+        let p = CGFloat(Swift.min(1, Double(length) / 16))
         let ok = length >= min
         let tint: Color = ok ? Color(hex: 0x34C759) : length > 5 ? Color(hex: 0xFF9500) : Color(hex: 0xFF5C7A)
         VStack(alignment: .leading, spacing: 8) {
@@ -582,7 +582,7 @@ struct Runway: View {
                     Capsule().fill(Color(hex: 0xE8ECF3)).frame(height: 6)
                     Capsule().fill(tint).frame(width: Swift.max(6, w * p), height: 6)
                     // Where take-off starts.
-                    Rectangle().fill(.white).frame(width: 2, height: 6).offset(x: w * Double(min) / 16)
+                    Rectangle().fill(.white).frame(width: 2, height: 6).offset(x: w * CGFloat(min) / 16)
                     Image(systemName: "airplane")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(ok ? PairView.success : Theme.muted)
