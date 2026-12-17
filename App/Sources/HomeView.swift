@@ -44,6 +44,23 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
+            // A tapped notification: its trip, or the invites waiting here.
+            .onChange(of: PushCenter.shared.route, initial: true) { _, route in
+                guard let route else { return }
+                PushCenter.shared.route = nil
+                switch route {
+                case .trip(let id):
+                    if open?.id == id { return }
+                    open = nil
+                    opened(id, ask: false)
+                case .invites:
+                    open = nil
+                    Task {
+                        await load()
+                        if invites.count == 1 { answering = invites.first }
+                    }
+                }
+            }
             .fullScreenCover(isPresented: $newTrip) {
                 PlannerView(service: service) { id in opened(id) }
             }
@@ -190,12 +207,14 @@ struct HomeView: View {
     /// Put the pulled-out pass back in the wallet.
     func put() { withAnimation(motion) { pulled = nil } }
 
-    /// A trip was just made: refresh, then zoom into it once the planner has slid away.
-    func opened(_ id: Int) {
+    /// A trip was just made or joined: refresh, then zoom into it once the planner has slid away.
+    /// The first time, that's when the app asks to send trip notifications.
+    func opened(_ id: Int, ask: Bool = true) {
         Task {
             await load()
             try? await Task.sleep(nanoseconds: 600_000_000)
             if let t = trips.first(where: { $0.id == id }) { open = t }
+            if ask { await PushCenter.shared.askAfterFirstTrip() }
         }
     }
 

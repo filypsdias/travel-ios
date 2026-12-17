@@ -24,13 +24,15 @@ targets:
       - path: App/Resources
     dependencies:
       - package: TravelKit
-    # Sign in with Apple, and the email links (confirm, reset) opening the app; the server lists them in
+    # Sign in with Apple, push notifications, and the email links (confirm, reset) opening the app; the server lists them in
     # /.well-known/apple-app-site-association. The App Store profile carries both capabilities.
     entitlements:
       path: App/Travel.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
         com.apple.developer.associated-domains: ["applinks:console.tripola.app", "applinks:tripola.app"]
+        # Trip notifications pushed by the server; the App Store profile turns this into "production".
+        aps-environment: development
     info:
       path: App/Info.plist
       properties:

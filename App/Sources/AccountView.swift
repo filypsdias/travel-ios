@@ -26,7 +26,7 @@ struct AccountView: View {
                     }
                     .accessibilityIdentifier("openNotifications")
                 } footer: {
-                    Text("Flight alerts: check in, go to the airport, time changes, take-off and landing.")
+                    Text("Trip countdown, joins and invites, trip changes, day of travel, and flight alerts.")
                 }
                 if !service.isDemo { AppLockSection() }
                 Section {

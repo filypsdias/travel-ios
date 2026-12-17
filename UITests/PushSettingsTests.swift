@@ -1,0 +1,57 @@
+import XCTest
+
+/// Account → Notifications → Trips in the demo: the four trip notification switches, on by default, kept when changed.
+/// English and Brazilian Portuguese; screenshots in push-screenshots.
+final class PushSettingsTests: XCTestCase {
+    var app: XCUIApplication!
+    var lang = ""
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = "\(lang)-\(name)"
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    func tapWhenReady(_ e: XCUIElement, timeout: Double = 10) -> Bool {
+        guard e.waitForExistence(timeout: timeout) else { return false }
+        e.tap(); return true
+    }
+
+    func flow(_ language: String, _ locale: String) {
+        lang = language
+        app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips list")
+        XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"]), "Account menu")
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertTrue(tapWhenReady(app.buttons["openAccount"], timeout: 3), "Account and data")
+        XCTAssertTrue(tapWhenReady(app.buttons["openNotifications"], timeout: 5), "Account → Notifications")
+
+        let ids = ["pushCountdown", "pushJoins", "pushChanges", "pushTravelDay"]
+        for id in ids {
+            let s = app.switches[id]
+            XCTAssertTrue(s.waitForExistence(timeout: 5), "\(id) shows")
+            XCTAssertEqual(s.value as? String, "1", "\(id) is on by default")
+        }
+        Thread.sleep(forTimeInterval: 1); shot("push-settings")
+
+        // Turn one off, leave and come back: it stays off.
+        app.switches["pushChanges"].switches.firstMatch.tap()
+        XCTAssertEqual(app.switches["pushChanges"].value as? String, "0")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openNotifications"], timeout: 5))
+        XCTAssertTrue(app.switches["pushChanges"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertEqual(app.switches["pushChanges"].value as? String, "0", "The choice is kept")
+        app.terminate()
+    }
+
+    func testEnglish() { flow("en", "en_US") }
+    func testPortugueseBrazil() { flow("pt-BR", "pt_BR") }
+}

@@ -8,6 +8,7 @@ public actor DemoService: TravelService {
     var budgetData: BudgetData
     var settings: AISettings
     var notifyPrefs = NotifyPrefs()
+    var pushPrefs = PushPrefs()
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
     /// Trips deleted in this session.
@@ -350,6 +351,9 @@ public actor DemoService: TravelService {
     public func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings { notifyPrefs = prefs; return NotifySettings(prefs: prefs, options: .standard) }
     /// The demo never notifies: its flights are made up.
     public func alertFeed() async throws -> AlertFeed { AlertFeed(prefs: notifyPrefs) }
+    public func pushSettings() async throws -> PushSettings { PushSettings(prefs: pushPrefs) }
+    public func savePush(_ prefs: PushPrefs) async throws -> PushSettings { pushPrefs = prefs; return PushSettings(prefs: prefs) }
+    public func registerPush(token: String, sandbox: Bool, timeZone: String) async throws {}
     public func aiSettings() async throws -> AISettings { settings }
     public func saveAI(provider: String, model: String, key: String?) async throws -> AISettings {
         settings.provider = provider; settings.model = model

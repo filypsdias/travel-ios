@@ -5,8 +5,7 @@ import TravelKit
 
 // MARK: - Flight alerts on the iPhone
 
-/// The server can't push to the app without the paid Apple Developer Program, so the phone reads its
-/// list of alerts: check-in and airport reminders are scheduled on the phone (they fire even offline),
+/// Flight alerts come from the phone reading the server's list of alerts (trip notifications are pushed, see PushCenter): check-in and airport reminders are scheduled on the phone (they fire even offline),
 /// and updated / took off / landed / possible delay show when the app checks: every 2 minutes while
 /// it's open, and whenever iOS lets it refresh in the background.
 @MainActor
@@ -75,11 +74,15 @@ enum FlightNotifications {
     }
 }
 
-/// Alerts also show while the app is open (iOS hides them by default).
+/// Alerts also show while the app is open (iOS hides them by default); tapping one opens its trip.
 final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationDelegate()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        await MainActor.run { PushCenter.shared.open(info) }
     }
 }
 
@@ -120,6 +123,7 @@ struct NotificationsView: View {
             } footer: {
                 Text("Check-in and airport reminders are set on the iPhone, so they arrive even offline. Updates, take-off and landing arrive when Tripola checks: every 2 minutes while it's open, and in the background when iOS allows, which can be late.")
             }
+            TripPushSection(service: service)
             Section {
                 Toggle("Check in", isOn: $prefs.checkin.on).accessibilityIdentifier("notifyCheckin")
                 if prefs.checkin.on {
@@ -169,7 +173,7 @@ struct NotificationsView: View {
     }
 
     private func turnOn() async {
-        _ = await Reminders.requestAccess()
+        await PushCenter.shared.turnOn()
         status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         await FlightNotifications.sync(service)
     }

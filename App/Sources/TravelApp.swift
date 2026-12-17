@@ -4,6 +4,7 @@ import TravelKit
 
 @main
 struct TravelApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppModel()
 
     init() {
@@ -66,6 +67,11 @@ struct RootView: View {
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { app.open(url) } }
         .sheet(item: Bindable(app).link) { LinkSheet(link: $0) }
         // Flight alerts: check every 2 minutes while open; ask iOS for background checks when leaving.
+        // Trip notifications from the server: hand over this iPhone's push token when signed in and allowed.
+        .task(id: "push-\(app.service == nil)-\(phase == .active)") {
+            guard phase == .active else { return }
+            await PushCenter.shared.signedIn(app.service)
+        }
         .task(id: "\(phase)-\(app.service == nil)") {
             if phase == .background { FlightNotifications.scheduleRefresh() }
             guard phase == .active, let service = app.service else { return }
