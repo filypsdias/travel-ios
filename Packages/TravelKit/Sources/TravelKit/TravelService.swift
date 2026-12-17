@@ -148,7 +148,9 @@ public enum VerifySend: Sendable, Equatable {
 public struct APIError: LocalizedError, Sendable, Equatable {
     public var status: Int
     public var message: String
-    public init(status: Int, message: String) { self.status = status; self.message = message }
+    /// The server's short code for some refusals (for example "no_email"), so the app can say it in the phone's language.
+    public var reason: String?
+    public init(status: Int, message: String, reason: String? = nil) { self.status = status; self.message = message; self.reason = reason }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
     public static let offline = APIError(status: -1, message: Fmt.text("You're offline. This change needs a connection."))

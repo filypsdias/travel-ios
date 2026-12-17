@@ -46306,6 +46306,64 @@
           }
         }
       }
+    },
+    "Apple didn't share an email address. In Settings, tap your name → Sign-In & Security → Sign in with Apple → Tripola → Stop Using, then try again and share or hide your email.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Apple não compartilhou um e-mail. Em Ajustes, toque no seu nome → Início de Sessão e Segurança → Iniciar Sessão com a Apple → Tripola → Deixar de Usar e tente de novo, escolhendo compartilhar ou ocultar seu e-mail."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Apple não partilhou um endereço de e-mail. Em Definições, toque no seu nome → Início de sessão e segurança → Iniciar sessão com a Apple → Tripola → Deixar de usar e tente novamente, escolhendo partilhar ou ocultar o seu e-mail."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple no compartió un correo. En Configuración, toca tu nombre → Inicio de sesión y seguridad → Iniciar sesión con Apple → Tripola → Dejar de usar, y vuelve a intentarlo eligiendo compartir u ocultar tu correo."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple no ha compartido un correo. En Ajustes, toca tu nombre → Inicio de sesión y seguridad → Iniciar sesión con Apple → Tripola → Dejar de usar, y vuelve a intentarlo eligiendo compartir u ocultar tu correo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple n’a pas partagé d’adresse e-mail. Dans Réglages, touchez votre nom → Connexion et sécurité → Se connecter avec Apple → Tripola → Ne plus utiliser, puis réessayez en choisissant de partager ou de masquer votre e-mail."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hat keine E-Mail-Adresse geteilt. Tippe in den Einstellungen auf deinen Namen → Anmeldung & Sicherheit → Mit Apple anmelden → Tripola → Nicht mehr verwenden und versuch es dann noch einmal. Wähle dabei, ob du deine E-Mail teilen oder verbergen möchtest."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple non ha condiviso un indirizzo email. In Impostazioni, tocca il tuo nome → Accesso e sicurezza → Accedi con Apple → Tripola → Interrompi utilizzo, poi riprova scegliendo se condividere o nascondere la tua email."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple からメールアドレスが共有されませんでした。設定でお名前 →「サインインとセキュリティ」→「Apple でサインイン」→ Tripola →「使用を停止」をタップしてから、もう一度お試しください。その際、メールを共有するか非公開にするかを選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 未共享电子邮件地址。请在“设置”中轻点你的姓名 →“登录与安全性”→“通过 Apple 登录”→ Tripola →“停止使用”，然后重试，并选择共享或隐藏你的电子邮件。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

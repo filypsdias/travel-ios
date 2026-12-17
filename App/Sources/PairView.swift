@@ -23,6 +23,8 @@ struct PairView: View {
     @State private var busy = false
     @State private var done = false
     @State private var error: String?
+    /// The error came from Sign in with Apple, so the email and password fields aren't the problem.
+    @State private var appleError = false
     @State private var showServer = false
     @State private var forgot = false
     @State private var mood: PlaneMascot.Mood = .idle
@@ -53,18 +55,9 @@ struct PairView: View {
                 }
                 .padding(.top, 6)
 
-                if showServer {
-                    TextField("Server", text: $server)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .padding(.horizontal, 18).frame(height: 52)
-                        .background(.white, in: .rect(cornerRadius: 16))
-                        .padding(.top, 14)
-                        .accessibilityIdentifier("serverField")
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-
                 orDivider.padding(.vertical, 20)
                 otherWays
+                serverChoice
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
@@ -133,9 +126,6 @@ struct PairView: View {
         HStack {
             square("chevron.left", label: String(localized: "What is Tripola?"), id: "replayIntro", filled: true) { withAnimation { app.introSeen = false } }
             Spacer()
-            square("server.rack", label: showServer ? String(localized: "Hide server") : String(localized: "Change server"), id: "serverToggle", filled: false) {
-                showServer.toggle()
-            }
         }
         .padding(.top, 8)
     }
@@ -394,7 +384,7 @@ struct PairView: View {
     func box<C: View, T: View>(_ f: Field, label: String, icon: String, filled: Bool, @ViewBuilder content: () -> C, @ViewBuilder trailing: () -> T) -> some View {
         let on = field == f
         let up = on || filled
-        let bad = error != nil && (f == .password || f == .email)
+        let bad = error != nil && !appleError && (f == .password || f == .email)
         return HStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 17))
                 .foregroundStyle(bad ? Self.errorInk : on ? Theme.blue : Theme.muted.opacity(0.8))
@@ -482,6 +472,29 @@ struct PairView: View {
         }
     }
 
+    /// Tripola's own server is the default; someone running their own copy can type its address here.
+    var serverChoice: some View {
+        VStack(spacing: 10) {
+            Button {
+                withAnimation(Motion.soft) { showServer.toggle() }
+            } label: {
+                Label(showServer ? String(localized: "Hide server") : String(localized: "Change server"), systemImage: "server.rack")
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted)
+                    .frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("serverToggle")
+            if showServer {
+                TextField("Server", text: $server)
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .padding(.horizontal, 18).frame(height: 52)
+                    .background(.white, in: .rect(cornerRadius: 16))
+                    .accessibilityIdentifier("serverField")
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .padding(.top, 14)
+    }
+
     var moreWays: some View {
         HStack(spacing: 12) {
             if app.authMode == .code {
@@ -553,18 +566,20 @@ struct PairView: View {
         case .failure(let e):
             // Closing Apple's sheet isn't an error.
             if (e as? ASAuthorizationError)?.code == .canceled { return }
+            appleError = true
             withAnimation { error = String(localized: "Sign in with Apple didn't work. Try again.") }
             shake += 1
         case .success(let auth):
             guard let cred = auth.credential as? ASAuthorizationAppleIDCredential,
                   let tokenData = cred.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
+                appleError = true
                 withAnimation { error = String(localized: "Sign in with Apple didn't work. Try again.") }
                 shake += 1
                 return
             }
             let code = cred.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
             let name = cred.fullName.map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
-            busy = true; error = nil
+            busy = true; error = nil; appleError = true
             play([(.fly, 0)])
             defer { busy = false }
             do {
@@ -575,7 +590,10 @@ struct PairView: View {
                 }
             } catch {
                 done = false
-                withAnimation { self.error = error.localizedDescription }
+                let text = (error as? APIError)?.reason == "no_email"
+                    ? String(localized: "Apple didn't share an email address. In Settings, tap your name → Sign-In & Security → Sign in with Apple → Tripola → Stop Using, then try again and share or hide your email.")
+                    : error.localizedDescription
+                withAnimation { self.error = text }
                 shake += 1
                 play([(.idle, 0)])
             }
@@ -593,7 +611,7 @@ struct PairView: View {
     }
 
     func submit() async {
-        busy = true; error = nil
+        busy = true; error = nil; appleError = false
         play([(.fly, 0)])
         defer { busy = false }
         let at = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
