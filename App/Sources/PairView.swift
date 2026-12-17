@@ -55,9 +55,9 @@ struct PairView: View {
                 }
                 .padding(.top, 6)
 
-                orDivider.padding(.vertical, 20)
-                otherWays
-                serverChoice
+                moreWays.padding(.top, 20)
+                // Only for someone running their own copy, who joins with a code from it: never on the sign-up form.
+                if app.authMode == .code { serverChoice }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
@@ -152,7 +152,12 @@ struct PairView: View {
                     segmented
                 }
                 header.padding(.top, app.authMode == .code ? 4 : 20)
-                form.padding(.top, 22)
+                // The quickest way in comes first, so nobody has to scroll to find it.
+                if app.authMode != .code {
+                    appleButton.padding(.top, 20)
+                    orDivider.padding(.top, 18)
+                }
+                form.padding(.top, app.authMode == .code ? 22 : 16)
 
                 if let error {
                     Label(error, systemImage: "exclamationmark.circle.fill")
@@ -444,7 +449,7 @@ struct PairView: View {
     var orDivider: some View {
         HStack(spacing: 12) {
             Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 1)
-            Text("or continue with").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted).fixedSize()
+            Text("or use your email").font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted).fixedSize()
             Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 1)
         }
     }
@@ -463,13 +468,6 @@ struct PairView: View {
         .clipShape(.capsule)
         .disabled(busy || done)
         .accessibilityIdentifier("signInWithApple")
-    }
-
-    var otherWays: some View {
-        VStack(spacing: 12) {
-            appleButton
-            moreWays
-        }
     }
 
     /// Tripola's own server is the default; someone running their own copy can type its address here.

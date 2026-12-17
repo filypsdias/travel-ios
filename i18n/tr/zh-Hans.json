@@ -702,5 +702,6 @@
  "Resend the link": "重新发送链接",
  "Sent. Check your inbox.": "已发送。请查看收件箱。",
  "You can ask again in %lld s.": "%lld 秒后可再次请求。",
- "Couldn't send it. Try again in a moment.": "无法发送。请稍后再试。"
+ "Couldn't send it. Try again in a moment.": "无法发送。请稍后再试。",
+ "or use your email": "或使用邮箱"
 }

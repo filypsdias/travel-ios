@@ -790,5 +790,6 @@
  "Resend the link": "Reenviar el enlace",
  "Sent. Check your inbox.": "Enviado. Revisa tu bandeja de entrada.",
  "You can ask again in %lld s.": "Puedes volver a pedirlo en %lld s.",
- "Couldn't send it. Try again in a moment.": "No se ha podido enviar. Inténtalo de nuevo en un momento."
+ "Couldn't send it. Try again in a moment.": "No se ha podido enviar. Inténtalo de nuevo en un momento.",
+ "or use your email": "o usa tu correo"
 }

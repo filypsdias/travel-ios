@@ -129,7 +129,8 @@ struct OnboardingView: View {
                     cheer += 1
                     withAnimation(Motion.soft) { page += 1 }
                 }
-                secondary(String(localized: "Skip"), id: "introSkip") { withAnimation(Motion.soft) { page = slides.count - 1 } }
+                // Skip goes straight on: to sign-up when signed out, back to the trips when replaying the intro.
+                secondary(String(localized: "Skip"), id: "introSkip") { if signedIn { app.replayIntro = false } else { finish(.register) } }
                     .transition(.opacity)
             } else if signedIn {
                 primary(String(localized: "Plan a trip with AI"), symbol: "sparkles", id: "introPlan") { app.replayIntro = false; onPlan?() }

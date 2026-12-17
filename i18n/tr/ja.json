@@ -702,5 +702,6 @@
  "Resend the link": "リンクを再送信",
  "Sent. Check your inbox.": "送信しました。受信トレイを確認してください。",
  "You can ask again in %lld s.": "%lld 秒後にもう一度リクエストできます。",
- "Couldn't send it. Try again in a moment.": "送信できませんでした。しばらくしてからもう一度お試しください。"
+ "Couldn't send it. Try again in a moment.": "送信できませんでした。しばらくしてからもう一度お試しください。",
+ "or use your email": "またはメールアドレスで"
 }
