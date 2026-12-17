@@ -199,11 +199,10 @@ struct OfflineBanner: View {
 
 /// A gentle reminder at the top of Home while the account's email isn't confirmed: Resend, then sent / wait / error.
 /// It never blocks anything, and hiding it lasts until the app is next opened. The link in the email opens the
-/// website's /verify page in Safari.
-/// TODO: universal links (applinks:tripola.app) so /verify and /reset open in the app; needs the Apple team id for
-/// the apple-app-site-association file, which there isn't yet.
+/// app (universal links, see LinkSheet) or, without the app, the website's /verify page; either way it goes away.
 struct VerifyBanner: View {
     var service: any TravelService
+    @Environment(AppModel.self) private var app
     enum Step: Equatable { case idle, sending, sent, wait(Int), failed }
     @State private var email: String?
     @State private var step = Step.idle
@@ -254,6 +253,7 @@ struct VerifyBanner: View {
             guard let user = try? await service.me().user, user.emailVerified == false else { return }
             withAnimation(Theme.spring) { email = user.email }
         }
+        .onChange(of: app.emailConfirmed) { if app.emailConfirmed { withAnimation(Theme.spring) { email = nil } } }
         .task(id: step) {
             // Count down the wait the server asked for, then let Resend be tapped again.
             guard case .wait(let left) = step else { return }

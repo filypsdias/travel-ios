@@ -1,11 +1,13 @@
 import SwiftUI
+import AuthenticationServices
+import CryptoKit
 import TravelKit
 
 /// Signed out: make an account, sign in with email and password, or connect with a one-time code
 /// from the web app (Account → iPhone app). The form is a white boarding pass with the plane mascot
 /// sitting on its top edge: its eyes follow the email as you type, its wing covers its eyes while you
 /// type a password (one eye peeks if you show it), it looks worried on an error and hops when you're in.
-/// The pass's tear-off stub switches between signing in and creating an account.
+/// The pass's tear-off stub switches between signing in and creating an account. Sign in with Apple sits under it.
 struct PairView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,6 +29,8 @@ struct PairView: View {
     @State private var cheer = 0
     @State private var shake = 0
     @State private var moodTask: Task<Void, Never>?
+    /// The raw nonce of the Sign in with Apple request in flight; Apple gets its SHA-256.
+    @State private var appleNonce = ""
 
     static let fill = Color(hex: 0xF3F5FA)
     static let minPassword = 10
@@ -455,7 +459,30 @@ struct PairView: View {
         }
     }
 
+    /// Sign in with Apple: makes the account the first time, signs in after that (the server links it by Apple ID).
+    var appleButton: some View {
+        SignInWithAppleButton(app.authMode == .register ? .signUp : .continue) { request in
+            appleNonce = Self.randomNonce()
+            request.requestedScopes = [.fullName, .email]
+            request.nonce = Self.sha256(appleNonce)
+        } onCompletion: { result in
+            Task { await apple(result) }
+        }
+        .signInWithAppleButtonStyle(.black)
+        .frame(height: 52)
+        .clipShape(.capsule)
+        .disabled(busy || done)
+        .accessibilityIdentifier("signInWithApple")
+    }
+
     var otherWays: some View {
+        VStack(spacing: 12) {
+            appleButton
+            moreWays
+        }
+    }
+
+    var moreWays: some View {
         HStack(spacing: 12) {
             if app.authMode == .code {
                 way(String(localized: "Email"), symbol: "envelope.fill", tint: Theme.blue, id: "useEmail") { app.authMode = .signIn }
@@ -519,6 +546,50 @@ struct PairView: View {
                 if Task.isCancelled { return }
             }
         }
+    }
+
+    func apple(_ result: Result<ASAuthorization, Error>) async {
+        switch result {
+        case .failure(let e):
+            // Closing Apple's sheet isn't an error.
+            if (e as? ASAuthorizationError)?.code == .canceled { return }
+            withAnimation { error = String(localized: "Sign in with Apple didn't work. Try again.") }
+            shake += 1
+        case .success(let auth):
+            guard let cred = auth.credential as? ASAuthorizationAppleIDCredential,
+                  let tokenData = cred.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
+                withAnimation { error = String(localized: "Sign in with Apple didn't work. Try again.") }
+                shake += 1
+                return
+            }
+            let code = cred.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
+            let name = cred.fullName.map { PersonNameComponentsFormatter.localizedString(from: $0, style: .default) }
+            busy = true; error = nil
+            play([(.fly, 0)])
+            defer { busy = false }
+            do {
+                try await app.signInWithApple(server: server, identityToken: token, authorizationCode: code, nonce: appleNonce, name: name) {
+                    withAnimation { done = true }
+                    cheer += 1
+                    try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 750))
+                }
+            } catch {
+                done = false
+                withAnimation { self.error = error.localizedDescription }
+                shake += 1
+                play([(.idle, 0)])
+            }
+        }
+    }
+
+    static func randomNonce() -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func sha256(_ s: String) -> String {
+        SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     func submit() async {
