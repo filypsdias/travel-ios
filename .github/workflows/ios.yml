@@ -21,6 +21,8 @@ jobs:
           swift-version: "6.1"
       - run: swift test
         working-directory: Packages/TravelKit
+      - name: Privacy manifest matches the code
+        run: python3 scripts/check-privacy-manifest.py
 
   app:
     name: Build, UI test and record (iPhone simulator)
@@ -74,6 +76,12 @@ jobs:
           xcodebuild build-for-testing -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || (grep -E "error:" build.log | sort -u | head -80; tail -60 build.log; exit 1)
           grep -E "warning:" build.log | sort -u | head -40 || true
+
+      - name: Privacy manifest in the built app
+        run: |
+          plutil -lint App/Resources/PrivacyInfo.xcprivacy
+          APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
+          python3 scripts/check-privacy-manifest.py --app "$APP"
 
       - name: Export strings for translation
         continue-on-error: true
