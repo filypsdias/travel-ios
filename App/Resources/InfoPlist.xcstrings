@@ -119,6 +119,66 @@
         }
       }
     },
+    "NSFaceIDUsageDescription": {
+      "comment": "Privacy - Face ID Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Tripola usa o Face ID para desbloquear o app quando você ativa o bloqueio em Conta."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Tripola usa o Face ID para desbloquear a app quando ativa o bloqueio em Conta."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola usa Face ID para desbloquear la app cuando activas el bloqueo en Cuenta."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola usa Face ID para desbloquear la app cuando activas el bloqueo en Cuenta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola utilise Face ID pour déverrouiller l'app quand vous activez le verrouillage dans Compte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola nutzt Face ID zum Entsperren der App, wenn du die Sperre unter Konto einschaltest."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola usa Face ID per sbloccare l'app quando attivi il blocco in Account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントでロックをオンにすると、TripolaはFace IDでアプリのロックを解除します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“账户”中开启锁定后，Tripola 会使用面容 ID 解锁应用。"
+          }
+        }
+      }
+    },
     "NSPhotoLibraryUsageDescription": {
       "comment": "Privacy - Photo Library Usage Description",
       "localizations": {

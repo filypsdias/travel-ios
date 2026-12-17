@@ -17,6 +17,7 @@ struct TravelApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
+                .environment(AppLock.shared)
                 .tint(Theme.blue)
                 .preferredColorScheme(.light)
         }
@@ -28,6 +29,10 @@ struct TravelApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @Environment(AppLock.self) private var lock
+
+    var signedIn: Bool { app.service.map { !$0.isDemo } ?? false }
+    var lockShown: Bool { lock.shown(signedIn: signedIn) }
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -45,6 +50,21 @@ struct RootView: View {
         }
         .animation(.smooth(duration: 0.45), value: app.service == nil)
         .animation(.smooth(duration: 0.45), value: app.introSeen)
+        // Face ID lock on top of everything (AppLock), and email links that open the app instead of Safari.
+        .overlay { if lockShown { LockScreen().transition(.opacity) } }
+        .animation(.smooth(duration: 0.25), value: lockShown)
+        .onChange(of: phase, initial: true) { lock.phaseChanged(phase, active: signedIn) }
+        .onChange(of: "\(lockShown)-\(phase)", initial: true) { LockWindow.set(lockShown, app: app, lock: lock) }
+        // Ask right away when it locks with the app in front (opening it, coming back after a while).
+        .task(id: "\(lock.locked)-\(phase)") {
+            guard lock.locked, lockShown, phase == .active, !lock.asked else { return }
+            lock.asked = true
+            try? await Task.sleep(for: .milliseconds(350))
+            await lock.unlock()
+        }
+        .onOpenURL { app.open($0) }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { app.open(url) } }
+        .sheet(item: Bindable(app).link) { LinkSheet(link: $0) }
         // Flight alerts: check every 2 minutes while open; ask iOS for background checks when leaving.
         .task(id: "\(phase)-\(app.service == nil)") {
             if phase == .background { FlightNotifications.scheduleRefresh() }
@@ -73,6 +93,10 @@ final class AppModel {
     var replayIntro = false
     /// Which form the sign-in screen opens on, picked at the end of the intro.
     var authMode: AuthMode = .register
+    /// An email link (confirm the address, choose a new password) waiting to be shown.
+    var link: AppLink?
+    /// Set when a confirmation link opened in the app worked, so the banner on Home goes away.
+    var emailConfirmed = false
 
     enum AuthMode: String, CaseIterable {
         case register = "Create account", signIn = "Sign in", code = "Code"
@@ -87,7 +111,11 @@ final class AppModel {
 
     init() {
         let args = ProcessInfo.processInfo.arguments
-        if args.contains("-mockAuth") { UITestServer.install() }
+        if args.contains("-mockAuth") {
+            UITestServer.install()
+            // UI tests: open an email link as if it was tapped (-openLink https://console.tripola.app/verify?token=…).
+            if let i = args.firstIndex(of: "-openLink"), i + 1 < args.count, let url = URL(string: args[i + 1]) { link = AppLink(url: url) }
+        }
         if args.contains("-intro") {
             // UI tests: start signed out on the first intro page.
             introSeen = false
@@ -135,6 +163,26 @@ final class AppModel {
         finish(result, s, url)
     }
 
+    /// Sign in with Apple: the identity token, the raw nonce Apple got the hash of, and the name Apple gives only the first time.
+    func signInWithApple(server: String, identityToken: String, authorizationCode: String?, nonce: String, name: String?, then celebrate: @MainActor () async -> Void = {}) async throws {
+        let (s, url) = try Self.serverURL(server)
+        let result = try await LiveService.signInWithApple(server: url, identityToken: identityToken, authorizationCode: authorizationCode, nonce: nonce, name: name, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
+    }
+
+    /// A new password from a reset link signs this iPhone in with it (the server signed out every other session).
+    func resetPassword(token: String, password: String) async throws {
+        let (s, url) = try Self.serverURL(server)
+        finish(try await LiveService.resetPassword(server: url, token: token, password: password, deviceName: UIDevice.current.name), s, url)
+    }
+
+    /// A tapped Tripola link; anything that isn't one of the email links is ignored. Not in the demo.
+    func open(_ url: URL) {
+        guard let link = AppLink(url: url), !(service?.isDemo ?? false) else { return }
+        self.link = link
+    }
+
     private func finish(_ result: PairResult, _ s: String, _ url: URL) {
         introSeen = true
         Keychain.save("device-token", result.token)
@@ -147,6 +195,7 @@ final class AppModel {
 
     func signOut() async {
         if let service { await service.signOut() }
+        AppLock.shared.signedOut()
         Keychain.delete("device-token")
         Reminders.clearAll()
         FlightNotifications.clear()
@@ -156,6 +205,7 @@ final class AppModel {
     /// The server already removed the account and its devices: forget the token and go back to the sign-in screen.
     func accountDeleted() async {
         (service as? LiveService)?.cache.clear()
+        AppLock.shared.signedOut()
         Keychain.delete("device-token")
         UserDefaults.standard.removeObject(forKey: "userName")
         Reminders.clearAll()

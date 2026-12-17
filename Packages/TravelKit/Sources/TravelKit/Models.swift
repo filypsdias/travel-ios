@@ -37,6 +37,8 @@ public struct User: Codable, Sendable, Hashable, Identifiable {
     public var hasPassword: Bool?
     /// `false` until the "Confirm your email" link is opened. Older servers leave it out (`nil`: nothing to confirm).
     public var emailVerified: Bool?
+    /// Signs in with Apple (the account is linked to an Apple ID). Older servers leave it out.
+    public var apple: Bool?
 }
 
 public struct Me: Codable, Sendable { public var user: User; public var timezone: String? }

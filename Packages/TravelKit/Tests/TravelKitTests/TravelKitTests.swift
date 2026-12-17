@@ -301,6 +301,73 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(MockURL.lastBody, ["token": "reset-123", "password": "a-new-long-password", "device": true, "device_name": "Test iPhone"])
     }
 
+    func testAppLinks() {
+        XCTAssertEqual(AppLink(url: URL(string: "https://console.tripola.app/verify?token=abc123")!), .verify(token: "abc123"))
+        XCTAssertEqual(AppLink(url: URL(string: "https://tripola.app/reset/?token=r-9&lang=pt-BR")!), .reset(token: "r-9"))
+        XCTAssertEqual(AppLink(url: URL(string: "https://Console.Tripola.app/Verify?token=x")!)?.token, "x")
+        XCTAssertNil(AppLink(url: URL(string: "https://console.tripola.app/verify")!), "no token")
+        XCTAssertNil(AppLink(url: URL(string: "https://console.tripola.app/verify?token=")!), "empty token")
+        XCTAssertNil(AppLink(url: URL(string: "https://evil.example.com/verify?token=abc")!), "another host")
+        XCTAssertNil(AppLink(url: URL(string: "http://console.tripola.app/verify?token=abc")!), "not https")
+        XCTAssertNil(AppLink(url: URL(string: "https://console.tripola.app/trips?token=abc")!), "another page")
+    }
+
+    func testAppleSignInAndEmailLinks() async throws {
+        let (api, session) = mocked()
+        MockURL.reply(200, #"{"token":"tr_apple","user":{"id":9,"email":"x@privaterelay.appleid.com","name":"Sam","has_password":false,"apple":true,"email_verified":true},"created":true}"#)
+        let r = try await LiveService.signInWithApple(server: api.server, identityToken: "id.tok.en", authorizationCode: "code-1", nonce: "raw-nonce", name: " Sam ", deviceName: "Test iPhone", lang: "pt-BR", session: session)
+        XCTAssertEqual(r.token, "tr_apple")
+        XCTAssertEqual(r.user.apple, true)
+        XCTAssertEqual(r.user.hasPassword, false)
+        var req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.httpMethod, "POST")
+        XCTAssertEqual(req.url?.path, "/auth/apple")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
+        XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(MockURL.lastBody, ["identity_token": "id.tok.en", "nonce": "raw-nonce", "authorization_code": "code-1", "name": "Sam", "device_name": "Test iPhone", "lang": "pt-BR"])
+
+        MockURL.reply(200, #"{"token":"tr_apple","user":{"id":9,"email":"x@privaterelay.appleid.com","name":"Sam"},"created":false}"#)
+        _ = try await LiveService.signInWithApple(server: api.server, identityToken: "t", authorizationCode: nil, nonce: "n", name: nil, deviceName: "Test iPhone", lang: "en", session: session)
+        XCTAssertEqual(MockURL.lastBody, ["identity_token": "t", "nonce": "n", "device_name": "Test iPhone", "lang": "en"], "no name or code the second time")
+
+        MockURL.reply(401, #"{"error":"Sign in with Apple didn't work. Try again."}"#)
+        do { _ = try await LiveService.signInWithApple(server: api.server, identityToken: "bad", authorizationCode: nil, nonce: "n", name: nil, deviceName: "d", session: session); XCTFail("a bad token should throw") }
+        catch let e as APIError { XCTAssertEqual(e.status, 401) }
+
+        MockURL.reply(200, #"{"ok":true,"email":"sam@example.com"}"#)
+        let confirmed = try await LiveService.confirmEmail(server: api.server, token: "v-1", session: session)
+        XCTAssertEqual(confirmed, .confirmed(email: "sam@example.com"))
+        req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.url?.path, "/auth/verify")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
+        XCTAssertEqual(MockURL.lastBody, ["token": "v-1"])
+
+        MockURL.reply(200, #"{"ok":true,"already":true,"email":"sam@example.com"}"#)
+        let again = try await LiveService.confirmEmail(server: api.server, token: "v-1", session: session)
+        XCTAssertEqual(again, .alreadyConfirmed(email: "sam@example.com"))
+
+        MockURL.reply(400, #"{"error":"This link has expired.","reason":"expired"}"#)
+        do { _ = try await LiveService.confirmEmail(server: api.server, token: "old", session: session); XCTFail("an expired link should throw") }
+        catch let e as LinkError { XCTAssertEqual(e, LinkError(reason: "expired", message: "This link has expired.")) }
+
+        MockURL.reply(200, #"{"ok":true}"#)
+        try await LiveService.resendConfirmation(server: api.server, token: "old", lang: "de", session: session)
+        XCTAssertEqual(MockURL.last?.url?.path, "/auth/verify-resend")
+        XCTAssertEqual(MockURL.lastBody, ["token": "old", "lang": "de"])
+
+        MockURL.reply(200, #"{"email":"sam@example.com","name":"Sam"}"#)
+        let email = try await LiveService.resetLinkEmail(server: api.server, token: "r 1", session: session)
+        XCTAssertEqual(email, "sam@example.com")
+        req = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(req.httpMethod, "GET")
+        XCTAssertEqual(req.url?.path, "/auth/reset")
+        XCTAssertEqual(URLComponents(url: req.url!, resolvingAgainstBaseURL: false)?.queryItems?.first?.value, "r 1")
+
+        MockURL.reply(400, #"{"error":"This link was already used.","reason":"used"}"#)
+        do { _ = try await LiveService.resetLinkEmail(server: api.server, token: "used", session: session); XCTFail("a used link should throw") }
+        catch let e as LinkError { XCTAssertEqual(e.reason, "used") }
+    }
+
     func testEmailConfirmation() async throws {
         let (api, _) = mocked()
         let user = try Coders.decoder.decode(User.self, from: Data(#"{"id":7,"email":"sam@example.com","name":"Sam","email_verified":false}"#.utf8))

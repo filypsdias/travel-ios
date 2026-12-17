@@ -28,6 +28,7 @@ struct AccountView: View {
                 } footer: {
                     Text("Flight alerts: check in, go to the airport, time changes, take-off and landing.")
                 }
+                if !service.isDemo { AppLockSection() }
                 Section {
                     ExportButton(service: service, id: "exportAccount")
                 } header: {
