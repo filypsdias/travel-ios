@@ -42,8 +42,14 @@ final class PushSettingsTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1); shot("push-settings")
 
         // Turn one off, leave and come back: it stays off.
-        app.switches["pushChanges"].switches.firstMatch.tap()
-        XCTAssertEqual(app.switches["pushChanges"].value as? String, "0")
+        // A tap right after the screen settles is sometimes dropped by the simulator: wait for the value, tap once more if needed.
+        let changes = app.switches["pushChanges"]
+        let off = NSPredicate(format: "value == '0'")
+        for _ in 0..<2 where changes.value as? String != "0" {
+            changes.switches.firstMatch.tap()
+            _ = XCTWaiter.wait(for: [expectation(for: off, evaluatedWith: changes)], timeout: 3)
+        }
+        XCTAssertEqual(changes.value as? String, "0")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openNotifications"], timeout: 5))
         XCTAssertTrue(app.switches["pushChanges"].waitForExistence(timeout: 5))
