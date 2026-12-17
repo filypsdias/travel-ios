@@ -1,0 +1,112 @@
+name: TestFlight
+
+# Builds a signed Release archive and uploads it to App Store Connect (TestFlight).
+# Run by hand from the Actions tab: nothing reaches testers without someone starting it.
+on:
+  # PRs that touch signing only archive and export (no upload), to prove signing still works.
+  pull_request:
+    paths: [project.yml, "ci/**", .github/workflows/testflight.yml]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to App Store Connect (off = archive and export only)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Archive and upload
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      # Build numbers must only grow; 100 + run number stays above anything uploaded by hand.
+      BUILD_NUMBER: ${{ 100 + github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          python3 scripts/check-privacy-manifest.py
+
+      - name: Signing (temporary keychain, certificate, profile, API key)
+        env:
+          DIST_P12_BASE64: ${{ secrets.DIST_P12_BASE64 }}
+          DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+          APPSTORE_PROFILE_BASE64: ${{ secrets.APPSTORE_PROFILE_BASE64 }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KCPASS=$(uuidgen)
+          security create-keychain -p "$KCPASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPASS" "$KC"
+          echo "$DIST_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -k "$KC" -P "$DIST_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -k "$KCPASS" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/dist.p12"
+          security find-identity -v -p codesigning "$KC"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$APPSTORE_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/p.mobileprovision"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/p.mobileprovision" | plutil -extract UUID raw -)
+          cp "$RUNNER_TEMP/p.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" >> $GITHUB_ENV
+
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Travel.xcodeproj -scheme Travel -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/Travel.xcarchive \
+            CURRENT_PROJECT_VERSION=$BUILD_NUMBER > archive.log 2>&1 || (grep -E "error:" archive.log | sort -u | head -60; tail -60 archive.log; exit 1)
+          grep -E "warning:" archive.log | sort -u | head -30 || true
+          APP=build/Travel.xcarchive/Products/Applications/Travel.app
+          plutil -p "$APP/Info.plist" | grep -E "CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion"
+          python3 scripts/check-privacy-manifest.py --app "$APP"
+          codesign -dvv "$APP" 2>&1 | grep -E "Authority|TeamIdentifier" | head -4
+
+      - name: Export and upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          if [ "${{ inputs.upload }}" != "true" ]; then
+            plutil -replace destination -string export ci/ExportOptions.plist
+          fi
+          xcodebuild -exportArchive -archivePath build/Travel.xcarchive -exportPath build/export \
+            -exportOptionsPlist ci/ExportOptions.plist \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > export.log 2>&1 || (tail -80 export.log; exit 1)
+          tail -20 export.log
+          echo "Uploaded build $BUILD_NUMBER" >> $GITHUB_STEP_SUMMARY
+
+      - name: Clean up signing
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -rf ~/.appstoreconnect/private_keys ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: |
+            archive.log
+            export.log
+          if-no-files-found: ignore
