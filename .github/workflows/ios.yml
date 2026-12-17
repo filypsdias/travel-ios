@@ -1,10 +1,20 @@
 name: iOS
 
+# Quick by default (every PR and push to main, ~12 min): build, TravelKit tests, sign-in/email-link UI tests.
+# Full (walkthrough + demo videos + all-language screenshots, ~50 min) only for big releases:
+#   Actions → iOS → Run workflow with "full" ticked, a "full-ci" label on the PR, or a v* tag.
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      full:
+        description: "Full run: walkthrough, demo videos and screenshots in every language"
+        type: boolean
+        default: true
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -28,6 +38,8 @@ jobs:
     name: Build, UI test and record (iPhone simulator)
     runs-on: macos-26
     timeout-minutes: 60
+    env:
+      FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) || startsWith(github.ref, 'refs/tags/v') || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -44,6 +56,7 @@ jobs:
           xcodegen generate
 
       - name: TravelKit tests (macOS)
+        if: env.FULL == 'true'
         run: swift test
         working-directory: Packages/TravelKit
 
@@ -84,6 +97,7 @@ jobs:
           python3 scripts/check-privacy-manifest.py --app "$APP"
 
       - name: Export strings for translation
+        if: env.FULL == 'true'
         continue-on-error: true
         run: |
           mkdir -p artifacts/loc
@@ -92,6 +106,7 @@ jobs:
           ls -R artifacts/loc | head -20
 
       - name: UI walkthrough (recorded)
+        if: env.FULL == 'true'
         run: |
           mkdir -p artifacts
           # Open the app once first: the simulator's recorder freezes on an app's very first launch,
@@ -114,7 +129,7 @@ jobs:
           exit $STATUS
 
       - name: AI Concierge demo (recorded)
-        if: always()
+        if: always() && env.FULL == 'true'
         run: |
           mkdir -p artifacts
           xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
@@ -139,7 +154,7 @@ jobs:
           exit $STATUS
 
       - name: Planner goals demo (recorded)
-        if: always()
+        if: always() && env.FULL == 'true'
         run: |
           mkdir -p artifacts
           xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
@@ -163,7 +178,7 @@ jobs:
           exit $STATUS
 
       - name: Slide to delete demo (recorded)
-        if: always()
+        if: always() && env.FULL == 'true'
         run: |
           mkdir -p artifacts
           xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
@@ -182,7 +197,7 @@ jobs:
           exit $STATUS
 
       - name: Trip review demo (recorded)
-        if: always()
+        if: always() && env.FULL == 'true'
         run: |
           mkdir -p artifacts
           xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
@@ -201,7 +216,7 @@ jobs:
           exit $STATUS
 
       - name: Other languages (screenshots)
-        if: always()
+        if: always() && env.FULL == 'true'
         run: |
           mkdir -p artifacts
           xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
