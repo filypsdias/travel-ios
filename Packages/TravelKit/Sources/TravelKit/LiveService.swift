@@ -88,8 +88,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     static func check(_ data: Data, _ res: HTTPURLResponse) throws {
         guard !(200..<300).contains(res.statusCode) else { return }
-        let msg = (try? JSONDecoder().decode([String: String].self, from: data))?["error"]
-        throw APIError(status: res.statusCode, message: msg ?? String(format: Fmt.text("The server answered %d."), res.statusCode))
+        struct Refused: Decodable { var error: String?; var reason: String? }
+        let r = try? JSONDecoder().decode(Refused.self, from: data)
+        throw APIError(status: res.statusCode, message: r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: r?.reason)
     }
 
     func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {
