@@ -2797,6 +2797,10 @@
   "Couldn't send it. Try again in a moment.": {
    "source": "Couldn't send it. Try again in a moment.",
    "note": "Sending the confirmation email failed"
+  },
+  "or use your email": {
+   "source": "or use your email",
+   "note": "Divider between Sign in with Apple and the email form"
   }
  }
 }

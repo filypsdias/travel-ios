@@ -793,5 +793,6 @@
  "Resend the link": "Invia di nuovo il link",
  "Sent. Check your inbox.": "Inviato. Controlla la tua casella di posta.",
  "You can ask again in %lld s.": "Puoi richiederlo di nuovo tra %lld s.",
- "Couldn't send it. Try again in a moment.": "Impossibile inviare. Riprova tra un momento."
+ "Couldn't send it. Try again in a moment.": "Impossibile inviare. Riprova tra un momento.",
+ "or use your email": "oppure usa la tua email"
 }

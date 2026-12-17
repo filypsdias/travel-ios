@@ -772,5 +772,6 @@
  "Resend the link": "Link erneut senden",
  "Sent. Check your inbox.": "Gesendet. Schau in deinen Posteingang.",
  "You can ask again in %lld s.": "Du kannst in %lld s erneut anfragen.",
- "Couldn't send it. Try again in a moment.": "Senden nicht möglich. Versuch es gleich noch einmal."
+ "Couldn't send it. Try again in a moment.": "Senden nicht möglich. Versuch es gleich noch einmal.",
+ "or use your email": "oder mit deiner E-Mail"
 }
