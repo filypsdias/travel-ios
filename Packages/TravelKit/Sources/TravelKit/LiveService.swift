@@ -269,6 +269,15 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
     /// Never from the offline copy: an old list would bring back alerts already shown.
     public func alertFeed() async throws -> AlertFeed { try await write("GET", "/api/notifications/feed", nil, as: AlertFeed.self) }
+    public func pushSettings() async throws -> PushSettings { try await get("/api/notifications/push", PushSettings.self, key: "push") }
+    public func savePush(_ prefs: PushPrefs) async throws -> PushSettings {
+        let body = try Coders.decoder.decode(Body.self, from: Coders.encoder.encode(["prefs": prefs]))
+        return try await write("PUT", "/api/notifications/push", body, as: PushSettings.self)
+    }
+    public func registerPush(token: String, sandbox: Bool, timeZone: String) async throws {
+        try await write("POST", "/api/notifications/apns", ["token": .string(token), "env": .string(sandbox ? "sandbox" : "production"),
+                                                             "tz": .string(timeZone), "lang": .string(Self.language)])
+    }
     public func aiSettings() async throws -> AISettings { try await get("/api/me/ai", AISettings.self, key: "ai") }
     public func saveAI(provider: String, model: String, key: String?) async throws -> AISettings {
         var body: Body = ["provider": .string(provider), "model": .string(model)]

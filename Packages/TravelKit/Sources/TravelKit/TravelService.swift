@@ -116,6 +116,13 @@ public protocol TravelService: Sendable {
     func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings
     func alertFeed() async throws -> AlertFeed
 
+    /// Trip notifications the server pushes (countdown, joins and invites, changes, travel day): this account's switches.
+    func pushSettings() async throws -> PushSettings
+    func savePush(_ prefs: PushPrefs) async throws -> PushSettings
+    /// This iPhone's push token, with where it is (time zone) and the app's language, so pushes arrive at local times in it.
+    /// `sandbox` for builds from Xcode; TestFlight and the App Store use Apple's production service.
+    func registerPush(token: String, sandbox: Bool, timeZone: String) async throws
+
     /// Everything the account holds, as the JSON file the server offers for download.
     func exportAccount() async throws -> Data
     /// Delete the account. Accounts made without a password send `nil` (the server then wants "confirm": "DELETE").

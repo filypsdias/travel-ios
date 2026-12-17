@@ -617,6 +617,46 @@ final class TravelKitTests: XCTestCase {
         return (LiveService(server: URL(string: "https://travel.example.com")!, token: "demo-token", cache: OfflineCache(directory: dir), session: session), session)
     }
 
+    // MARK: Trip notifications (pushed)
+
+    func testPushRequests() async throws {
+        let (api, _) = mocked()
+        MockURL.reply(200, #"{"prefs":{"countdown":true,"joins":false,"changes":true,"travelDay":true},"devices":[],"enabled":true}"#)
+        let s = try await api.pushSettings()
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/notifications/push")
+        XCTAssertEqual(s.prefs, PushPrefs(joins: false))
+        XCTAssertEqual(s.enabled, true)
+
+        _ = try await api.savePush(PushPrefs(travelDay: false))
+        XCTAssertEqual(MockURL.last?.httpMethod, "PUT")
+        XCTAssertEqual(MockURL.lastBody, ["prefs": ["countdown": true, "joins": true, "changes": true, "travelDay": false]])
+
+        MockURL.reply(201, #"{"registered":true}"#)
+        try await api.registerPush(token: "ab12", sandbox: true, timeZone: "America/Sao_Paulo")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/notifications/apns")
+        XCTAssertEqual(MockURL.lastBody?.object?["env"], "sandbox")
+        XCTAssertEqual(MockURL.lastBody?.object?["tz"], "America/Sao_Paulo")
+        XCTAssertEqual(MockURL.lastBody?.object?["token"], "ab12")
+    }
+
+    func testPushTapOpensTheTrip() {
+        XCTAssertEqual(PushRoute(userInfo: ["type": "changes", "trip_id": 7]), .trip(7))
+        XCTAssertEqual(PushRoute(userInfo: ["type": "countdown", "trip_id": NSNumber(value: 3)]), .trip(3))
+        XCTAssertEqual(PushRoute(userInfo: ["tripId": 5, "itemId": 9]), .trip(5))
+        XCTAssertEqual(PushRoute(userInfo: ["type": "invited", "trip_id": 4]), .invites)
+        XCTAssertNil(PushRoute(userInfo: ["type": "test"]))
+        XCTAssertEqual(PushToken.hex(Data([0x00, 0xab, 0x10])), "00ab10")
+    }
+
+    func testDemoKeepsPushSwitches() async throws {
+        let demo = DemoService()
+        let before = try await demo.pushSettings().prefs
+        XCTAssertEqual(before, PushPrefs())
+        _ = try await demo.savePush(PushPrefs(changes: false))
+        let after = try await demo.pushSettings().prefs
+        XCTAssertFalse(after.changes)
+    }
+
     func testPercentRoundsTheSameEverywhere() {
         XCTAssertEqual(Fmt.percent(42_505.0 / 54_000), "79%")
         XCTAssertEqual(Fmt.percent(0), "0%")

@@ -45900,6 +45900,412 @@
           }
         }
       }
+    },
+    "Countdown: 30, 7 and 1 days before, at 9:00. Day of travel: at 7:00 with your first flight. Changes made by others come at most every 30 minutes per trip. Changes and joins wait until 7:00 when they happen between 22:00 and 7:00.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countdown: 30, 7 und 1 Tag vorher, um 9:00. Reisetag: um 7:00 mit deinem ersten Flug. Änderungen anderer kommen höchstens alle 30 Minuten pro Reise. Änderungen und Beitritte zwischen 22:00 und 7:00 warten bis 7:00."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta regresiva: 30, 7 y 1 día antes, a las 9:00. Día del viaje: a las 7:00, con tu primer vuelo. Los cambios de otras personas llegan como máximo cada 30 minutos por viaje. Los cambios y uniones entre las 22:00 y las 7:00 esperan hasta las 7:00."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás: 30, 7 y 1 día antes, a las 9:00. Día del viaje: a las 7:00, con tu primer vuelo. Los cambios de otras personas llegan como mucho cada 30 minutos por viaje. Los cambios y uniones entre las 22:00 y las 7:00 esperan hasta las 7:00."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte à rebours : 30, 7 et 1 jour avant, à 9:00. Jour du départ : à 7:00, avec votre premier vol. Les modifications des autres arrivent au plus toutes les 30 minutes par voyage. Les modifications et arrivées entre 22:00 et 7:00 attendent 7:00."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conto alla rovescia: 30, 7 e 1 giorno prima, alle 9:00. Giorno del viaggio: alle 7:00, con il tuo primo volo. Le modifiche degli altri arrivano al massimo ogni 30 minuti per viaggio. Modifiche e ingressi tra le 22:00 e le 7:00 aspettano fino alle 7:00."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カウントダウン：出発の30日前・7日前・1日前の9:00。出発日：7:00に最初のフライトをお知らせ。ほかの人による変更は、旅行ごとに最大30分に1回。22:00〜7:00の変更と参加は7:00までお待ちします。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem regressiva: 30, 7 e 1 dia antes, às 9:00. Dia da viagem: às 7:00, com o seu primeiro voo. Mudanças feitas por outras pessoas chegam no máximo a cada 30 minutos por viagem. Mudanças e entradas entre 22:00 e 7:00 esperam até as 7:00."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem decrescente: 30, 7 e 1 dia antes, às 9:00. Dia da viagem: às 7:00, com o seu primeiro voo. As alterações feitas por outras pessoas chegam no máximo de 30 em 30 minutos por viagem. Alterações e entradas entre as 22:00 e as 7:00 esperam até às 7:00."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "倒计时：出发前 30 天、7 天和 1 天的 9:00。出行日：7:00 提醒你的第一班航班。他人所做的变更，每个行程最多每 30 分钟通知一次。22:00 至 7:00 之间的变更和加入会等到 7:00 再通知。"
+          }
+        }
+      }
+    },
+    "Day of travel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reisetag"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día del viaje"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día del viaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour du départ"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giorno del viaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出発日"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia da viagem"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dia da viagem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出行日"
+          }
+        }
+      }
+    },
+    "Joins and invites": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beitritte und Einladungen"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniones e invitaciones"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uniones e invitaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrivées et invitations"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingressi e inviti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参加と招待"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entradas e convites"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entradas e convites"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入和邀请"
+          }
+        }
+      }
+    },
+    "Trip changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen an der Reise"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios en el viaje"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios en el viaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications du voyage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifiche al viaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行の変更"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mudanças na viagem"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alterações à viagem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程变更"
+          }
+        }
+      }
+    },
+    "Trip countdown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countdown zur Reise"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta regresiva del viaje"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás del viaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte à rebours du voyage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conto alla rovescia del viaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行までのカウントダウン"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem regressiva da viagem"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem decrescente da viagem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行倒计时"
+          }
+        }
+      }
+    },
+    "Trip countdown, joins and invites, trip changes, day of travel, and flight alerts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countdown, Beitritte und Einladungen, Änderungen an der Reise, Reisetag und Flugalarme."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta regresiva, uniones e invitaciones, cambios en el viaje, día del viaje y alertas de vuelo."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás, uniones e invitaciones, cambios en el viaje, día del viaje y alertas de vuelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte à rebours, arrivées et invitations, modifications du voyage, jour du départ et alertes de vol."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conto alla rovescia, ingressi e inviti, modifiche al viaggio, giorno del viaggio e avvisi di volo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カウントダウン、参加と招待、旅行の変更、出発日、フライト通知。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem regressiva, entradas e convites, mudanças na viagem, dia da viagem e alertas de voo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contagem decrescente, entradas e convites, alterações à viagem, dia da viagem e alertas de voo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "倒计时、加入和邀请、行程变更、出行日以及航班提醒。"
+          }
+        }
+      }
+    },
+    "Trips": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reisen"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajes"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyages"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viaggi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viagens"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viagens"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
