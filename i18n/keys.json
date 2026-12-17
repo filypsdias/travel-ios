@@ -2801,6 +2801,62 @@
   "or use your email": {
    "source": "or use your email",
    "note": "Divider between Sign in with Apple and the email form"
+  },
+  "Use AI features?": {
+   "source": "Use AI features?",
+   "note": "Title of the AI consent sheet"
+  },
+  "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.": {
+   "source": "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.",
+   "note": "AI consent and Account → AI features"
+  },
+  "Boarding pass codes and your trip photos are never sent.": {
+   "source": "Boarding pass codes and your trip photos are never sent.",
+   "note": "AI consent and Account → AI features"
+  },
+  "Privacy policy": {
+   "source": "Privacy policy",
+   "note": "Link to the privacy policy"
+  },
+  "Agree": {
+   "source": "Agree",
+   "note": "AI consent sheet: agree button"
+  },
+  "Not now": {
+   "source": "Not now",
+   "note": "AI consent sheet: decline button"
+  },
+  "AI features": {
+   "source": "AI features",
+   "note": "Account: AI features switch"
+  },
+  "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.": {
+   "source": "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.",
+   "note": "AI consent and Account → AI features"
+  },
+  "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.": {
+   "source": "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.",
+   "note": "AI consent and Account → AI features"
+  },
+  "You can turn this off any time in Account → AI features.": {
+   "source": "You can turn this off any time in Account → AI features.",
+   "note": "AI consent and Account → AI features"
+  },
+  "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": {
+   "source": "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.",
+   "note": "AI consent and Account → AI features"
+  },
+  "Terms of Use": {
+   "source": "Terms of Use",
+   "note": "Link to the terms of use"
+  },
+  "Support": {
+   "source": "Support",
+   "note": "Link to the support page"
+  },
+  "About Tripola": {
+   "source": "About Tripola",
+   "note": "Account: section with the legal and support links"
   }
  }
 }

@@ -134,6 +134,8 @@ public protocol TravelService: Sendable {
     func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult
     /// Send the "Confirm your email" link again (the server allows 1 a minute and 5 a day). Signing in never waits on it.
     func sendVerifyEmail() async throws -> VerifySend
+    /// AI features on or off (consent): nothing goes to an AI provider until the person agrees.
+    func setAIConsent(_ on: Bool) async throws -> User
 }
 
 /// What asking for a new confirmation link did.
@@ -153,7 +155,21 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public init(status: Int, message: String, reason: String? = nil) { self.status = status; self.message = message; self.reason = reason }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
+    /// An AI feature was refused because the person hasn't turned on AI features yet.
+    public var needsAIConsent: Bool { reason == "ai_consent_required" }
     public static let offline = APIError(status: -1, message: Fmt.text("You're offline. This change needs a connection."))
+}
+
+/// Asks the person before anything goes to an AI provider. The app sets `ask` (it shows the consent sheet);
+/// when an AI feature answers ai_consent_required, LiveService asks, saves the yes and tries once more.
+public final class AIConsentGate: @unchecked Sendable {
+    public static let shared = AIConsentGate()
+    private let lock = NSLock()
+    private var _ask: (@Sendable () async -> Bool)?
+    public var ask: (@Sendable () async -> Bool)? {
+        get { lock.lock(); defer { lock.unlock() }; return _ask }
+        set { lock.lock(); _ask = newValue; lock.unlock() }
+    }
 }
 
 public extension TravelService {

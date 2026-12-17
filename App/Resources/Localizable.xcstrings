@@ -6167,6 +6167,66 @@
         }
       }
     },
+    "AI features": {
+      "comment": "Account: AI features switch",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Funktionen"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciones de IA"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciones de IA"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctions IA"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funzioni IA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI機能"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recursos de IA"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funcionalidades de IA"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 功能"
+          }
+        }
+      }
+    },
     "AI settings": {
       "localizations": {
         "de": {
@@ -6337,6 +6397,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "大约超出预算 %@。让 AI 推荐更便宜的选择。"
+          }
+        }
+      }
+    },
+    "About Tripola": {
+      "comment": "Account: section with the legal and support links",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über Tripola"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de Tripola"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de Tripola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos de Tripola"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informazioni su Tripola"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripolaについて"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre o Tripola"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre o Tripola"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 Tripola"
           }
         }
       }
@@ -8064,6 +8184,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "地址"
+          }
+        }
+      }
+    },
+    "Agree": {
+      "comment": "AI consent sheet: agree button",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zustimmen"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acepto"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acepto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'accepte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accetto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意する"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concordo"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concordo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意"
           }
         }
       }
@@ -10196,6 +10376,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "登机牌"
+          }
+        }
+      }
+    },
+    "Boarding pass codes and your trip photos are never sent.": {
+      "comment": "AI consent and Account → AI features",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bordkarten-Codes und deine Reisefotos werden nie gesendet."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los códigos de pase de abordar y las fotos del viaje nunca se envían."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los códigos de las tarjetas de embarque y las fotos del viaje nunca se envían."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les codes des cartes d'embarquement et les photos du voyage ne sont jamais envoyés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I codici delle carte d'imbarco e le foto del viaggio non vengono mai inviati."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搭乗券のコードと旅の写真は送信されません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Códigos de cartão de embarque e as fotos da viagem nunca são enviados."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os códigos dos cartões de embarque e as fotografias da viagem nunca são enviados."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登机牌代码和行程照片绝不会被发送。"
           }
         }
       }
@@ -25696,6 +25936,66 @@
         }
       }
     },
+    "Not now": {
+      "comment": "AI consent sheet: decline button",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht jetzt"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ora"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はしない"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora não"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora não"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂不"
+          }
+        }
+      }
+    },
     "Not on the list until you accept. They don't count in the progress.": {
       "localizations": {
         "de": {
@@ -26857,6 +27157,66 @@
         }
       }
     },
+    "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.": {
+      "comment": "AI consent and Account → AI features",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus. Es wird nichts an einen KI-Anbieter gesendet. Schalte sie ein, um mit KI zu planen, Fragen zu stellen und Buchungen und Belege auszulesen."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivadas. No se envía nada a un proveedor de IA. Actívalas para planear con IA, hacer preguntas y leer reservas y recibos."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivadas. No se envía nada a ningún proveedor de IA. Actívalas para planificar con IA, hacer preguntas y leer reservas y recibos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivées. Rien n'est envoyé à un fournisseur d'IA. Activez-les pour planifier avec l'IA, poser des questions et lire réservations et reçus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivate. Non viene inviato nulla a un fornitore di IA. Attivale per pianificare con l'IA, fare domande e leggere prenotazioni e ricevute."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ。AIプロバイダーには何も送られません。オンにするとAIで計画、質問、予約やレシートの読み取りができます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativado. Nada é enviado a um provedor de IA. Ative para planejar com IA, fazer perguntas e ler reservas e recibos."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativadas. Nada é enviado a um fornecedor de IA. Ative para planear com IA, fazer perguntas e ler reservas e recibos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭。不会向任何 AI 服务提供商发送内容。开启后可用 AI 规划、提问并读取预订和收据。"
+          }
+        }
+      }
+    },
     "Offline": {
       "localizations": {
         "de": {
@@ -27317,6 +27677,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "本次旅行成员 · %1$lld · 已邀请 %2$lld"
+          }
+        }
+      }
+    },
+    "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": {
+      "comment": "AI consent and Account → AI features",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An. Mit KI planen, KI fragen, die Ortssuche und der Reiserückblick können Reisedetails an unseren KI-Anbieter senden."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activadas. Planear con IA, Preguntar a la IA, la búsqueda de lugares y la revisión del viaje pueden enviar detalles del viaje a nuestro proveedor de IA."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activadas. Planificar con IA, Preguntar a la IA, la búsqueda de sitios y la revisión del viaje pueden enviar detalles del viaje a nuestro proveedor de IA."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activées. Planifier avec l'IA, Demander à l'IA, la recherche de lieux et le bilan du voyage peuvent envoyer des détails du voyage à notre fournisseur d'IA."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivate. Pianificare con l'IA, Chiedi all'IA, la ricerca di luoghi e il riepilogo del viaggio possono inviare dettagli del viaggio al nostro fornitore di IA."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン。AIで計画、AIに質問、場所の検索、旅のふりかえりは、旅の詳細を当社のAIプロバイダーに送ることがあります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativado. Planejar com IA, Perguntar à IA, a busca de lugares e a revisão da viagem podem enviar detalhes da viagem ao nosso provedor de IA."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativadas. Planear com IA, Perguntar à IA, a pesquisa de locais e a revisão da viagem podem enviar detalhes da viagem ao nosso fornecedor de IA."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启。用 AI 规划、问 AI、地点搜索和行程回顾可能会把行程详情发送给我们的 AI 服务提供商。"
           }
         }
       }
@@ -30394,6 +30814,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "价格"
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "comment": "Link to the privacy policy",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutzerklärung"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Politique de confidentialité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informativa sulla privacy"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシーポリシー"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidade"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidade"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私政策"
           }
         }
       }
@@ -35826,6 +36306,66 @@
         }
       }
     },
+    "Support": {
+      "comment": "Link to the support page",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soporte"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soporte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistance"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenza"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サポート"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suporte"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suporte"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持"
+          }
+        }
+      }
+    },
     "Swap %@ on day %lld for something else.": {
       "localizations": {
         "de": {
@@ -36402,6 +36942,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "航站楼"
+          }
+        }
+      }
+    },
+    "Terms of Use": {
+      "comment": "Link to the terms of use",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutzungsbedingungen"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Términos de uso"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Términos de uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conditions d'utilisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termini di utilizzo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用規約"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termos de uso"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termos de utilização"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用条款"
           }
         }
       }
@@ -39601,6 +40201,66 @@
         }
       }
     },
+    "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.": {
+      "comment": "AI consent and Account → AI features",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Funktionen ausschalten? Mit KI planen, KI fragen, das Auslesen von Buchungen und Belegen sowie der Reiserückblick stoppen, bis du sie wieder einschaltest."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desactivar las funciones de IA? Planear con IA, Preguntar a la IA, leer reservas y recibos y la revisión del viaje se detienen hasta que las vuelvas a activar."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desactivar las funciones de IA? Planificar con IA, Preguntar a la IA, leer reservas y recibos y la revisión del viaje se detienen hasta que las vuelvas a activar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver les fonctions IA ? Planifier avec l'IA, Demander à l'IA, la lecture des réservations et des reçus, et le bilan du voyage s'arrêtent jusqu'à ce que vous les réactiviez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disattivare le funzioni IA? Pianificare con l'IA, Chiedi all'IA, la lettura di prenotazioni e ricevute e il riepilogo del viaggio si fermano finché non le riattivi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI機能をオフにしますか？AIで計画、AIに質問、予約やレシートの読み取り、旅のふりかえりは、再びオンにするまで止まります。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar os recursos de IA? Planejar com IA, Perguntar à IA, ler reservas e recibos e a revisão da viagem param até você ativá-los de novo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desativar as funcionalidades de IA? Planear com IA, Perguntar à IA, ler reservas e recibos e a revisão da viagem param até as voltar a ativar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭 AI 功能？用 AI 规划、问 AI、读取预订和收据以及行程回顾将停止，直到你重新开启。"
+          }
+        }
+      }
+    },
     "Turn off the invite code?": {
       "localizations": {
         "de": {
@@ -40221,6 +40881,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在上传 %lld 张照片…"
+          }
+        }
+      }
+    },
+    "Use AI features?": {
+      "comment": "Title of the AI consent sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KI-Funktionen nutzen?"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Usar las funciones de IA?"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Usar las funciones de IA?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser les fonctions IA ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usare le funzioni IA?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI機能を使いますか？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar os recursos de IA?"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar as funcionalidades de IA?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 AI 功能？"
           }
         }
       }
@@ -41387,6 +42107,66 @@
         }
       }
     },
+    "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.": {
+      "comment": "AI consent and Account → AI features",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du eine davon nutzt, senden wir unserem KI-Anbieter, was sie braucht: deine Nachricht und die Details dieser Reise (Pläne, Buchungen mit Buchungsnummern, Budget, Checkliste, Namen der Reisenden und Ablaufdaten der Dokumente) sowie jeden Buchungstext, Beleg oder jede Datei, die du auslesen lässt."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando usas una de ellas, enviamos a nuestro proveedor de IA lo que necesita: tu mensaje y los detalles de este viaje (planes, reservas con sus códigos, presupuesto, lista de pendientes, nombres de los viajeros y vencimiento de los documentos), además de cualquier texto de reserva, recibo o archivo que elijas leer."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando usas una de ellas, enviamos a nuestro proveedor de IA lo que necesita: tu mensaje y los detalles de este viaje (planes, reservas con sus localizadores, presupuesto, lista de tareas, nombres de los viajeros y caducidad de los documentos), además de cualquier texto de reserva, recibo o archivo que decidas leer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vous en utilisez une, nous envoyons à notre fournisseur d'IA ce dont elle a besoin : votre message et les détails de ce voyage (programme, réservations avec leurs références, budget, liste de tâches, noms des voyageurs et dates d'expiration des documents), ainsi que tout texte de réservation, reçu ou fichier que vous choisissez de faire lire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando ne usi una, inviamo al nostro fornitore di IA ciò che le serve: il tuo messaggio e i dettagli di questo viaggio (programmi, prenotazioni con i codici, budget, checklist, nomi dei viaggiatori e scadenze dei documenti), più qualsiasi testo di prenotazione, ricevuta o file che scegli di far leggere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらを使うと、必要な情報を当社のAIプロバイダーに送ります：あなたのメッセージとこの旅の詳細（予定、予約番号を含む予約、予算、チェックリスト、旅行者の名前、書類の有効期限）、および読み取りを選んだ予約の文面、レシート、ファイルです。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando você usa um deles, enviamos ao nosso provedor de IA o que ele precisa: sua mensagem e os detalhes desta viagem (planos, reservas com os códigos, orçamento, checklist, nomes dos viajantes e validade dos documentos), além de qualquer texto de reserva, recibo ou arquivo que você escolher ler."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando usa uma delas, enviamos ao nosso fornecedor de IA o que ela precisa: a sua mensagem e os detalhes desta viagem (planos, reservas com as referências, orçamento, lista de tarefas, nomes dos viajantes e validade dos documentos), além de qualquer texto de reserva, recibo ou ficheiro que escolha ler."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用其中任一功能时，我们会把所需内容发送给我们的 AI 服务提供商：你的消息和本次行程的详情（安排、含预订号的预订、预算、清单、旅客姓名和证件有效期），以及你选择读取的预订文字、收据或文件。"
+          }
+        }
+      }
+    },
     "Where": {
       "localizations": {
         "de": {
@@ -42486,6 +43266,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "你可以查看计划，并保留自己的项目。"
+          }
+        }
+      }
+    },
+    "You can turn this off any time in Account → AI features.": {
+      "comment": "AI consent and Account → AI features",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst sie jederzeit unter Konto → KI-Funktionen ausschalten."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes desactivarlas cuando quieras en Cuenta → Funciones de IA."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes desactivarlas cuando quieras en Cuenta → Funciones de IA."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez les désactiver à tout moment dans Compte → Fonctions IA."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi disattivarle in qualsiasi momento in Account → Funzioni IA."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「アカウント」→「AI機能」でいつでもオフにできます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode desativar quando quiser em Conta → Recursos de IA."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pode desativar a qualquer momento em Conta → Funcionalidades de IA."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以随时在“账户”→“AI 功能”中关闭。"
           }
         }
       }

@@ -188,6 +188,13 @@ struct PairView: View {
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
                         .padding(.top, 14)
+                    HStack(spacing: 16) {
+                        Link("Terms of Use", destination: Legal.url("terms"))
+                        Link("Privacy policy", destination: Legal.url("privacy"))
+                    }
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
                 }
             }
             .padding(.horizontal, 22)

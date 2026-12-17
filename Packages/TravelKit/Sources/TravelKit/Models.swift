@@ -39,6 +39,9 @@ public struct User: Codable, Sendable, Hashable, Identifiable {
     public var emailVerified: Bool?
     /// Signs in with Apple (the account is linked to an Apple ID). Older servers leave it out.
     public var apple: Bool?
+    /// AI features are on (the person agreed to send trip details to the AI provider). Older servers leave it out.
+    public var aiConsent: Bool?
+    public var aiConsentAt: String?
 }
 
 public struct Me: Codable, Sendable { public var user: User; public var timezone: String? }

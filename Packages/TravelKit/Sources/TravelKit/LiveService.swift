@@ -88,9 +88,11 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     static func check(_ data: Data, _ res: HTTPURLResponse) throws {
         guard !(200..<300).contains(res.statusCode) else { return }
-        struct Refused: Decodable { var error: String?; var reason: String? }
+        struct Refused: Decodable { var error: String?; var reason: String?; var code: String? }
         let r = try? JSONDecoder().decode(Refused.self, from: data)
-        throw APIError(status: res.statusCode, message: r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: r?.reason)
+        // AI features answer 403 { code: "ai_consent_required" } until the person agrees.
+        let reason = r?.reason ?? (r?.code == "ai_consent_required" ? r?.code : nil)
+        throw APIError(status: res.statusCode, message: r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason)
     }
 
     func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {
@@ -104,6 +106,16 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
 
     func raw(_ req: URLRequest) async throws -> Data {
+        do { return try await rawOnce(req) }
+        catch let e as APIError where e.needsAIConsent {
+            // The first AI feature used: ask (the consent sheet), save the yes, then do what was asked.
+            guard let ask = AIConsentGate.shared.ask, await ask() else { throw e }
+            _ = try await setAIConsent(true)
+            return try await rawOnce(req)
+        }
+    }
+
+    func rawOnce(_ req: URLRequest) async throws -> Data {
         do {
             let (data, res) = try await Self.send(req, session: session)
             try Self.check(data, res)
@@ -348,6 +360,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
             status.set(offline: true)
             throw APIError.offline
         }
+    }
+    public func setAIConsent(_ on: Bool) async throws -> User {
+        struct Box: Decodable { var user: User }
+        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", nil, as: Box.self).user
     }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
         try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)

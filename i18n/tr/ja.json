@@ -703,5 +703,19 @@
  "Sent. Check your inbox.": "送信しました。受信トレイを確認してください。",
  "You can ask again in %lld s.": "%lld 秒後にもう一度リクエストできます。",
  "Couldn't send it. Try again in a moment.": "送信できませんでした。しばらくしてからもう一度お試しください。",
- "or use your email": "またはメールアドレスで"
+ "or use your email": "またはメールアドレスで",
+ "Use AI features?": "AI機能を使いますか？",
+ "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.": "これらを使うと、必要な情報を当社のAIプロバイダーに送ります：あなたのメッセージとこの旅の詳細（予定、予約番号を含む予約、予算、チェックリスト、旅行者の名前、書類の有効期限）、および読み取りを選んだ予約の文面、レシート、ファイルです。",
+ "Boarding pass codes and your trip photos are never sent.": "搭乗券のコードと旅の写真は送信されません。",
+ "Privacy policy": "プライバシーポリシー",
+ "Agree": "同意する",
+ "Not now": "今はしない",
+ "AI features": "AI機能",
+ "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.": "オフ。AIプロバイダーには何も送られません。オンにするとAIで計画、質問、予約やレシートの読み取りができます。",
+ "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.": "AI機能をオフにしますか？AIで計画、AIに質問、予約やレシートの読み取り、旅のふりかえりは、再びオンにするまで止まります。",
+ "You can turn this off any time in Account → AI features.": "「アカウント」→「AI機能」でいつでもオフにできます。",
+ "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "オン。AIで計画、AIに質問、場所の検索、旅のふりかえりは、旅の詳細を当社のAIプロバイダーに送ることがあります。",
+ "Terms of Use": "利用規約",
+ "Support": "サポート",
+ "About Tripola": "Tripolaについて"
 }

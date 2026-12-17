@@ -431,6 +431,7 @@ public actor DemoService: TravelService {
     }
     public func forgotPassword(email: String) async throws {}
     public func sendVerifyEmail() async throws -> VerifySend { .sent }
+    public func setAIConsent(_ on: Bool) async throws -> User { var u = user; u.aiConsent = on; return u }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult { PairResult(token: "demo", user: user) }
 }
 

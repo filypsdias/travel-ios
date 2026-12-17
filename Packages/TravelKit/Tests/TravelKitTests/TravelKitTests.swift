@@ -399,6 +399,43 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(demoSent, .sent)
     }
 
+    func testAIConsent() async throws {
+        let (api, _) = mocked()
+        let user = try Coders.decoder.decode(User.self, from: Data(#"{"id":7,"email":"sam@example.com","name":"Sam","ai_consent":true,"ai_consent_at":"2026-12-18 00:00:00"}"#.utf8))
+        XCTAssertEqual(user.aiConsent, true)
+        XCTAssertNil(try Coders.decoder.decode(User.self, from: Data(#"{"id":7,"email":"sam@example.com","name":"Sam"}"#.utf8)).aiConsent)
+
+        MockURL.reply(200, #"{"user":{"id":7,"email":"sam@example.com","name":"Sam","ai_consent":false}}"#)
+        let off = try await api.setAIConsent(false)
+        XCTAssertEqual(off.aiConsent, false)
+        XCTAssertEqual(MockURL.last?.httpMethod, "DELETE")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/me/ai-consent")
+
+        // Nobody to ask: the refusal comes through and says why.
+        AIConsentGate.shared.ask = nil
+        let refused = #"{"error":"Allow AI features first.","code":"ai_consent_required"}"#
+        MockURL.reply(403, refused)
+        do { _ = try await api.ask(trip: 3, messages: []); XCTFail("AI needs consent first") }
+        catch let e as APIError { XCTAssertTrue(e.needsAIConsent); XCTAssertEqual(e.status, 403) }
+
+        // Saying no keeps it off; saying yes saves it and does what was asked.
+        AIConsentGate.shared.ask = { false }
+        do { _ = try await api.ask(trip: 3, messages: []); XCTFail("declined stays off") }
+        catch let e as APIError { XCTAssertTrue(e.needsAIConsent) }
+
+        AIConsentGate.shared.ask = { true }
+        defer { AIConsentGate.shared.ask = nil }
+        MockURL.reply(200, #"{"reply":"Here you go"}"#)
+        MockURL.queue(403, refused)
+        MockURL.queue(200, #"{"user":{"id":7,"email":"sam@example.com","name":"Sam","ai_consent":true}}"#)
+        let r = try await api.ask(trip: 3, messages: [])
+        XCTAssertEqual(r.reply, "Here you go")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/3/ask")
+
+        let demo = try await DemoService().setAIConsent(true)
+        XCTAssertEqual(demo.aiConsent, true)
+    }
+
     func testDemoExportAndDelete() async throws {
         let demo = DemoService()
         let export = try await demo.exportAccount()
@@ -813,8 +850,11 @@ final class MockURL: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) private static var body = Data()
     nonisolated(unsafe) private static var _last: URLRequest?
     nonisolated(unsafe) private static var _lastBody: Data?
+    nonisolated(unsafe) private static var queued: [(Int, Data)] = []
 
-    static func reply(_ code: Int, _ json: String) { lock.lock(); status = code; body = Data(json.utf8); lock.unlock() }
+    static func reply(_ code: Int, _ json: String) { lock.lock(); status = code; body = Data(json.utf8); queued = []; lock.unlock() }
+    /// Answers the next request with this one, before the canned reply (call after `reply`).
+    static func queue(_ code: Int, _ json: String) { lock.lock(); queued.append((code, Data(json.utf8))); lock.unlock() }
     static var last: URLRequest? { lock.lock(); defer { lock.unlock() }; return _last }
     static var lastBody: JSON? { lock.lock(); defer { lock.unlock() }; return _lastBody.flatMap { try? JSONDecoder().decode(JSON.self, from: $0) } }
 
@@ -832,7 +872,7 @@ final class MockURL: URLProtocol, @unchecked Sendable {
         }
         Self.lock.lock()
         Self._last = request; Self._lastBody = sent
-        let (code, data) = (Self.status, Self.body)
+        let (code, data) = Self.queued.isEmpty ? (Self.status, Self.body) : Self.queued.removeFirst()
         Self.lock.unlock()
         let res = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: res, cacheStoragePolicy: .notAllowed)
