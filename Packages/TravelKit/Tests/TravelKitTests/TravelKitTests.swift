@@ -887,7 +887,40 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(PushRoute(userInfo: ["tripId": 5, "itemId": 9]), .trip(5))
         XCTAssertEqual(PushRoute(userInfo: ["type": "invited", "trip_id": 4]), .invites)
         XCTAssertNil(PushRoute(userInfo: ["type": "test"]))
+        // Pushes the server kept in the inbox open their details; invites still go to the invites.
+        XCTAssertEqual(PushRoute(userInfo: ["type": "changes", "trip_id": 7, "inbox_id": 41]), .inbox(41))
+        XCTAssertEqual(PushRoute(userInfo: ["type": "test", "inbox_id": "9"]), .inbox(9))
+        XCTAssertEqual(PushRoute(userInfo: ["type": "invited", "trip_id": 4, "inbox_id": 3]), .invites)
         XCTAssertEqual(PushToken.hex(Data([0x00, 0xab, 0x10])), "00ab10")
+    }
+
+    func testInboxDecodesTheServersList() throws {
+        let json = #"""
+        {"items":[{"id":5,"type":"proactive","title":"Rain on Saturday","body":"Swap the park","trip_id":2,"trip_title":"NY","section":"days","arg":"2027-03-13",
+          "data":{"card_id":"c_1","kind":"weather"},"created_at":"2026-12-18T20:41:00.123Z","expires_at":"2026-12-25T20:41:00.123Z","read":false},
+         {"id":4,"type":"joined","title":"Ana joined","body":"","trip_id":null,"trip_title":null,"section":null,"arg":null,"data":{},
+          "created_at":"2026-12-17T10:00:00.000Z","expires_at":"2026-12-24T10:00:00.000Z","read":true}],"unread":1,"keep_days":7}
+        """#
+        let list = try Coders.decoder.decode(InboxList.self, from: Data(json.utf8))
+        XCTAssertEqual(list.unread, 1); XCTAssertEqual(list.keepDays, 7)
+        XCTAssertEqual(list.items[0].kind, "weather"); XCTAssertEqual(list.items[0].tripId, 2); XCTAssertEqual(list.items[0].section, "days")
+        XCTAssertNotNil(list.items[0].created); XCTAssertNil(list.items[1].tripId)
+        XCTAssertEqual(list.items[0].expires!.timeIntervalSince(list.items[0].created!), 7 * 86400, accuracy: 1)
+    }
+
+    func testDemoInboxReadsAndDeletes() async throws {
+        let demo = DemoService()
+        let list = try await demo.inbox()
+        XCTAssertEqual(list.unread, 2)
+        let first = try XCTUnwrap(list.items.first)
+        let left = try await demo.readInbox(first.id)
+        XCTAssertEqual(left, 1)
+        let item = try await demo.inboxItem(first.id)
+        XCTAssertTrue(item.read)
+        _ = try await demo.deleteInbox(first.id)
+        do { _ = try await demo.inboxItem(first.id); XCTFail("deleted") } catch let e as APIError { XCTAssertEqual(e.status, 404) }
+        let all = try await demo.readAllInbox()
+        XCTAssertEqual(all.unread, 0); XCTAssertEqual(all.items.count, 2)
     }
 
     func testDemoKeepsPushSwitches() async throws {

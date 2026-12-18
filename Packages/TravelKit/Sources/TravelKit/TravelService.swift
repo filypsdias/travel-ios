@@ -134,6 +134,16 @@ public protocol TravelService: Sendable {
     func proactiveSettings() async throws -> ProactivePrefs
     func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs
 
+    /// Notifications from the last 7 days, newest first, with the unread count.
+    func inbox() async throws -> InboxList
+    /// One notification (a tapped push); 404 once it expired or was deleted.
+    func inboxItem(_ id: Int) async throws -> InboxItem
+    /// Mark one read; returns the unread count left.
+    func readInbox(_ id: Int) async throws -> Int
+    func readAllInbox() async throws -> InboxList
+    /// Delete one; returns the unread count left.
+    func deleteInbox(_ id: Int) async throws -> Int
+
     /// Everything the account holds, as the JSON file the server offers for download.
     func exportAccount() async throws -> Data
     /// Delete the account. Accounts made without a password send `nil` (the server then wants "confirm": "DELETE").
