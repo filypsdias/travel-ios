@@ -3,7 +3,7 @@ import UIKit
 
 /// The 18 Dec 2026 UI fixes, in English and German, with screenshots in fixes-screenshots:
 /// the join code boxes have no placeholder text, a pulled-out pass lists every other trip as a tappable strip
-/// (seven trips with -manyTrips), and the Lists and Plan → Bookings tabs show their title.
+/// (seven trips with -manyTrips), the "Wallet" back button puts it back even after scrolling, and the Lists and Plan → Bookings tabs show their title.
 final class UIFixesTests: XCTestCase {
     var app: XCUIApplication!
     var lang = ""
@@ -82,6 +82,21 @@ final class UIFixesTests: XCTestCase {
         XCTAssertFalse(app.buttons[ids.last ?? "stack-none"].exists, "Switched: that trip is now the open pass")
         XCTAssertTrue(app.buttons["stack-1"].exists, "The first trip is back in the list")
         shot("05-pass-switched")
+
+        // The "Wallet" back button, with the trips below scrolled down: still on screen, 44 pt, and it puts the pass back.
+        scroll.swipeUp(); pause(1)
+        let back = app.buttons["walletBack"]
+        XCTAssertTrue(back.isHittable, "Wallet back button is reachable after scrolling")
+        XCTAssertGreaterThanOrEqual(back.frame.height, 44, "Wallet back button is at least 44 pt tall")
+        back.tap()
+        XCTAssertTrue(app.otherElements["walletPocket"].waitForExistence(timeout: 5), "Back shows the whole wallet")
+        XCTAssertFalse(app.buttons["walletBack"].exists, "The pass is put back")
+        pause(1.2)
+        shot("05b-back-to-wallet")
+        XCTAssertTrue(pass.waitForExistence(timeout: 5))
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5), "Pass out again")
+        pause(1.2)
 
         // Pull down past the top to put the pass back.
         scroll.swipeDown(); scroll.swipeDown(); pause(1)

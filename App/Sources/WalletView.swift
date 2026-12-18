@@ -514,10 +514,13 @@ struct BoardingPassScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                // Plain (non-interactive) glass: interactive glass inside a Button can take the touch on a device, so the
+                // tap never reached `back`. The whole 44 pt capsule is the target.
                 Button(action: back) {
-                    Label("Wallet", systemImage: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 13).frame(height: 36)
-                        .glassEffect(.regular.tint(.white.opacity(0.2)).interactive(), in: .capsule)
+                    Label("Wallet", systemImage: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.leading, 12).padding(.trailing, 16).frame(minHeight: 44)
+                        .glassEffect(.regular.tint(Theme.blue.opacity(0.35)), in: .capsule)
+                        .contentShape(.capsule)
                 }
                 .buttonStyle(.press)
                 .accessibilityIdentifier("walletBack")
