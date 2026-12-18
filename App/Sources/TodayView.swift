@@ -18,6 +18,8 @@ struct TodayView: View {
                     hero(full)
                     titleBlock(full)
                     countdown(full)
+                    // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
+                    ProactiveFeed(go: go)
                     nextUp(full)
                     tiles(full)
                 }
@@ -32,7 +34,8 @@ struct TodayView: View {
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
             }
-            .refreshable { await model.load() }
+            .refreshable { await model.load(); await model.loadCards() }
+            .task { await model.loadCards() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
         }
@@ -82,7 +85,7 @@ struct TodayView: View {
             if let c = full.trip.headerCredit { PhotoCredit(credit: c) }
             Text(full.trip.destinations ?? "").font(Theme.body).foregroundStyle(Theme.muted)
             let people = full.travellers.isEmpty ? (full.trip.travelers ?? 0) : full.travellers.count
-            Text(people > 0 ? String(localized: "\(Fmt.range(full.trip.startDate, full.trip.endDate)) · \(people) travellers") : Fmt.range(full.trip.startDate, full.trip.endDate))
+            Text(people > 0 ? String(localized: "\(Fmt.tripDates(full.trip.startDate, full.trip.endDate, month: full.trip.month)) · \(people) travellers") : Fmt.tripDates(full.trip.startDate, full.trip.endDate, month: full.trip.month))
                 .font(Theme.small).foregroundStyle(Theme.ink)
             Divider().padding(.vertical, 8)
             HStack(spacing: 12) {

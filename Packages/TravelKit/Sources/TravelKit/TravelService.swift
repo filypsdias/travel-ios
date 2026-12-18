@@ -96,7 +96,9 @@ public protocol TravelService: Sendable {
     func forgetAI() async throws -> AISettings
 
     /// The trip planner on New trip: one chat turn, with the draft so far. Nothing is saved.
-    func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply
+    /// `brief` goes back exactly as the server sent it; `answer` is a widget tap's value for the last message;
+    /// `edit` re-opens a topic of the brief (a tap on its chip).
+    func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply
     /// Make the trip from the draft (places become ideas); returns its id.
     func plannerCreate(draft: PlanDraft) async throws -> Int
 
@@ -122,6 +124,15 @@ public protocol TravelService: Sendable {
     /// This iPhone's push token, with where it is (time zone) and the app's language, so pushes arrive at local times in it.
     /// `sandbox` for builds from Xcode; TestFlight and the App Store use Apple's production service.
     func registerPush(token: String, sandbox: Bool, timeZone: String) async throws
+
+    /// The trip's proactive cards (weather, missing bookings, morning brief), newest first, without dismissed ones.
+    func cards(trip: Int) async throws -> [ProactiveCard]
+    /// Apply a weather card's swap: outdoor plans out, indoor ideas in. Returns the card, now applied.
+    func applyCard(trip: Int, card: String) async throws -> ProactiveCard
+    func dismissCard(trip: Int, card: String) async throws
+    /// Account → AI features: weather alerts, missing bookings, morning brief.
+    func proactiveSettings() async throws -> ProactivePrefs
+    func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs
 
     /// Everything the account holds, as the JSON file the server offers for download.
     func exportAccount() async throws -> Data
@@ -174,6 +185,11 @@ public final class AIConsentGate: @unchecked Sendable {
 
 public extension TravelService {
     func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
+
+    /// A plain chat turn, as before the trip brief.
+    func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
+        try await plannerChat(messages: messages, draft: draft, brief: nil, answer: nil, edit: nil)
+    }
 
     /// Apply one Ask AI proposal through the normal endpoints.
     func apply(_ action: AIAction, trip: Int) async throws {

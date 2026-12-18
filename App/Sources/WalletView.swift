@@ -28,13 +28,13 @@ enum Wallet {
 
     /// The pass's small line: dates, past, or whose trip it is.
     static func meta(_ t: TripSummary) -> String {
-        let month = Fmt.date(t.startDate).map { monthYear.string(from: $0) } ?? ""
+        let month = Fmt.date(t.startDate).map { monthYear.string(from: $0) } ?? Fmt.monthYear(t.month)
         if isPast(t) { return [month, String(localized: "Past")].filter { !$0.isEmpty }.joined(separator: " · ") }
         if let r = t.role, r != .owner {
             let owner = t.members?.first.map { String(localized: "\($0)'s trip") } ?? ShareCodes.label(r)
             return [month, owner].filter { !$0.isEmpty }.joined(separator: " · ")
         }
-        let range = Fmt.range(t.startDate, t.endDate)
+        let range = Fmt.tripDates(t.startDate, t.endDate, month: t.month)
         return range.isEmpty ? (t.destinations ?? "") : range
     }
 

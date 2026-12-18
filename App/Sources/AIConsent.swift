@@ -127,6 +127,46 @@ struct AIFeaturesSection: View {
     }
 }
 
+/// Account → AI features: the trip cards the server prepares (travel #32), each also a push at most once a day per trip.
+struct ProactiveSection: View {
+    var service: any TravelService
+    @State private var prefs: ProactivePrefs?
+    @State private var error: String?
+
+    var body: some View {
+        Section {
+            toggle("Weather alerts", "cloud.rain", \.weather, id: "proactiveWeather")
+            toggle("Missing bookings", "bed.double", \.gaps, id: "proactiveGaps")
+            toggle("Morning brief", "sunrise", \.morning, id: "proactiveMorning")
+            if let error { Text(error).font(Theme.small).foregroundStyle(Theme.red) }
+        } header: {
+            Text("Trip cards")
+        } footer: {
+            Text("Rain on a day with outdoor plans, nights without a stay, and each trip day's plan at 7:00. For weather, the trip's places and dates are sent to Apple Weather.")
+        }
+        .task {
+            do { prefs = try await service.proactiveSettings() } catch { self.error = error.localizedDescription }
+        }
+    }
+
+    func toggle(_ title: LocalizedStringKey, _ symbol: String, _ key: WritableKeyPath<ProactivePrefs, Bool>, id: String) -> some View {
+        Toggle(isOn: Binding(get: { prefs?[keyPath: key] ?? true }, set: { on in
+            guard var p = prefs else { return }
+            let before = p
+            p[keyPath: key] = on
+            prefs = p
+            Task {
+                error = nil
+                do { prefs = try await service.saveProactive(p) } catch { prefs = before; self.error = error.localizedDescription }
+            }
+        })) {
+            Label(title, systemImage: symbol)
+        }
+        .disabled(prefs == nil)
+        .accessibilityIdentifier(id)
+    }
+}
+
 /// The website's Privacy policy, Terms of Use and Support pages, in the app's language.
 enum Legal {
     static func url(_ page: String) -> URL {

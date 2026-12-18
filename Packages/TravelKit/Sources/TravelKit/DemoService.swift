@@ -9,6 +9,8 @@ public actor DemoService: TravelService {
     var settings: AISettings
     var notifyPrefs = NotifyPrefs()
     var pushPrefs = PushPrefs()
+    var proactivePrefs = ProactivePrefs()
+    var demoCards = DemoData.cards
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
     /// Trips deleted in this session.
@@ -373,10 +375,40 @@ public actor DemoService: TravelService {
         }
     }
     public func forgetAI() async throws -> AISettings { settings.hasKey = false; settings.keyHint = nil; settings.provider = "builtin"; return settings }
-    public func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
+    public func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply {
         try? await Task.sleep(nanoseconds: 1_100_000_000)
-        return DemoPlanner.turn(messages.last?.content ?? "", draft: draft ?? PlanDraft(), today: today)
+        let current = draft ?? PlanDraft()
+        var r: PlanReply
+        if let edit { r = DemoPlanner.edit(edit, draft: current, today: today) }
+        else if let answer { r = DemoPlanner.answer(answer, line: messages.last?.content ?? "", draft: current) }
+        else { r = DemoPlanner.turn(messages.last?.content ?? "", draft: current, today: today) }
+        r.brief = DemoPlanner.brief(r.draft ?? current)
+        return r
     }
+
+    // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
+    public func cards(trip: Int) async throws -> [ProactiveCard] {
+        guard trip == full.trip.id else { return [] }
+        return demoCards.filter { $0.status != "dismissed" }
+    }
+    public func applyCard(trip: Int, card: String) async throws -> ProactiveCard {
+        guard let i = demoCards.firstIndex(where: { $0.id == card }), demoCards[i].canApply, let a = demoCards[i].action else {
+            throw APIError(status: 409, message: "This card was applied already.")
+        }
+        full.items.removeAll { a.remove.contains($0.id) }
+        for idea in a.add {
+            var item = Item(id: newId(), kind: .activity, status: .idea, title: idea.title, startDate: demoCards[i].day, notes: idea.notes)
+            item.tripId = full.trip.id
+            full.items.append(item)
+        }
+        demoCards[i].status = "applied"
+        return demoCards[i]
+    }
+    public func dismissCard(trip: Int, card: String) async throws {
+        if let i = demoCards.firstIndex(where: { $0.id == card }) { demoCards[i].status = "dismissed" }
+    }
+    public func proactiveSettings() async throws -> ProactivePrefs { proactivePrefs }
+    public func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs { proactivePrefs = prefs; return prefs }
     public func plannerCreate(draft: PlanDraft) async throws -> Int {
         let id = newId()
         var items: [Item] = []
@@ -522,6 +554,19 @@ public enum DemoData {
                                       itemCount: 18, photoCount: 42, memberCount: 2, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0,
                                       members: ["Alex", "Maria"], bookedCount: 14, todoOpen: 0,
                                       route: TripRoute(from: "BSB", to: "LIS", fromCity: "Brasília", toCity: "Lisbon"), reviewStatus: "ready")
+
+    /// Proactive cards on the Miami trip: rain on the beach day (with an indoor swap) and the last night without a stay.
+    static let cards: [ProactiveCard] = [
+        ProactiveCard(id: "c_demo_rain", kind: "weather", day: "2027-04-25", title: "Rain likely on Sunday",
+                      body: "Showers most of the day in Key Biscayne (80%). Swap the beach for something indoors?", createdAt: "2027-04-18T10:00:00Z",
+                      weather: .init(condition: "rain", highC: 27, lowC: 22, precipPct: 80),
+                      action: .init(label: "Swap to indoor plan", remove: [8],
+                                    add: [.init(title: "Phillip and Patricia Frost Museum of Science", notes: "Planetarium shows every hour"),
+                                          .init(title: "Miami Children's Museum", notes: "Good for toddlers, on Watson Island")])),
+        ProactiveCard(id: "c_demo_gap", kind: "gaps", day: "2027-05-01", title: "No stay for 1 night",
+                      body: "Nothing is booked for the night of 1 May, before the flight home. Add a hotel when you've picked one.",
+                      createdAt: "2027-04-15T09:00:00Z", gaps: .init(nights: ["2027-05-01", "2027-05-02"], missing: "hotel", daysToGo: 98)),
+    ]
 
     /// Five more trips for the -manyTrips UI test: four ahead, one past. Invented titles and dates.
     static let extraTrips: [TripSummary] = [
@@ -763,7 +808,7 @@ public enum DemoPlanner {
             if q.contains("toddler") { d.kids = "a toddler" }
             return PlanReply(reply: "\(d.destination), great choice! When are you going, and for how long?", chips: ["In May, 4 days", "Next month, a week", "Not sure yet"], draft: d)
         }
-        if d.startDate == nil {
+        if d.startDate == nil && d.month == nil && d.nights == nil {
             let start = today.addingTimeInterval(150 * 86400)
             d.startDate = Fmt.ymd(start); d.endDate = Fmt.ymd(start.addingTimeInterval(3 * 86400))
             return PlanReply(reply: "Four days it is. Who's going?", chips: ["Two adults", "Two adults and a toddler", "Family of four"], draft: d)
@@ -820,6 +865,77 @@ public enum DemoPlanner {
             return PlanReply(reply: "Day 2 is lighter now: I took out \(gone.name) so there's time for a nap.", chips: ["Looks good"], draft: d)
         }
         return PlanReply(reply: "Happy with it? Tap Create trip and the places are saved as ideas you can confirm later.", chips: [], draft: d)
+    }
+
+    /// A tap on a chip of the trip brief: ask that topic again, with its widget when it has one.
+    public static func edit(_ topic: String, draft d: PlanDraft, today: Date) -> PlanReply {
+        switch topic {
+        case "who":
+            let kids = d.kids.isEmpty ? 0 : 1
+            return PlanReply(reply: "Who's coming along?", chips: ["Two adults", "Two adults and a toddler", "Family of four"], draft: d, ask: "who",
+                             ui: .who(.init(adults: max(1, (d.travelers ?? 2) - kids), kids: kids, babies: 0, ages: kids > 0 ? [3] : [])))
+        case "when":
+            let f = Fmt.formatter(template: "MMMyyyy")
+            let months = (0..<12).compactMap { i -> PlanUI.When.Month? in
+                guard let m = Fmt.calendar.date(byAdding: .month, value: i + 1, to: today) else { return nil }
+                let ym = String(Fmt.ymd(m).prefix(7))
+                return .init(value: ym, label: f.string(from: Fmt.date(ym + "-15") ?? m))
+            }
+            let nights = d.nights ?? max(1, Fmt.days(from: d.startDate, to: d.endDate).count - 1)
+            return PlanReply(reply: "When could you go? A month is enough, or tap \"Flexible\".", chips: ["Next month", "Flexible"], draft: d, ask: "when",
+                             ui: .when(.init(months: months, month: d.month ?? d.startDate.map { String($0.prefix(7)) }, nights: nights == 0 ? 4 : nights)))
+        case "budget":
+            let n = d.travelers ?? 2
+            return PlanReply(reply: "What budget feels comfortable for the whole trip? A rough idea is fine.", chips: ["R$ 5.000", "R$ 10.000", "No fixed budget"], draft: d, ask: "budget",
+                             ui: .budget(.init(currency: "BRL", amount: d.budgetBrl ?? 10_000, min: 2_000, max: 40_000, step: 500, travellers: n, nights: d.nights ?? 4,
+                                               levels: .init(budget: 6_000, comfortable: 10_000, premium: 18_000), typical: .init(low: 7_000, high: 14_000))))
+        case "pace": return PlanReply(reply: "What pace do you like?", chips: ["Relaxed", "Balanced", "Packed"], draft: d, ask: "pace")
+        default: return PlanReply(reply: "What would you like to change?", chips: [], draft: d, ask: topic)
+        }
+    }
+
+    /// A widget's answer changes the draft directly (the demo has no model to read the line).
+    public static func answer(_ a: PlanAnswer, line: String, draft current: PlanDraft) -> PlanReply {
+        var d = current
+        let f = a.fields
+        func int(_ k: String) -> Int? { f[k]?.number.map { Int($0) } }
+        guard f["dontknow"] == nil else { return PlanReply(reply: "No problem, we'll leave that open.", chips: [], draft: d) }
+        switch a.topic {
+        case "who":
+            let kids = (int("kids") ?? 0) + (int("babies") ?? 0)
+            d.travelers = (int("adults") ?? 1) + kids
+            d.kids = kids == 0 ? "" : kids == 1 ? "a child" : "\(kids) children"
+        case "when":
+            if let s = f["start_date"]?.string, let e = f["end_date"]?.string {
+                d.startDate = s; d.endDate = e; d.month = nil; d.nights = nil
+            } else {
+                d.month = f["month"]?.string; d.nights = int("nights"); d.startDate = nil; d.endDate = nil
+                for i in d.days.indices { d.days[i].date = nil }
+            }
+        case "budget":
+            if let amount = f["amount"]?.number { d.budgetBrl = f["scope"]?.string == "person" ? amount * Double(d.travelers ?? 2) : amount }
+        default: break
+        }
+        return PlanReply(reply: "Updated: \(line). Anything else to change?", chips: d.days.isEmpty ? [] : ["Looks good"], draft: d)
+    }
+
+    /// The trip brief the server would keep, made from the draft.
+    public static func brief(_ d: PlanDraft) -> PlanBrief {
+        func item(_ topic: String, _ title: String, _ label: String?) -> JSON {
+            ["topic": .string(topic), "title": .string(title), "state": .string(label == nil ? "unknown" : "known"), "label": .string(label ?? "")]
+        }
+        let when: String? = d.startDate != nil ? Fmt.range(d.startDate, d.endDate)
+            : d.month != nil ? [Fmt.monthYear(d.month), d.nights.map { "\($0) nights" }].compactMap { $0 }.joined(separator: " · ") : d.nights.map { "Flexible · \($0) nights" }
+        let items: [JSON] = [
+            item("vibe", "Trip", d.interests.isEmpty ? nil : d.interests.prefix(2).map { $0.capitalized }.joined(separator: ", ")),
+            item("who", "Who", d.travelers.map { "\($0) people" }),
+            item("where", "Where", d.destination.isEmpty ? nil : d.destination),
+            item("when", "When", when),
+            item("budget", "Budget", d.budgetBrl.map { Fmt.money($0) }),
+            item("pace", "Pace", d.pace?.capitalized),
+            item("interests", "Interests", d.interests.isEmpty ? nil : d.interests.map { $0.capitalized }.joined(separator: ", ")),
+        ]
+        return PlanBrief(raw: ["v": 1, "items": .array(items)])
     }
 
     static func find(_ q: String, in d: PlanDraft) -> (Int, Int)? {

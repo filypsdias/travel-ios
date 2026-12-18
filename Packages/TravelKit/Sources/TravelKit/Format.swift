@@ -48,6 +48,18 @@ public enum Fmt {
         }
     }
 
+    /// "May 2027" from "2027-05"; empty when it isn't a month.
+    public static func monthYear(_ ym: String?) -> String {
+        guard let ym, ym.count >= 7, let d = date(String(ym.prefix(7)) + "-15") else { return "" }
+        return formatter(template: "MMMMyyyy").string(from: d)
+    }
+
+    /// The trip's dates; a trip that only has a month says "May 2027 · dates to set".
+    public static func tripDates(_ a: String?, _ b: String?, month: String?) -> String {
+        if date(a) == nil, !monthYear(month).isEmpty { return String(format: text("%@ · dates to set"), monthYear(month)) }
+        return range(a, b)
+    }
+
     public static func today(_ now: Date = Date()) -> String { ymd(now) }
 
     /// Whole days from today until the trip starts (negative once it has started).
@@ -82,6 +94,17 @@ public enum Fmt {
             return f
         }
         return (f.string(from: NSNumber(value: v)) ?? "\(code) \(v)").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
+    }
+
+    /// A round amount without cents, for budgets: "R$ 28.000".
+    public static func wholeMoney(_ v: Double, _ currency: String? = "BRL") -> String {
+        let code = currency ?? "BRL"
+        let f: NumberFormatter = cached("w|" + code) {
+            let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code; f.maximumFractionDigits = 0
+            if code == "USD" { f.currencySymbol = "US$" }
+            return f
+        }
+        return (f.string(from: NSNumber(value: v.rounded())) ?? "\(code) \(Int(v))").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
     public static func time(_ hhmm: String?) -> String { hhmm.map { String($0.prefix(5)) } ?? "" }

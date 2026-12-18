@@ -31,6 +31,7 @@ public enum PushRoute: Hashable, Sendable {
     case invites
 
     /// From a notification's payload: the server's pushes carry `type` and `trip_id`; the phone's own flight alerts `tripId`.
+    /// Trip cards (type weather, gaps or morning, with `card_id`) open the trip too; its Today shows the card.
     public init?(userInfo: [AnyHashable: Any]) {
         if userInfo["type"] as? String == "invited" { self = .invites; return }
         let raw = userInfo["trip_id"] ?? userInfo["tripId"]

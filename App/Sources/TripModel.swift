@@ -48,6 +48,31 @@ final class TripModel {
         }
     }
 
+    // MARK: Proactive cards
+    /// Weather, missing bookings and the morning brief, newest first. A server without cards (or offline) just shows none.
+    var cards: [ProactiveCard] = []
+
+    func loadCards() async {
+        guard let c = try? await service.cards(trip: id) else { return }
+        withAnimation(Theme.spring) { cards = c.filter { $0.status != "dismissed" } }
+    }
+
+    /// The weather swap: the outdoor plans go, the indoor ideas come in. Only on a tap.
+    func apply(card: ProactiveCard) async {
+        let ok = await run {
+            let c = try await service.applyCard(trip: id, card: card.id)
+            withAnimation(Theme.spring) { if let i = cards.firstIndex(where: { $0.id == card.id }) { cards[i] = c } }
+        }
+        if ok { await load() } else { await loadCards() }
+    }
+
+    func dismiss(card: ProactiveCard) async {
+        let before = cards
+        withAnimation(Theme.spring) { cards.removeAll { $0.id == card.id } }
+        let ok = await run { try await service.dismissCard(trip: id, card: card.id) }
+        if !ok { withAnimation { cards = before } }
+    }
+
     // MARK: Plans
     @discardableResult
     func save(item id: Int?, _ body: Fields) async -> Bool {

@@ -252,6 +252,158 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(pair.user.hasPassword, false)
     }
 
+    func testPlannerBriefAndWidgetsDecode() throws {
+        let json = #"""
+        {"reply":"Who's coming along?","chips":["2 adults","I don't know"],"multi":false,"ask":"who",
+         "ui":{"type":"who","props":{"adults":2,"kids":1,"babies":0,"ages":[4]}},
+         "brief":{"v":1,"topics":{"when":{"state":"known","value":{"start_date":"2027-05-10","nights":5}}},"pending":null,
+                  "items":[{"topic":"who","title":"Who","state":"known","label":"2 adults · 1 kid (4)"},{"topic":"budget","title":"Budget","state":"unknown","label":""}]},
+         "assumed":["when"],"draft":{"destination":"Orlando","month":"2027-05","nights":5,"days":[{"date":null,"title":"Parks","places":[]}]}}
+        """#
+        let r = try Coders.decoder.decode(PlanReply.self, from: Data(json.utf8))
+        XCTAssertEqual(r.ask, "who")
+        XCTAssertEqual(r.ui, .who(.init(adults: 2, kids: 1, babies: 0, ages: [4])))
+        XCTAssertEqual(r.assumed, ["when"])
+        XCTAssertEqual(r.brief?.items.map(\.topic), ["who", "budget"])
+        XCTAssertEqual(r.brief?.items.first?.label, "2 adults · 1 kid (4)")
+        XCTAssertEqual(r.draft?.month, "2027-05")
+        XCTAssertEqual(r.draft?.nights, 5)
+        XCTAssertNil(r.draft?.days.first?.date)
+        // A widget this app doesn't know: no ui, the chips stay.
+        let odd = try Coders.decoder.decode(PlanReply.self, from: Data(#"{"reply":"Where?","chips":["Lisbon"],"ui":{"type":"carousel","props":{}}}"#.utf8))
+        XCTAssertNil(odd.ui)
+        XCTAssertEqual(odd.chips, ["Lisbon"])
+        // A broken budget (no range) falls back too.
+        let broken = try Coders.decoder.decode(PlanReply.self, from: Data(#"{"reply":"Budget?","ui":{"type":"budget","props":{"currency":"BRL"}}}"#.utf8))
+        XCTAssertNil(broken.ui)
+        // Old servers: no brief, no ui.
+        let old = try Coders.decoder.decode(PlanReply.self, from: Data(#"{"reply":"Hi"}"#.utf8))
+        XCTAssertNil(old.brief); XCTAssertNil(old.ui)
+
+        let when = try Coders.decoder.decode(PlanUI.self, from: Data(#"{"type":"when","props":{"months":[{"value":"2027-01","label":"Jan 2027"}],"month":null,"nights":40,"min":1,"max":30,"mode":"flexible","suggested":"2027-03"}}"#.utf8))
+        guard case .when(let w) = when else { return XCTFail("when widget") }
+        XCTAssertEqual(w.nights, 30, "nights stay inside min…max")
+        XCTAssertEqual(w.mode, "flexible")
+        let budget = try Coders.decoder.decode(PlanUI.self, from: Data(#"{"type":"budget","props":{"currency":"BRL","scope":"trip","amount":28000,"min":8000,"max":60000,"step":500,"travellers":3,"nights":5,"levels":{"budget":18000,"comfortable":28000,"premium":42000},"typical":null}}"#.utf8))
+        guard case .budget(let b) = budget else { return XCTFail("budget widget") }
+        XCTAssertEqual(b.amount, 28000); XCTAssertEqual(b.levels?.premium, 42000); XCTAssertNil(b.typical)
+        // Kept on the phone and decoded again: the same widget.
+        XCTAssertEqual(try JSONDecoder().decode(PlanUI.self, from: JSONEncoder().encode(budget)), budget)
+    }
+
+    func testPlannerSendsBriefBackExactly() async throws {
+        let (api, _) = mocked()
+        let reply = #"{"reply":"Budget?","chips":[],"ask":"budget","brief":{"v":1,"topics":{"when":{"state":"known","value":{"start_date":"2027-05-10","end_date":"2027-05-15"}}},"items":[{"topic":"when","title":"When","state":"known","label":"May"}]}}"#
+        MockURL.reply(200, reply)
+        let r = try await api.plannerChat(messages: [ChatMessage(role: "user", content: "May")], draft: nil, brief: nil, answer: nil, edit: nil)
+        XCTAssertEqual(try XCTUnwrap(MockURL.lastBody)["brief"], .null, "the first turn sends brief: null, so the server answers with the brief")
+        let brief = try XCTUnwrap(r.brief)
+        XCTAssertEqual(brief.raw["topics"]?["when"]?["value"]?["start_date"]?.string, "2027-05-10", "snake_case keys inside the brief stay as the server wrote them")
+        // Kept with the chat on the phone, then sent back.
+        let kept = try JSONDecoder().decode(PlanBrief.self, from: JSONEncoder().encode(brief))
+        XCTAssertEqual(kept, brief)
+        _ = try await api.plannerChat(messages: [ChatMessage(role: "user", content: "Around R$ 28.000")], draft: nil, brief: kept,
+                                      answer: .budget(amount: 28000, perPerson: false), edit: nil)
+        let body = try XCTUnwrap(MockURL.lastBody)
+        XCTAssertEqual(body["brief"], brief.raw)
+        XCTAssertEqual(body["answer"]?["topic"]?.string, "budget")
+        XCTAssertEqual(body["answer"]?["amount"]?.number, 28000)
+        XCTAssertEqual(body["answer"]?["scope"]?.string, "trip")
+        XCTAssertNil(body["edit"])
+        _ = try await api.plannerChat(messages: [ChatMessage(role: "user", content: "Change: Budget")], draft: nil, brief: kept, answer: nil, edit: "budget")
+        XCTAssertEqual(MockURL.lastBody?["edit"]?.string, "budget")
+        XCTAssertNil(MockURL.lastBody?["answer"])
+        XCTAssertEqual(PlanAnswer.dontKnow("who").json["dontknow"], .bool(true))
+        XCTAssertEqual(PlanAnswer.who(adults: 2, kids: 1, babies: 1, ages: [5, 9]).json["ages"], .array([.number(5)]), "one age per kid")
+    }
+
+    func testDemoPlannerBriefEditAndAnswer() async throws {
+        let demo = DemoService(today: Fmt.date("2027-01-01")!)
+        let first = try await demo.plannerChat(messages: [ChatMessage(role: "user", content: "New York")], draft: nil)
+        XCTAssertEqual(first.brief?.items.first { $0.topic == "where" }?.state, "known")
+        let edit = try await demo.plannerChat(messages: [ChatMessage(role: "user", content: "Change: When")], draft: first.draft, brief: first.brief, answer: nil, edit: "when")
+        guard case .when(let w)? = edit.ui else { return XCTFail("when widget") }
+        XCTAssertEqual(w.months.count, 12)
+        let answered = try await demo.plannerChat(messages: [ChatMessage(role: "user", content: "May 2027 · 5 nights")], draft: edit.draft, brief: edit.brief,
+                                                  answer: .month("2027-05", nights: 5), edit: nil)
+        XCTAssertEqual(answered.draft?.month, "2027-05")
+        XCTAssertEqual(answered.draft?.nights, 5)
+        XCTAssertEqual(answered.brief?.items.first { $0.topic == "when" }?.state, "known")
+    }
+
+    func testTripMonthDatesToSet() throws {
+        let t = try Coders.decoder.decode(Trip.self, from: Data(#"{"id":3,"title":"Orlando","start_date":null,"month":"2027-05"}"#.utf8))
+        XCTAssertEqual(t.month, "2027-05")
+        XCTAssertTrue(Fmt.tripDates(t.startDate, t.endDate, month: t.month).contains("dates to set"))
+        XCTAssertTrue(Fmt.tripDates(t.startDate, t.endDate, month: t.month).contains("2027"))
+        XCTAssertEqual(Fmt.tripDates("2027-04-22", "2027-05-02", month: "2027-04"), Fmt.range("2027-04-22", "2027-05-02"))
+        XCTAssertEqual(Fmt.tripDates(nil, nil, month: nil), Fmt.range(nil, nil))
+        let old = try Coders.decoder.decode(Trip.self, from: Data(#"{"id":3,"title":"Orlando"}"#.utf8))
+        XCTAssertNil(old.month)
+    }
+
+    func testProactiveCardsDecodeAndRequests() async throws {
+        let json = #"""
+        {"cards":[{"id":"c_1","kind":"weather","day":"2027-04-25","title":"Rain likely","body":"Swap?","created_at":"2027-04-18T10:00:00Z","status":"new",
+          "weather":{"condition":"rain","high_c":27,"low_c":22,"precip_pct":80,"attribution":{"name":"Apple Weather","url":"https://developer.apple.com/weatherkit/data-source-attribution/"}},
+          "morning":null,"gaps":null,"action":{"type":"swap","label":"Swap to indoor plan","remove":[8],"add":[{"title":"Museum","notes":null}]}},
+         {"id":"c_2","kind":"gaps","day":null,"title":"No stay","body":"1 night","created_at":"2027-04-18T10:00:00Z","status":"new","weather":null,
+          "morning":null,"gaps":{"nights":["2027-05-01","2027-05-02"],"missing":"hotel","days_to_go":98},"action":null},
+         {"id":"c_3","kind":"morning","day":"2027-04-23","title":"Good morning","body":"Today","status":"new",
+          "morning":{"sunset":"19:48","leave_at":"09:15","items":[{"title":"Frost Museum","time":"10:00"}]},"weather":{"condition":"clear","high_c":29}}]}
+        """#
+        let (api, _) = mocked()
+        MockURL.reply(200, json)
+        let cards = try await api.cards(trip: 1)
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/1/cards")
+        XCTAssertEqual(cards.count, 3)
+        XCTAssertEqual(cards[0].weather?.precipPct, 80)
+        XCTAssertEqual(cards[0].weather?.attribution?.url, "https://developer.apple.com/weatherkit/data-source-attribution/")
+        XCTAssertEqual(cards[0].action?.remove, [8])
+        XCTAssertTrue(cards[0].canApply)
+        XCTAssertFalse(cards[1].canApply)
+        XCTAssertEqual(cards[1].gaps?.daysToGo, 98)
+        XCTAssertEqual(cards[2].morning?.leaveAt, "09:15")
+        XCTAssertNil(cards[2].weather?.attribution)
+
+        MockURL.reply(200, #"{"card":{"id":"c_1","kind":"weather","title":"Rain likely","body":"Swap?","status":"applied"}}"#)
+        let applied = try await api.applyCard(trip: 1, card: "c_1")
+        XCTAssertEqual(applied.status, "applied")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/1/cards/c_1/apply")
+        XCTAssertEqual(MockURL.last?.httpMethod, "POST")
+        MockURL.reply(200, #"{"ok":true}"#)
+        try await api.dismissCard(trip: 1, card: "c_1")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/1/cards/c_1/dismiss")
+        MockURL.reply(200, #"{"weather":false,"gaps":true,"morning":true}"#)
+        let prefs = try await api.saveProactive(ProactivePrefs(weather: false))
+        XCTAssertEqual(MockURL.last?.httpMethod, "PUT")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/me/proactive")
+        XCTAssertEqual(MockURL.lastBody?["weather"], .bool(false))
+        XCTAssertFalse(prefs.weather)
+        XCTAssertEqual(try Coders.decoder.decode(ProactivePrefs.self, from: Data("{}".utf8)), ProactivePrefs())
+
+        // Pushes for cards open the trip, like the other trip pushes.
+        XCTAssertEqual(PushRoute(userInfo: ["type": "weather", "trip_id": 7, "card_id": "c_1"]), .trip(7))
+        XCTAssertEqual(PushRoute(userInfo: ["type": "morning", "trip_id": "7"]), .trip(7))
+    }
+
+    func testDemoCardsApplySwapsThePlans() async throws {
+        let demo = DemoService(today: Fmt.date("2027-01-01")!)
+        let cards = try await demo.cards(trip: 1)
+        let rain = try XCTUnwrap(cards.first { $0.kind == "weather" })
+        XCTAssertNotNil(rain.weather?.attribution)
+        let before = try await demo.trip(1).items
+        let applied = try await demo.applyCard(trip: 1, card: rain.id)
+        XCTAssertEqual(applied.status, "applied")
+        let after = try await demo.trip(1).items
+        XCTAssertFalse(after.contains { rain.action!.remove.contains($0.id) })
+        XCTAssertEqual(after.count, before.count - rain.action!.remove.count + rain.action!.add.count)
+        do { _ = try await demo.applyCard(trip: 1, card: rain.id); XCTFail("applies once") } catch {}
+        try await demo.dismissCard(trip: 1, card: rain.id)
+        let left = try await demo.cards(trip: 1)
+        XCTAssertFalse(left.contains { $0.id == rain.id })
+    }
+
     func testAccountRequests() async throws {
         let (api, session) = mocked()
         MockURL.reply(200, #"{"version":1,"trips":[]}"#)
