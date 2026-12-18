@@ -28,7 +28,7 @@ final class UIFixesTests: XCTestCase {
         e.tap(); return true
     }
 
-    var tabs: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")) }
+    var pocketTabs: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")) }
 
     func run(_ language: String, _ locale: String, inviteLabel: String, listsTitle: String, bookingsTitle: String, tabs: [String]) {
         lang = language
@@ -65,7 +65,7 @@ final class UIFixesTests: XCTestCase {
         let title = app.staticTexts["passTitle"]
         XCTAssertTrue(title.waitForExistence(timeout: 5), "Pass title")
         let first = title.label
-        let rest = tabs.allElementsBoundByIndex
+        let rest = pocketTabs.allElementsBoundByIndex
         XCTAssertGreaterThanOrEqual(rest.count, 1, "Other trips stick out of the pocket")
         XCTAssertLessThanOrEqual(rest.count, 3, "Three tabs at most (got \(rest.count))")
         for e in rest { XCTAssertGreaterThanOrEqual(e.frame.height, 44, "\(e.identifier) is at least 44 pt tall") }
