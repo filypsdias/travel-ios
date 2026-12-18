@@ -1,6 +1,6 @@
 import XCTest
 
-/// Deleting a trip: Everything → Delete trip → a half slide that springs back, then a full slide.
+/// Deleting a trip: Trip tab → Trip settings → Delete trip → a half slide that springs back, then a full slide.
 /// Recorded on its own in CI (slide.mov).
 final class SlideToDeleteDemoTests: XCTestCase {
     var app: XCUIApplication!
@@ -42,10 +42,11 @@ final class SlideToDeleteDemoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens")
         pause(1.5)
 
-        let all = app.tabBars.buttons["All"]
-        if all.waitForExistence(timeout: 5) { all.tap() } else { app.buttons["All"].firstMatch.tap() }
+        let tripTab = app.tabBars.buttons["Trip"]
+        if tripTab.waitForExistence(timeout: 5) { tripTab.tap() } else { app.buttons["Trip"].firstMatch.tap() }
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-Trip settings"]), "Trip settings at the bottom of the Trip tab")
         let delete = app.buttons["deleteTrip"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 8), "Delete trip at the bottom of Everything")
+        XCTAssertTrue(delete.waitForExistence(timeout: 8), "Delete trip at the bottom of Trip settings")
         for _ in 0..<6 where !delete.isHittable { app.swipeUp(); pause(0.6) }
         pause(1); shot("s02-delete-button")
         delete.tap()

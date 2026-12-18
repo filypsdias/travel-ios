@@ -32,7 +32,7 @@ final class LanguageScreensTests: XCTestCase {
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); return true
     }
 
-    /// Tab bar labels are translated, so tabs go by position: Today, Days, Bookings, Docs, All.
+    /// Tab bar labels are translated, so tabs go by position: Today, Plan, Money, Lists, Trip.
     func tab(_ i: Int) {
         let b = app.tabBars.buttons.element(boundBy: i)
         if b.waitForExistence(timeout: 5) { b.tap() }
@@ -65,11 +65,13 @@ final class LanguageScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
         pause(2.5); shot("03-today")
         app.swipeUp(); pause(); shot("04-today-tiles")
-        tab(1); pause(2.5); shot("05-days")
-        tab(2); shot("06-bookings")
-        tab(3); shot("07-docs")
-        tab(4); shot("08-all")
-        if tapWhenReady(app.buttons["more-Budget"], timeout: 4) { pause(2); shot("09-budget") }
+        tab(1); pause(2.5); shot("05-plan-days")
+        if tapWhenReady(app.segmentedControls["planPart"].buttons.element(boundBy: 1), timeout: 4) { pause(1.5); shot("06-plan-bookings") }
+        tab(2); pause(2); shot("07-money")
+        tab(3); shot("08-lists")
+        tab(4); shot("09-trip")
+        if tapWhenReady(app.buttons["trip-docs"], timeout: 4) { pause(1.5); shot("09a-docs"); app.navigationBars.buttons.firstMatch.tap(); pause() }
+        if tapWhenReady(app.buttons["trip-Trip settings"], timeout: 4) { pause(1.5); shot("09b-trip-settings") }
         app.terminate()
 
         app.launch()

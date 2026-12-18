@@ -1,6 +1,6 @@
 name: iOS
 
-# Quick by default (every PR and push to main, ~12 min): build, TravelKit tests, sign-in/email-link UI tests.
+# Quick by default (every PR and push to main, ~12 min): build, TravelKit tests, sign-in/email-link and trip-tab UI tests.
 # Full (walkthrough + demo videos + all-language screenshots, ~50 min) only for big releases:
 #   Actions → iOS → Run workflow with "full" ticked, a "full-ci" label on the PR, or a v* tag.
 on:
@@ -121,7 +121,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -271,6 +271,20 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Push.xcresult --output-path artifacts/push-screenshots || true
           exit $STATUS
 
+      - name: Trip tabs and Trip settings (screenshots)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Nav.xcresult \
+            -only-testing:TravelUITests/NavigationTests > nav.log 2>&1
+          STATUS=$?
+          tail -60 nav.log
+          xcrun xcresulttool export attachments --path artifacts/Nav.xcresult --output-path artifacts/nav-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -286,6 +300,8 @@ jobs:
             links.log
             artifacts/push-screenshots
             push.log
+            artifacts/nav-screenshots
+            nav.log
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots

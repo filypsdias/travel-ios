@@ -1,17 +1,25 @@
 import SwiftUI
 import TravelKit
 
-enum TripTab: Hashable { case today, days, bookings, docs, more }
+/// The five tabs. Every tab is a real page; nothing in the tab bar opens a sheet.
+enum TripTab: Hashable { case today, plan, money, lists, trip }
+enum PlanPart: Hashable { case days, bookings }
+enum ListPart: Hashable { case checklist, packing, shopping }
 
-/// One trip: a Liquid Glass tab bar (Today, Days, Bookings, Docs, All) that shrinks while scrolling,
-/// with Ask AI floating above it. All doesn't switch pages: it opens the Everything sheet over the current tab.
+/// Places other screens link to. The old Days, Bookings and Docs tabs and the Everything sheet's tiles map here.
+enum TripDestination { case days, bookings, budget, checklist, packing, shopping, docs }
+
+/// One trip: a Liquid Glass tab bar (Today, Plan, Money, Lists, Trip) that shrinks while scrolling,
+/// with Ask AI floating above it. Trip holds people, documents, photos, notes, the Concierge and Trip settings.
 struct TripView: View {
     @State private var model: TripModel
     var summary: TripSummary
     var close: () -> Void
     @State private var tab: TripTab = .today
+    @State private var planPart: PlanPart = .days
+    @State private var listPart: ListPart = .checklist
+    @State private var tripPath: [TripPage] = []
     @State private var askOpen = false
-    @State private var allOpen = false
 
     init(model: TripModel, summary: TripSummary, close: @escaping () -> Void) {
         _model = State(initialValue: model)
@@ -22,23 +30,23 @@ struct TripView: View {
     var body: some View {
         Group {
             if model.full != nil {
-                TabView(selection: Binding(get: { tab }, set: { if $0 == .more { allOpen = true } else { tab = $0 } })) {
-                    Tab("Today", systemImage: "sun.max.fill", value: TripTab.today) {
-                        NavigationStack { TodayView(tab: $tab, askOpen: $askOpen, close: close) }
+                TabView(selection: $tab) {
+                    Tab(String(localized: "tab.today", defaultValue: "Today", comment: "Trip tab bar"), systemImage: "sun.max.fill", value: TripTab.today) {
+                        NavigationStack { TodayView(go: go, askOpen: $askOpen, close: close) }
                     }
-                    Tab("Days", systemImage: "map.fill", value: TripTab.days) {
-                        NavigationStack { DaysView() }
+                    Tab(String(localized: "tab.plan", defaultValue: "Plan", comment: "Trip tab bar: the days and the bookings"), systemImage: "map.fill", value: TripTab.plan) {
+                        NavigationStack { PlanView(part: $planPart) }
                     }
-                    Tab("Bookings", systemImage: "ticket.fill", value: TripTab.bookings) {
-                        NavigationStack { BookingsView() }
+                    Tab(String(localized: "tab.money", defaultValue: "Money", comment: "Trip tab bar: the budget and expenses"), systemImage: "banknote.fill", value: TripTab.money) {
+                        NavigationStack { BudgetView() }
                     }
-                    Tab("Docs", systemImage: "wallet.pass.fill", value: TripTab.docs) {
-                        NavigationStack { DocsView() }
+                    Tab(String(localized: "tab.lists", defaultValue: "Lists", comment: "Trip tab bar: checklist, packing and shopping"), systemImage: "checklist", value: TripTab.lists) {
+                        NavigationStack { ListsView(part: $listPart) }
+                    }
+                    Tab(String(localized: "tab.trip", defaultValue: "Trip", comment: "Trip tab bar: people, documents, photos, notes, settings"), systemImage: "suitcase.rolling.fill", value: TripTab.trip) {
+                        NavigationStack(path: $tripPath) { TripHomeView(path: $tripPath, close: close) }
                     }
                     .badge(model.full?.warningCount ?? 0)
-                    Tab("All", systemImage: "square.grid.2x2.fill", value: TripTab.more) {
-                        NavigationStack { AllView(close: close, open: open) }
-                    }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
                 .tabViewBottomAccessory {
@@ -56,7 +64,6 @@ struct TripView: View {
                     .accessibilityIdentifier("askAccessory")
                 }
                 .sensoryFeedback(.selection, trigger: tab)
-                .sensoryFeedback(.selection, trigger: allOpen)
             } else {
                 loading
             }
@@ -68,18 +75,19 @@ struct TripView: View {
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
-        .sheet(isPresented: $allOpen) {
-            NavigationStack { AllView(close: close, open: open) }
-                .environment(model)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-        }
         .task { await model.load(); await model.loadBudget() }
     }
 
-    func open(_ t: TripTab) {
-        allOpen = false
-        tab = t
+    func go(_ d: TripDestination) {
+        switch d {
+        case .days: planPart = .days; tab = .plan
+        case .bookings: planPart = .bookings; tab = .plan
+        case .budget: tab = .money
+        case .checklist: listPart = .checklist; tab = .lists
+        case .packing: listPart = .packing; tab = .lists
+        case .shopping: listPart = .shopping; tab = .lists
+        case .docs: tripPath = [.docs]; tab = .trip
+        }
     }
 
     var loading: some View {
