@@ -20,7 +20,6 @@ struct TripView: View {
     @State private var listPart: ListPart = .checklist
     @State private var tripPath: [TripPage] = []
     @State private var askOpen = false
-    @State private var landed = false
 
     /// Where to land, for a notification's Open in trip; nil is Today.
     var start: TripDestination?
@@ -30,26 +29,6 @@ struct TripView: View {
         self.summary = summary
         self.start = start
         self.close = close
-        // Land there from the first frame: a tab set later, while the trip is still loading, doesn't stick.
-        var land = (TripTab.today, PlanPart.days, ListPart.checklist, [TripPage]())
-        switch start {
-        case .days: land.0 = .plan
-        case .bookings: land.0 = .plan; land.1 = .bookings
-        case .budget: land.0 = .money
-        case .checklist: land.0 = .lists
-        case .packing: land.0 = .lists; land.2 = .packing
-        case .shopping: land.0 = .lists; land.2 = .shopping
-        case .docs: land.0 = .trip; land.3 = [.docs]
-        case .people: land.0 = .trip; land.3 = [.people]
-        case .photos: land.0 = .trip; land.3 = [.photos]
-        case .notes: land.0 = .trip; land.3 = [.notes]
-        case .concierge: land.0 = .trip; land.3 = [.concierge]
-        case nil: break
-        }
-        _tab = State(initialValue: land.0)
-        _planPart = State(initialValue: land.1)
-        _listPart = State(initialValue: land.2)
-        _tripPath = State(initialValue: land.3)
     }
 
     var body: some View {
@@ -89,13 +68,6 @@ struct TripView: View {
                     .accessibilityIdentifier("askAccessory")
                 }
                 .sensoryFeedback(.selection, trigger: tab)
-                // The tab bar picks its first tab when it first appears; land on the notification's place after that.
-                .task {
-                    guard let start, !landed else { return }
-                    landed = true
-                    try? await Task.sleep(for: .milliseconds(80))
-                    go(start)
-                }
             } else {
                 loading
             }
@@ -108,7 +80,13 @@ struct TripView: View {
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
         .task {
-            await model.load(); await model.loadBudget()
+            await model.load()
+            // Land on the notification's place once the tab bar exists; set before, the tab doesn't stick.
+            if let start, model.full != nil {
+                try? await Task.sleep(for: .milliseconds(150))
+                go(start)
+            }
+            await model.loadBudget()
         }
     }
 
