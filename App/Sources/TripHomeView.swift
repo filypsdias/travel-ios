@@ -290,6 +290,9 @@ struct ListsView: View {
             .background(Theme.paper)
             .accessibilityIdentifier("listPart")
         }
+        // An inline title: a large one hides behind the segmented control and leaves an empty band.
+        .navigationTitle(String(localized: "tab.lists", defaultValue: "Lists", comment: "Trip tab bar: checklist, packing and shopping"))
+        .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: part)
     }
 }

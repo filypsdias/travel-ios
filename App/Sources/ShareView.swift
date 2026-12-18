@@ -810,8 +810,9 @@ struct JoinView: View {
                     CodeBoxes(code: code, focused: focused && preview == nil, failed: failed)
                         .modifier(Shake(trigger: shakes))
                         .accessibilityHidden(true)
-                    // One invisible field takes the typing and pasting; the boxes only show it.
-                    TextField("Code", text: $raw)
+                    // One invisible field takes the typing and pasting; the boxes only show it. No placeholder: it would show
+                    // through the clear text in the first box. VoiceOver reads the label instead.
+                    TextField(String(), text: $raw)
                         .keyboardType(.asciiCapable)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .textContentType(.oneTimeCode)
