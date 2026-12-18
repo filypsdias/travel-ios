@@ -64,12 +64,12 @@ final class ConciergeDemoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens")
         pause(2)
 
-        // Everything → AI Concierge
-        let all = app.tabBars.buttons["All"]
-        if all.waitForExistence(timeout: 5) { all.tap() } else { app.buttons["All"].firstMatch.tap() }
+        // Trip tab → AI Concierge
+        let tripTab = app.tabBars.buttons["Trip"]
+        if tripTab.waitForExistence(timeout: 5) { tripTab.tap() } else { app.buttons["Trip"].firstMatch.tap() }
         pause(2)
-        shot("c01-everything")
-        XCTAssertTrue(tapWhenReady(app.buttons["more-AI Concierge"]), "Concierge card in Everything")
+        shot("c01-trip-tab")
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-concierge"]), "Concierge tile on the Trip tab")
         XCTAssertTrue(any("conciergeHero").waitForExistence(timeout: 5), "Concierge page")
         pause(2.5)
         shot("c02-concierge")
@@ -148,17 +148,17 @@ final class ConciergeDemoTests: XCTestCase {
         back()
 
         // Where the suggestions wait: Shopping (with lists and meters) and the Checklist.
-        if tapWhenReady(app.buttons["more-Shopping"], timeout: 5) {
+        let lists = app.tabBars.buttons["Lists"]
+        if lists.waitForExistence(timeout: 5) { lists.tap(); pause(1) }
+        if tapWhenReady(app.segmentedControls["listPart"].buttons["Shopping"], timeout: 5) {
             XCTAssertTrue(app.buttons["list-All"].waitForExistence(timeout: 3), "Shopping")
             pause(2.5)
             shot("c19-shopping")
             if tapWhenReady(app.buttons["list-Grandma's list"], timeout: 3) { pause(2); shot("c20-grandmas-list") }
-            back()
         }
-        if tapWhenReady(app.buttons["more-Checklist"], timeout: 5) {
+        if tapWhenReady(app.segmentedControls["listPart"].buttons["Checklist"], timeout: 5) {
             pause(2.5)
             shot("c21-checklist")
-            back()
         }
         pause(1)
     }

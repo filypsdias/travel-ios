@@ -1,0 +1,92 @@
+import XCTest
+
+/// The trip's five tabs (Today, Plan, Money, Lists, Trip), the Trip tab and Trip settings, in English and German.
+/// Screenshots in nav-screenshots, to check the layout and that the German tab names fit.
+final class NavigationTests: XCTestCase {
+    var app: XCUIApplication!
+    var lang = ""
+
+    override func setUp() {
+        continueAfterFailure = true
+        app = XCUIApplication()
+    }
+
+    func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = "\(lang)-\(name)"
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    func pause(_ s: Double = 1.2) { Thread.sleep(forTimeInterval: s) }
+
+    func tapWhenReady(_ e: XCUIElement, timeout: Double = 8) -> Bool {
+        guard e.waitForExistence(timeout: timeout) else { return false }
+        e.tap(); return true
+    }
+
+    func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
+
+    func tour(_ language: String, _ locale: String, tabs: [String]) {
+        lang = language
+        app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+
+        // Five tabs, in this order, and nothing called All or Everything.
+        XCTAssertEqual(app.tabBars.buttons.count, 5, "Five tabs")
+        for (i, name) in tabs.enumerated() {
+            XCTAssertEqual(app.tabBars.buttons.element(boundBy: i).label.hasPrefix(name), true, "Tab \(i + 1) is \(name)")
+        }
+        XCTAssertFalse(app.tabBars.buttons["All"].exists)
+        pause(1.5); shot("01-today")
+
+        // Today's countdown still leads to the days, now inside Plan.
+        if tapWhenReady(app.buttons["countdown"], timeout: 4) {
+            pause(1.5)
+            XCTAssertTrue(tab(tabs[1]).isSelected, "The countdown opens Plan")
+        } else {
+            tab(tabs[1]).tap()
+        }
+        XCTAssertTrue(app.segmentedControls["planPart"].waitForExistence(timeout: 5), "Days and Bookings switch")
+        pause(2); shot("02-plan-days")
+        app.segmentedControls["planPart"].buttons.element(boundBy: 1).tap()
+        pause(1.5); shot("03-plan-bookings")
+
+        tab(tabs[2]).tap()
+        XCTAssertTrue(app.buttons["addExpense"].waitForExistence(timeout: 5) || app.navigationBars.firstMatch.exists, "Money opens the budget")
+        pause(2); shot("04-money")
+
+        tab(tabs[3]).tap()
+        let lists = app.segmentedControls["listPart"]
+        XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
+        pause(1.2); shot("05-lists-checklist")
+        lists.buttons.element(boundBy: 1).tap(); pause(1.2); shot("06-lists-packing")
+        lists.buttons.element(boundBy: 2).tap(); pause(1.2); shot("07-lists-shopping")
+
+        tab(tabs[4]).tap()
+        for id in ["trip-People", "trip-docs", "trip-photos", "trip-notes", "trip-concierge", "trip-Trip settings"] {
+            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), "\(id) on the Trip tab")
+        }
+        pause(1.5); shot("08-trip")
+
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-Trip settings"]), "Trip settings")
+        XCTAssertTrue(app.buttons["settings-AI settings"].waitForExistence(timeout: 5), "AI settings in Trip settings")
+        XCTAssertTrue(app.buttons["deleteTrip"].waitForExistence(timeout: 5), "Delete trip in Trip settings")
+        pause(1.2); shot("09-trip-settings")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        pause()
+
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-docs"]), "Docs from the Trip tab")
+        pause(1.5); shot("10-docs")
+        app.terminate()
+    }
+
+    func testEnglish() { tour("en", "en_US", tabs: ["Today", "Plan", "Money", "Lists", "Trip"]) }
+    func testGerman() { tour("de", "de_DE", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"]) }
+}

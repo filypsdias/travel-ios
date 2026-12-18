@@ -22,9 +22,9 @@ final class WalkthroughTests: XCTestCase {
         add(a)
     }
 
-    /// Back out of a page pushed inside the Everything sheet (the trips list behind it has its own nav bar).
+    /// Back out of a page pushed inside a tab.
     func back() {
-        let b = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Everything', 'Back'}")).firstMatch
+        let b = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Trip', 'Back'}")).firstMatch
         if b.exists && b.isHittable { b.tap() } else { app.navigationBars.buttons.allElementsBoundByIndex.first { $0.isHittable }?.tap() }
         pause()
     }
@@ -229,13 +229,14 @@ final class WalkthroughTests: XCTestCase {
         app.swipeUp(); pause(); shot("03-today-tiles")
         app.swipeDown(); pause(0.6)
 
-        tab("Days")
+        tab("Plan")
         pause(3.5)
         shot("04-days-map")
         let day3 = app.buttons["day-3"]
         if day3.waitForExistence(timeout: 3) { day3.tap(); pause(3.5); shot("05-day-3") }
 
-        tab("Bookings")
+        XCTAssertTrue(tapWhenReady(app.segmentedControls["planPart"].buttons["Bookings"], timeout: 5), "Bookings in the Plan tab")
+        pause()
         shot("06-bookings")
         let firstBooking = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'booking-'")).firstMatch
         if firstBooking.waitForExistence(timeout: 5) {
@@ -243,7 +244,10 @@ final class WalkthroughTests: XCTestCase {
             app.swipeDown(velocity: .fast); pause()
         }
 
-        tab("Docs")
+        tab("Trip")
+        shot("08a-trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-docs"], timeout: 5), "Docs on the Trip tab")
+        pause()
         shot("08-docs")
         let pass = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pass-'")).firstMatch
         if pass.waitForExistence(timeout: 5) {
@@ -251,19 +255,18 @@ final class WalkthroughTests: XCTestCase {
             XCTAssertTrue(app.otherElements["passCode"].exists || app.images.count > 0)
             app.buttons["closePass"].tap(); pause()
         }
+        back()
 
-        tab("All")
-        shot("10-more")
-        let checklist = app.buttons["more-Checklist"]
-        if checklist.waitForExistence(timeout: 5) {
-            checklist.tap(); pause(); shot("11-checklist")
+        tab("Lists")
+        shot("10-lists")
+        do {
+            pause(); shot("11-checklist")
             let task = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-'")).firstMatch
             if task.exists { task.tap(); pause(1.2); shot("12-checklist-done") }
-            back()
         }
-        let budget = app.buttons["more-Budget"]
-        if budget.waitForExistence(timeout: 5) {
-            budget.tap(); pause(2); shot("13-budget")
+        tab("Money")
+        do {
+            pause(2); shot("13-budget")
             if tapWhenReady(app.buttons["addExpense"], timeout: 3) {
                 let title = app.textFields["expenseTitle"]
                 XCTAssertTrue(title.waitForExistence(timeout: 5), "New expense form")
@@ -280,10 +283,9 @@ final class WalkthroughTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS ' Cash '")).firstMatch.waitForExistence(timeout: 5), "The expense shows how it was paid")
                 pause(); shot("13b-budget-paid-cash")
             }
-            back()
         }
 
-        let ask = app.buttons["more-Ask AI"]
+        let ask = app.buttons["askAccessory"]
         if ask.waitForExistence(timeout: 5) {
             ask.tap(); pause()
             let field = app.textFields["askField"].exists ? app.textFields["askField"] : app.textViews["askField"]
@@ -354,7 +356,8 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(openTrip(1), "Pull out the pass, then Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
         pause(1.5)
-        XCTAssertTrue(tapWhenReady(app.buttons["shareTrip"]), "Share button in the trip's toolbar")
+        tab("Trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-Invite"]), "Invite on the Trip tab")
         let code = app.descendants(matching: .any)["shareCode"]
         XCTAssertTrue(code.waitForExistence(timeout: 5), "The invite code shows")
         XCTAssertEqual(code.label, "LX7K-4P9Q")
@@ -374,10 +377,8 @@ final class WalkthroughTests: XCTestCase {
             pause(0.8); shot("s05-member-menu")
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.12)).tap(); pause()
         }
-        // Who's going is pushed inside the share sheet; go back to the code screen, where Done lives.
-        if app.navigationBars.buttons["BackButton"].exists { app.navigationBars.buttons["BackButton"].firstMatch.tap(); pause() }
-        XCTAssertTrue(tapWhenReady(app.buttons["closeShare"], timeout: 5))
-        pause()
+        // Who's going and the code screen are pushed on the Trip tab; Today has the way back to the trips.
+        tab("Today")
         XCTAssertTrue(closeToWallet())
         pause(1.5)
 
@@ -400,21 +401,21 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(openTrip(8), "Maria's shared trip is in the wallet")
         XCTAssertTrue(app.descendants(matching: .any)["accessChip"].waitForExistence(timeout: 15), "View only chip on the trip")
         pause(1.5); shot("s09-viewer-today")
-        tab("All")
-        if tapWhenReady(app.buttons["more-Packing"], timeout: 5) {
+        tab("Lists")
+        if tapWhenReady(app.segmentedControls["listPart"].buttons["Packing"], timeout: 5) {
             XCTAssertTrue(tapWhenReady(app.buttons["task-91"], timeout: 3), "A viewer can tick a shared item")
             let add = app.textFields["newTask"]
             if add.waitForExistence(timeout: 3) { add.tap(); add.typeText("Snorkel mask\n"); pause(1.2) }
             XCTAssertTrue(app.staticTexts["Snorkel mask"].exists, "The viewer's own item is added")
             shot("s10-viewer-packing-private")
-            back()
         }
-        if tapWhenReady(app.buttons["more-People"], timeout: 5) {
+        tab("Trip")
+        if tapWhenReady(app.buttons["trip-People"], timeout: 5) {
             XCTAssertTrue(app.buttons["leaveTrip"].waitForExistence(timeout: 5), "A viewer can leave")
             pause(); shot("s11-viewer-people")
             back()
         }
-        if tapWhenReady(app.buttons["closeAll"], timeout: 3) { pause() }
+        tab("Today")
         XCTAssertTrue(closeToWallet())
         pause(1.5)
 

@@ -1,65 +1,6 @@
 import SwiftUI
 import TravelKit
 
-struct MoreView: View {
-    @Environment(TripModel.self) private var model
-    @Environment(AppModel.self) private var app
-    var close: () -> Void
-    @State private var cacheSize = 0
-
-    var body: some View {
-        if let full = model.full {
-            List {
-                Section {
-                    link("Checklist", id: "Checklist", "checklist", Theme.blue, String(localized: "\(full.tasks.filter { $0.list == .todo && !$0.done }.count) left")) { ChecklistView(list: .todo) }
-                    link("Packing", id: "Packing", "suitcase.fill", Color(hex: 0x7A5AF8), "\(full.tasks.filter { $0.list == .packing && $0.done }.count)/\(full.tasks.filter { $0.list == .packing }.count)") { ChecklistView(list: .packing) }
-                    link("Budget", id: "Budget", "brazilianrealsign.circle.fill", Theme.green, model.budget.map { Fmt.money($0.totalSpent ?? 0) } ?? "") { BudgetView() }
-                    link("Shopping", id: "Shopping", "bag.fill", Theme.orange, String(localized: "\((full.shopping ?? []).filter { !$0.bought }.count) to buy")) { ShoppingView() }
-                }
-                Section {
-                    link("Photos", id: "Photos", "photo.on.rectangle.angled", Color(hex: 0xE5484D), "\(full.photos.count)") { PhotosView() }
-                    link("People", id: "People", "person.2.fill", Theme.blue, "\(full.members.count)") { PeopleView(onLeft: close) }
-                    link("Notes", id: "Notes", "note.text", Theme.muted, "") { NotesView() }
-                }
-                Section {
-                    link("Ask AI", id: "Ask AI", "sparkles", Color(hex: 0x7A5AF8), "") { AskView() }
-                    link("AI settings", id: "AI settings", "slider.horizontal.3", Theme.muted, "") { AISettingsView() }
-                }
-                Section {
-                    if let live = model.service as? LiveService {
-                        HStack {
-                            Label("Saved for offline", systemImage: "arrow.down.circle")
-                            Spacer()
-                            Text(Fmt.fileSize(cacheSize)).foregroundStyle(Theme.muted)
-                        }
-                        .onAppear { cacheSize = live.cache.bytes }
-                    } else {
-                        Label("Demo trip — changes stay on this iPhone until you close the app", systemImage: "theatermasks").foregroundStyle(Theme.muted)
-                    }
-                    Button { close() } label: { Label("All trips", systemImage: "square.grid.2x2") }
-                    Button(role: .destructive) { close(); Task { await app.signOut() } } label: {
-                        Label(model.service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right")
-                    }
-                }
-            }
-            .navigationTitle("More")
-        }
-    }
-
-    func link<D: View>(_ title: LocalizedStringKey, id: String, _ symbol: String, _ color: Color, _ value: String, @ViewBuilder destination: @escaping () -> D) -> some View {
-        NavigationLink(destination: destination) {
-            HStack(spacing: 14) {
-                Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 30, height: 30).background(color, in: .rect(cornerRadius: 8))
-                Text(title).foregroundStyle(Theme.ink)
-                Spacer()
-                Text(value).foregroundStyle(Theme.muted).contentTransition(.numericText())
-            }
-        }
-        .accessibilityIdentifier("more-\(id)")
-    }
-}
-
 // MARK: - Checklist & packing
 
 struct ChecklistView: View {

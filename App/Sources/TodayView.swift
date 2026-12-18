@@ -5,11 +5,10 @@ import TravelKit
 /// what's next and quick tiles.
 struct TodayView: View {
     @Environment(TripModel.self) private var model
-    @Binding var tab: TripTab
+    var go: (TripDestination) -> Void
     @Binding var askOpen: Bool
     var close: () -> Void
     @State private var openItem: Item?
-    @State private var sharing = false
     @State private var pickingPhoto = false
 
     var body: some View {
@@ -32,26 +31,10 @@ struct TodayView: View {
                     Button(action: close) { Image(systemName: "chevron.left") }
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    // The owner shares from here; everyone else sees who's in and their own access.
-                    Button { sharing = true } label: { Image(systemName: model.isOwner ? "person.crop.circle.badge.plus" : "person.2") }
-                        .accessibilityLabel(model.isOwner ? "Share trip" : "People").accessibilityIdentifier("shareTrip")
-                }
             }
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
-            .sheet(isPresented: $sharing) {
-                NavigationStack {
-                    // Owners land on the invite code, with who's going one tap away; everyone else sees who's going.
-                    Group {
-                        if model.isOwner { ShareCodeView(onLeft: { sharing = false; close() }) } else { PeopleView(onLeft: { sharing = false; close() }) }
-                    }
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { sharing = false }.accessibilityIdentifier("closeShare") } }
-                }
-                .environment(model)
-                .presentationDetents([.large])
-            }
         }
     }
 
@@ -126,7 +109,7 @@ struct TodayView: View {
             if let end, end >= 0 { return (String(localized: "Day \(-d + 1) of \(full.days.count)"), String(localized: "Ends \(Fmt.longDate(full.trip.endDate))")) }
             return (String(localized: "Trip finished"), String(localized: "Hope it was wonderful"))
         }()
-        Button { tab = .days } label: {
+        Button { go(.days) } label: {
             HStack(spacing: 16) {
                 CalendarTile(ymd: full.currentDay())
                 VStack(alignment: .leading, spacing: 3) {
@@ -148,7 +131,7 @@ struct TodayView: View {
         let next = full.upcoming(limit: 3)
         if !next.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle(title: "Next up", action: "All bookings") { tab = .bookings }
+                SectionTitle(title: "Next up", action: "All bookings") { go(.bookings) }
                 ForEach(next) { item in
                     Button { openItem = item } label: { PlanRow(item: item, showDate: true) }
                         .buttonStyle(.press)
@@ -164,18 +147,18 @@ struct TodayView: View {
         return VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "Trip at a glance")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                NavigationLink { ChecklistView(list: .todo) } label: {
+                Button { go(.checklist) } label: {
                     Tile(symbol: "checklist", color: Theme.blue, value: "\(full.tasks.filter { $0.list == .todo && $0.counts && !$0.done }.count)", label: String(localized: "To-dos left"))
                 }
-                NavigationLink { BudgetView() } label: {
+                Button { go(.budget) } label: {
                     Tile(symbol: "brazilianrealsign.circle.fill", color: Theme.green,
                          value: Fmt.money(budget?.totalSpent ?? 0).replacingOccurrences(of: ",00", with: ""), label: String(localized: "Spent so far"))
                 }
-                Button { tab = .docs } label: {
+                Button { go(.docs) } label: {
                     Tile(symbol: warnings > 0 ? "exclamationmark.triangle.fill" : "checkmark.shield.fill", color: warnings > 0 ? Theme.orange : Theme.green,
                          value: warnings > 0 ? "\(warnings)" : String(localized: "All set"), label: warnings > 0 ? String(localized: "Document alerts") : String(localized: "Documents"))
                 }
-                NavigationLink { ChecklistView(list: .packing) } label: {
+                Button { go(.packing) } label: {
                     Tile(symbol: "suitcase.fill", color: Color(hex: 0x7A5AF8),
                          value: "\(full.tasks.filter { $0.list == .packing && $0.counts && $0.done }.count)/\(full.tasks.filter { $0.list == .packing && $0.counts }.count)", label: String(localized: "Packed"))
                 }
