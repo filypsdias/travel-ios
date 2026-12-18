@@ -216,10 +216,10 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["openTrip"].waitForExistence(timeout: 5), "The boarding pass has Open trip")
         XCTAssertTrue(app.descendants(matching: .any)["passCode"].waitForExistence(timeout: 5), "The owner sees the invite code")
         pause(2); shot("w02-pass-out")
-        XCTAssertTrue(tapPass("stack-8", timeout: 5), "Switch trips from the stack")
+        XCTAssertTrue(tapPass("tab-8", timeout: 5), "Switch trips from a pocket tab")
         XCTAssertTrue(app.staticTexts["Rio long weekend"].waitForExistence(timeout: 5), "Rio's pass is out")
         pause(2); shot("w03-pass-switched")
-        XCTAssertTrue(tapPass("stack-1", timeout: 5), "Back to Miami from the stack")
+        XCTAssertTrue(tapPass("tab-1", timeout: 5), "Back to Miami from a pocket tab")
         pause()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5))
 

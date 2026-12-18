@@ -503,13 +503,40 @@ struct BoardingPassScreen: View {
     var open: () -> Void
     var share: () -> Void
     var switchTo: (TripSummary) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var code: ShareCode?
     @State private var reviewing = false
+    /// The pass the pager rests on; follows `trip`, and a swipe moves it first.
+    @State private var visible: Int?
+    @State private var paging = false
 
-    static let stripHeight: CGFloat = 64
+    init(trip: TripSummary, ordered: [TripSummary], service: any TravelService, ns: Namespace.ID, matched: Bool, codeVersion: Int,
+         back: @escaping () -> Void, open: @escaping () -> Void, share: @escaping () -> Void, switchTo: @escaping (TripSummary) -> Void) {
+        self.trip = trip
+        self.ordered = ordered
+        self.service = service
+        self.ns = ns
+        self.matched = matched
+        self.codeVersion = codeVersion
+        self.back = back
+        self.open = open
+        self.share = share
+        self.switchTo = switchTo
+        _visible = State(initialValue: trip.id)
+    }
+
     static let pullToPutBack: CGFloat = 110
+    /// Side margin of the pager; the neighbours peek by this minus `pageSpacing`.
+    static let pageMargin: CGFloat = 24
+    static let pageSpacing: CGFloat = 12
+    static let tabHeight: CGFloat = 44
+    static let maxTabs = 3
+    static let maxDots = 9
 
     var others: [TripSummary] { ordered.filter { $0.id != trip.id } }
+    var tabs: [TripSummary] { Array(others.prefix(Self.maxTabs)) }
+    var index: Int { ordered.firstIndex { $0.id == trip.id } ?? 0 }
+    var nextId: Int? { ordered.first { !Wallet.isPast($0) }?.id }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -530,33 +557,10 @@ struct BoardingPassScreen: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    BoardingPass(trip: trip, isNext: trip.id == ordered.first { !Wallet.isPast($0) }?.id, service: service, code: code, share: share, open: open,
-                                  review: { reviewing = true })
-                        .walletMatch(trip.id, in: ns, enabled: matched)
-                        .padding(.horizontal, 18).padding(.top, 22)
-
-                    if !others.isEmpty {
-                        VStack(spacing: 10) {
-                            ForEach(others) { t in
-                                Button { switchTo(t) } label: {
-                                    WalletPass(trip: t, service: service)
-                                        .walletMatch(t.id, in: ns, enabled: matched)
-                                        .frame(height: Self.stripHeight)
-                                        .contentShape(.rect)
-                                }
-                                .buttonStyle(.press)
-                                .accessibilityLabel("Switch to \(t.title)")
-                                .accessibilityIdentifier("stack-\(t.id)")
-                            }
-                        }
-                        .padding(.horizontal, 22).padding(.top, 28)
-                    }
-                    Text(others.isEmpty ? "Pull down to put the pass back" : "Tap a trip to switch · Pull down to put the pass back")
-                        .font(.system(size: 12)).foregroundStyle(Wallet.label)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 24)
-                        .accessibilityIdentifier("passHint")
+                    pager.padding(.top, 22)
+                    if ordered.count > 1 { dots.padding(.top, 14) }
                 }
+                .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.always)
@@ -566,12 +570,160 @@ struct BoardingPassScreen: View {
             }
             .accessibilityIdentifier("passScroll")
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !others.isEmpty { pocket }
+        }
         .sheet(isPresented: $reviewing) {
             ReviewView(tripId: trip.id, title: trip.title, destinations: trip.destinations, cover: trip.cover, canEdit: trip.role != .viewer, service: service)
         }
         .task(id: "\(trip.id)-\(codeVersion)") {
             code = trip.role == .owner ? (try? await service.shareCode(trip: trip.id)) ?? nil : nil
         }
+    }
+
+    // MARK: Pager
+
+    /// Every pass side by side in wallet order; the open one in the middle, its neighbours peeking at the edges.
+    var pager: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Self.pageSpacing) {
+                ForEach(ordered) { t in
+                    let current = t.id == trip.id
+                    BoardingPass(trip: t, isNext: t.id == nextId, service: service, code: current ? code : nil, share: share, open: open,
+                                 review: { reviewing = true })
+                        .walletMatch(t.id, in: ns, enabled: matched)
+                        .allowsHitTesting(current)
+                        .accessibilityHidden(!current)
+                        .overlay {
+                            // A peeking neighbour flips to its trip when tapped.
+                            if !current {
+                                Color.clear.contentShape(.rect).onTapGesture { switchTo(t) }.accessibilityHidden(true)
+                            }
+                        }
+                        .containerRelativeFrame(.horizontal)
+                        .id(t.id)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .contentMargins(.horizontal, Self.pageMargin, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id: $visible)
+        .scrollClipDisabled()
+        .scrollIndicators(.hidden)
+        .onScrollPhaseChange { _, phase in
+            paging = phase != .idle
+            if phase == .idle { settle() }
+        }
+        .onChange(of: visible) { if !paging { settle() } }
+        .onChange(of: trip.id) { _, id in
+            guard visible != id else { return }
+            withAnimation(reduceMotion ? nil : Animation.spring(response: 0.42, dampingFraction: 0.86)) { visible = id }
+        }
+        .accessibilityScrollAction { edge in
+            switch edge {
+            case .leading: step(-1)
+            case .trailing: step(1)
+            default: break
+            }
+        }
+        .accessibilityIdentifier("passPager")
+    }
+
+    /// The pager came to rest on another pass: that trip is now the open one.
+    func settle() {
+        guard let visible, visible != trip.id, let t = ordered.first(where: { $0.id == visible }) else { return }
+        switchTo(t)
+    }
+
+    func step(_ by: Int) {
+        let i = index + by
+        guard ordered.indices.contains(i) else { return }
+        switchTo(ordered[i])
+    }
+
+    /// Page dots: the open pass is a wide blue capsule; long wallets show a window around it.
+    var dots: some View {
+        let count = ordered.count
+        let lower = max(0, min(index - Self.maxDots / 2, count - Self.maxDots))
+        let upper = min(count, lower + Self.maxDots)
+        return HStack(spacing: 6) {
+            ForEach(lower..<upper, id: \.self) { i in
+                Capsule()
+                    .fill(i == index ? Theme.blue : Wallet.label.opacity(0.45))
+                    .frame(width: i == index ? 18 : 6, height: 6)
+            }
+        }
+        .animation(reduceMotion ? nil : Theme.spring, value: index)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Pocket
+
+    /// The tops of up to three other trips sticking out of the dark wallet pocket.
+    var pocket: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                Color.clear.frame(height: Self.tabHeight * CGFloat(tabs.count))
+                ForEach(Array(tabs.enumerated()), id: \.element.id) { i, t in
+                    Button { switchTo(t) } label: {
+                        Color.clear.frame(height: Self.tabHeight)
+                            .overlay(alignment: .top) {
+                                WalletPass(trip: t, service: service, compact: true)
+                                    .frame(height: Self.tabHeight * 2)
+                                    .allowsHitTesting(false)
+                            }
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.press)
+                    .padding(.top, Self.tabHeight * CGFloat(i))
+                    .zIndex(Double(i))
+                    .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityLabel("Switch to \(t.title)")
+                    .accessibilityIdentifier("tab-\(t.id)")
+                }
+            }
+            .padding(.horizontal, 30)
+
+            Button(action: back) { pocketFace }
+                .buttonStyle(.press)
+                .zIndex(10)
+                .padding(.top, -10)
+                .accessibilityLabel("Show all trips")
+                .accessibilityIdentifier("passPocket")
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 4)
+        .animation(reduceMotion ? Animation.easeInOut(duration: 0.2) : Theme.spring, value: tabs.map(\.id))
+    }
+
+    var pocketFace: some View {
+        let more = others.count - tabs.count
+        return ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(RadialGradient(colors: [Color(hex: 0x2B2F38), Color(hex: 0x16181D)], center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 360))
+                .shadow(color: Theme.ink.opacity(0.55), radius: 22, y: 18)
+            RoundedRectangle(cornerRadius: 23)
+                .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                .padding(9)
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your wallet").textCase(.uppercase)
+                        .font(.system(size: 11, weight: .semibold)).tracking(0.7).foregroundStyle(Wallet.label)
+                    Group {
+                        if more > 0 { Text("+\(more) more trips") } else { Text("\(ordered.count) trips") }
+                    }
+                    .font(.system(size: 20, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    Text("Tap a tab · tap here for the whole wallet")
+                        .font(.system(size: 12)).foregroundStyle(Wallet.label).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.up").font(.system(size: 15, weight: .bold)).foregroundStyle(Wallet.label)
+            }
+            .padding(.horizontal, 26).padding(.vertical, 22)
+        }
+        .frame(minHeight: 112)
+        .contentShape(.rect(cornerRadius: 30))
     }
 }
 
