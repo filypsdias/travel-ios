@@ -7,7 +7,11 @@ import TravelKit
 /// the chat and draft are kept on the phone so closing the screen doesn't lose them.
 @MainActor @Observable
 final class PlannerModel {
-    struct Saved: Codable { var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String]; var multi: Bool? }
+    /// The brief, widget and assumed note are optional so chats saved by older versions still open.
+    struct Saved: Codable {
+        var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String]; var multi: Bool?
+        var brief: PlanBrief?; var ui: PlanUI?; var assumed: [String]?
+    }
 
     let service: any TravelService
     var messages: [ChatMessage] = []
@@ -15,6 +19,12 @@ final class PlannerModel {
     var chips: [String] = []
     /// The chips are tick boxes: pick all that apply, or Other with a few words.
     var multi = false
+    /// The server's trip brief (W1). Sent back exactly as it came; nil with an older server, which hides the brief bar.
+    var brief: PlanBrief?
+    /// The widget for the question just asked (who, when, budget). Drawn instead of the chips; the chips stay as the fallback.
+    var ui: PlanUI?
+    /// Topics the AI just filled in with a guess ("✎ Assumed: When").
+    var assumed: [String] = []
     var thinking = false
     var creating = false
     var locating = false
@@ -32,6 +42,7 @@ final class PlannerModel {
         self.service = service
         if let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
             messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
+            brief = s.brief; ui = s.ui; assumed = s.assumed ?? []
         }
     }
 
@@ -40,38 +51,53 @@ final class PlannerModel {
     func save() {
         guard let k = storeKey else { return }
         if messages.isEmpty && draft == nil { UserDefaults.standard.removeObject(forKey: k); return }
-        if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi)) { UserDefaults.standard.set(data, forKey: k) }
+        if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi,
+                                                                brief: brief, ui: ui, assumed: assumed)) { UserDefaults.standard.set(data, forKey: k) }
     }
 
     func reset() {
-        messages = []; draft = nil; chips = []; multi = false; error = nil; tried = []
+        messages = []; draft = nil; chips = []; multi = false; brief = nil; ui = nil; assumed = []; error = nil; tried = []
         save()
     }
 
-    /// One chat turn. Returns false when it failed, so the text can go back in the field.
-    func send(_ text: String) async -> Bool {
+    /// One chat turn. A widget tap also sends its value (`answer`); a tap on the brief re-opens a topic (`edit`).
+    /// Returns false when it failed, so the text can go back in the field.
+    func send(_ text: String, answer: PlanAnswer? = nil, edit: String? = nil) async -> Bool {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !thinking else { return true }
+        // Kept so a failed turn puts the question back as it was.
+        let before = (chips: chips, multi: multi, ui: ui)
         withAnimation(Theme.spring) {
             messages.append(ChatMessage(role: "user", content: q))
-            chips = []; multi = false; error = nil; thinking = true
+            chips = []; multi = false; ui = nil; assumed = []; error = nil; thinking = true
         }
         defer { withAnimation(Theme.spring) { thinking = false }; save() }
         do {
-            let r = try await service.plannerChat(messages: messages, draft: draft)
+            let r = try await service.plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit)
             withAnimation(Theme.spring) {
                 messages.append(ChatMessage(role: "assistant", content: r.reply))
                 chips = r.chips ?? []
                 multi = r.multi ?? false
+                ui = r.ui
+                assumed = r.assumed ?? []
+                if let b = r.brief { brief = b }
                 if var d = r.draft { fill(&d); draft = d }
             }
             Task { await locate() }
             return true
         } catch {
             if let e = error as? APIError, e.isSignedOut { signedOut = true }
-            withAnimation { messages.removeLast(); self.error = error.localizedDescription }
+            withAnimation {
+                messages.removeLast(); self.error = error.localizedDescription
+                if answer != nil || edit != nil { chips = before.chips; multi = before.multi; ui = before.ui }
+            }
             return false
         }
+    }
+
+    /// "When, Budget" for the ✎ Assumed note, in the brief's own (translated) titles.
+    var assumedTitles: String {
+        assumed.map { t in brief?.items.first { $0.topic == t }?.title ?? t.capitalized }.joined(separator: ", ")
     }
 
     func remove(day: Int, place: Int) {
@@ -250,7 +276,18 @@ struct PlannerView: View {
                         Label(e, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
                             .transition(.opacity)
                     }
-                    if model.multi && !model.chips.isEmpty && !model.thinking {
+                    if !model.assumed.isEmpty && !model.thinking {
+                        Label("Assumed: \(model.assumedTitles). Tap it above to change.", systemImage: "pencil")
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.orange)
+                            .accessibilityIdentifier("plannerAssumed")
+                            .transition(.opacity)
+                    }
+                    // The widget for the question replaces its chips; the chips stay for a widget this app can't draw.
+                    if let ui = model.ui, !model.thinking {
+                        widget(ui)
+                            .id(model.messages.count)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    } else if model.multi && !model.chips.isEmpty && !model.thinking {
                         Picks(options: model.chips) { send($0) }
                             .id(model.messages.count)
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
@@ -288,6 +325,9 @@ struct PlannerView: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let b = model.brief, !b.items.isEmpty, !model.messages.isEmpty { briefBar(b) }
+            }
             .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
             .onAppear { if !model.messages.isEmpty { proxy.scrollTo("end", anchor: .bottom) } }
@@ -313,9 +353,9 @@ struct PlannerView: View {
                 }
                 .buttonStyle(.press)
                 .accessibilityIdentifier("planForMe")
+                // "Use my miles" is hidden until the planner can really search award seats (travel #83).
                 VStack(spacing: 10) {
                     shortcut("beach.umbrella.fill", String(localized: "Weekend getaway"), String(localized: "2–3 days, close by"), [Color(hex: 0xFFE58A), PlaneMascot.sun], ask: String(localized: "A weekend getaway close to home"))
-                    shortcut("creditcard.fill", String(localized: "Use my miles"), "LATAM · Smiles · Azul", [Color(hex: 0xFFD3DD), Color(hex: 0xFF9FB4)], ask: String(localized: "Where can we fly with our miles?"))
                 }
             }
             .frame(height: 300)
@@ -432,6 +472,66 @@ struct PlannerView: View {
         Task { if !(await model.send(q)) && text.isEmpty { text = q } }
     }
 
+    /// A widget tap or a brief chip: the readable line goes in the chat, the value with it. Nothing goes back
+    /// in the text field when it fails; the widget stays to tap again.
+    func reply(_ line: String, answer: PlanAnswer? = nil, edit: String? = nil) {
+        guard !model.thinking else { return }
+        Task { _ = await model.send(line, answer: answer, edit: edit) }
+    }
+
+    // MARK: Trip brief (W1) and widgets (W3, W4, W6)
+
+    /// What the AI knows so far, one chip per topic: ✓ known, ✎ assumed, – skipped, ? not asked yet.
+    /// Tapping a chip asks that question again.
+    func briefBar(_ b: PlanBrief) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(b.items) { item in
+                    Button { reply(String(localized: "Change: \(item.title)"), edit: item.topic) } label: { briefChip(item) }
+                        .buttonStyle(.press)
+                        .disabled(model.thinking)
+                        .accessibilityIdentifier("brief-\(item.topic)")
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 8)
+        }
+        .scrollIndicators(.hidden)
+        .background(.bar)
+        .accessibilityIdentifier("plannerBrief")
+    }
+
+    func briefChip(_ item: BriefItem) -> some View {
+        let label = item.label.isEmpty ? item.title : item.label
+        let style: (mark: String, text: String, tint: Color) = switch item.state {
+        case "known": ("✓", label, Theme.blue)
+        case "assumed": ("✎", label, Theme.orange)
+        case "skipped": ("–", item.title, Theme.muted)
+        default: ("?", item.title, Theme.muted)
+        }
+        let tint = style.tint
+        let dashed = item.state == "assumed" || item.state == "unknown"
+        return HStack(spacing: 5) {
+            Text(verbatim: style.mark).font(.system(size: 13, weight: .bold))
+            Text(verbatim: style.text).font(.system(size: 13, weight: .medium)).lineLimit(1)
+        }
+        .foregroundStyle(item.state == "known" ? Theme.ink : tint)
+        .padding(.horizontal, 11).padding(.vertical, 7)
+        .background(item.state == "known" ? Theme.soft : .white.opacity(0.9), in: .capsule)
+        .overlay(Capsule().strokeBorder(tint.opacity(dashed ? 0.7 : 0.3), style: StrokeStyle(lineWidth: 1, dash: dashed ? [4, 3] : [])))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(item.title): \(item.state == "unknown" || item.state == "skipped" ? "–" : label)"))
+        .accessibilityHint("Change")
+    }
+
+    @ViewBuilder
+    func widget(_ ui: PlanUI) -> some View {
+        switch ui {
+        case .who(let p): WhoWidget(props: p) { line, a in reply(line, answer: a) }
+        case .when(let p): WhenWidget(props: p) { line, a in reply(line, answer: a) }
+        case .budget(let p): BudgetWidget(props: p) { line, a in reply(line, answer: a) }
+        }
+    }
+
     // MARK: Plan
 
     struct Pin: Identifiable { var id: String; var n: Int; var name: String; var kind: ItemKind; var coord: CLLocationCoordinate2D }
@@ -473,7 +573,7 @@ struct PlannerView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(d.title.isEmpty ? d.destination : d.title).font(Theme.display(24)).foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("planTitle")
-            Text([d.destination, d.startDate == nil ? "" : Fmt.range(d.startDate, d.endDate), d.travelers.map { String(localized: "\($0) travellers") } ?? ""]
+            Text([d.destination, d.startDate == nil && d.month == nil ? "" : d.dates, d.travelers.map { String(localized: "\($0) travellers") } ?? ""]
                 .filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(Theme.small).foregroundStyle(Theme.muted)
             let tags = [d.pace?.capitalized, d.kids.isEmpty ? nil : String(localized: "With \(d.kids)")].compactMap { $0 } + d.interests.prefix(4).map { $0.capitalized }

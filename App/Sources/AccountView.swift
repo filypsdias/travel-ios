@@ -29,6 +29,7 @@ struct AccountView: View {
                     Text("Trip countdown, joins and invites, trip changes, day of travel, and flight alerts.")
                 }
                 if !service.isDemo { AIFeaturesSection(service: service, user: $user) }
+                if !service.isDemo { ProactiveSection(service: service) }
                 if !service.isDemo { AppLockSection() }
                 Section {
                     ExportButton(service: service, id: "exportAccount")

@@ -96,6 +96,17 @@ public enum Fmt {
         return (f.string(from: NSNumber(value: v)) ?? "\(code) \(v)").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
+    /// A round amount without cents, for budgets: "R$ 28.000".
+    public static func wholeMoney(_ v: Double, _ currency: String? = "BRL") -> String {
+        let code = currency ?? "BRL"
+        let f: NumberFormatter = cached("w|" + code) {
+            let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code; f.maximumFractionDigits = 0
+            if code == "USD" { f.currencySymbol = "US$" }
+            return f
+        }
+        return (f.string(from: NSNumber(value: v.rounded())) ?? "\(code) \(Int(v))").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
+    }
+
     public static func time(_ hhmm: String?) -> String { hhmm.map { String($0.prefix(5)) } ?? "" }
 
     public static func fileSize(_ bytes: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) }

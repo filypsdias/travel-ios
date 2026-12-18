@@ -72,7 +72,7 @@ struct TripHomeView: View {
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(full.trip.title).font(Theme.display(24)).foregroundStyle(.white).lineLimit(2)
-                    let dates = Fmt.range(full.trip.startDate, full.trip.endDate)
+                    let dates = Fmt.tripDates(full.trip.startDate, full.trip.endDate, month: full.trip.month)
                     if !dates.isEmpty { Text(dates).font(Theme.small).foregroundStyle(.white.opacity(0.9)) }
                 }
                 .padding(16)
