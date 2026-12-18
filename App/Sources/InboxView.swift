@@ -225,13 +225,14 @@ struct InboxDetail: View {
                         }
                     }
                     .card(radius: 22, padding: 20)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("inboxDetail")
                     if let e = item.expires {
                         Text("Kept until \(e.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))).")
                             .font(Theme.small).foregroundStyle(Theme.muted).padding(.horizontal, 4)
                     }
                 }
                 .padding(16)
-                .accessibilityIdentifier("inboxDetail")
             } else if gone {
                 ContentUnavailableView("This notification has expired or was removed.", systemImage: "bell.slash")
                     .padding(.top, 80)
