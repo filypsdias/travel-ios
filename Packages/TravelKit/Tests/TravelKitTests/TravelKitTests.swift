@@ -296,6 +296,7 @@ final class TravelKitTests: XCTestCase {
         let reply = #"{"reply":"Budget?","chips":[],"ask":"budget","brief":{"v":1,"topics":{"when":{"state":"known","value":{"start_date":"2027-05-10","end_date":"2027-05-15"}}},"items":[{"topic":"when","title":"When","state":"known","label":"May"}]}}"#
         MockURL.reply(200, reply)
         let r = try await api.plannerChat(messages: [ChatMessage(role: "user", content: "May")], draft: nil, brief: nil, answer: nil, edit: nil)
+        XCTAssertEqual(try XCTUnwrap(MockURL.lastBody)["brief"], .null, "the first turn sends brief: null, so the server answers with the brief")
         let brief = try XCTUnwrap(r.brief)
         XCTAssertEqual(brief.raw["topics"]?["when"]?["value"]?["start_date"]?.string, "2027-05-10", "snake_case keys inside the brief stay as the server wrote them")
         // Kept with the chat on the phone, then sent back.

@@ -307,8 +307,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
     struct Made: Decodable { var id: Int }
     public func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply {
         let msgs = JSON.array(messages.suffix(30).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
-        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null]
-        if let brief { body["brief"] = brief.raw }
+        // "brief" always goes, null on the first turn: that's how the server knows this app draws the brief and widgets.
+        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null, "brief": brief?.raw ?? .null]
         if let answer { body["answer"] = answer.json }
         if let edit { body["edit"] = .string(edit) }
         let data = try await raw(request("POST", "/api/planner", body: try Coders.encoder.encode(body)))
