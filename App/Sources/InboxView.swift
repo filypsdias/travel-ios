@@ -228,7 +228,7 @@ struct InboxDetail: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("inboxDetail")
                     if let e = item.expires {
-                        Text("Kept until \(e.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))).")
+                        Text("Kept until \(e.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))")
                             .font(Theme.small).foregroundStyle(Theme.muted).padding(.horizontal, 4)
                     }
                 }

@@ -51926,36 +51926,36 @@
         }
       }
     },
-    "Kept until %@.": {
+    "Kept until %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufbewahrt bis %@."
+            "value": "Aufbewahrt bis %@"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se guarda hasta el %@."
+            "value": "Se guarda hasta el %@"
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se guarda hasta el %@."
+            "value": "Se guarda hasta el %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conservée jusqu’au %@."
+            "value": "Conservée jusqu’au %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conservata fino al %@."
+            "value": "Conservata fino al %@"
           }
         },
         "ja": {
@@ -51967,13 +51967,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardada até %@."
+            "value": "Guardada até %@"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardada até %@."
+            "value": "Guardada até %@"
           }
         },
         "zh-Hans": {

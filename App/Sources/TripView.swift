@@ -29,6 +29,26 @@ struct TripView: View {
         self.summary = summary
         self.start = start
         self.close = close
+        // Land there from the first frame: a tab set later, while the trip is still loading, doesn't stick.
+        var land = (TripTab.today, PlanPart.days, ListPart.checklist, [TripPage]())
+        switch start {
+        case .days: land.0 = .plan
+        case .bookings: land.0 = .plan; land.1 = .bookings
+        case .budget: land.0 = .money
+        case .checklist: land.0 = .lists
+        case .packing: land.0 = .lists; land.2 = .packing
+        case .shopping: land.0 = .lists; land.2 = .shopping
+        case .docs: land.0 = .trip; land.3 = [.docs]
+        case .people: land.0 = .trip; land.3 = [.people]
+        case .photos: land.0 = .trip; land.3 = [.photos]
+        case .notes: land.0 = .trip; land.3 = [.notes]
+        case .concierge: land.0 = .trip; land.3 = [.concierge]
+        case nil: break
+        }
+        _tab = State(initialValue: land.0)
+        _planPart = State(initialValue: land.1)
+        _listPart = State(initialValue: land.2)
+        _tripPath = State(initialValue: land.3)
     }
 
     var body: some View {
@@ -80,7 +100,6 @@ struct TripView: View {
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
         .task {
-            if let start { go(start) }
             await model.load(); await model.loadBudget()
         }
     }
