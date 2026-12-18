@@ -20,6 +20,7 @@ struct TripView: View {
     @State private var listPart: ListPart = .checklist
     @State private var tripPath: [TripPage] = []
     @State private var askOpen = false
+    @State private var landed = false
 
     /// Where to land, for a notification's Open in trip; nil is Today.
     var start: TripDestination?
@@ -88,6 +89,13 @@ struct TripView: View {
                     .accessibilityIdentifier("askAccessory")
                 }
                 .sensoryFeedback(.selection, trigger: tab)
+                // The tab bar picks its first tab when it first appears; land on the notification's place after that.
+                .task {
+                    guard let start, !landed else { return }
+                    landed = true
+                    try? await Task.sleep(for: .milliseconds(80))
+                    go(start)
+                }
             } else {
                 loading
             }

@@ -76,7 +76,9 @@ final class PushSettingsTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8); shot("inbox-detail")
         app.buttons["inboxOpenTrip"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "The trip opens")
-        Thread.sleep(forTimeInterval: 1.5); shot("inbox-opened-trip")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.tabBars.buttons.element(boundBy: 1).isSelected, "Open day plan lands on the Plan tab")
+        shot("inbox-opened-trip")
         app.terminate()
     }
 
