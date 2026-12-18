@@ -54,7 +54,7 @@ struct InboxView: View {
             List {
                 if !list.items.isEmpty {
                     Picker("Show", selection: $onlyUnread) {
-                        Text("All").tag(false)
+                        Text(String(localized: "inbox.filter.all", defaultValue: "All")).tag(false)
                         Text("Unread (\(list.unread))").tag(true)
                     }
                     .pickerStyle(.segmented)
