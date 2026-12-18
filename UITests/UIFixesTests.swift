@@ -71,6 +71,7 @@ final class UIFixesTests: XCTestCase {
         for e in rest { XCTAssertGreaterThanOrEqual(e.frame.height, 44, "\(e.identifier) is at least 44 pt tall") }
         XCTAssertFalse(app.buttons["tab-1"].exists, "The open trip has no tab")
         XCTAssertTrue(app.buttons["passPocket"].exists, "The wallet pocket")
+        XCTAssertLessThan(app.buttons["passPocket"].frame.height, 200, "The pocket hugs its text and leaves the pass visible")
         shot("03-bc-rest")
 
         // Swipe sideways: the next trip's pass is out, and the first trip is a tab now.

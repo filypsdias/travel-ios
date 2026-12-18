@@ -699,30 +699,34 @@ struct BoardingPassScreen: View {
 
     var pocketFace: some View {
         let more = others.count - tabs.count
-        return ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 30)
-                .fill(RadialGradient(colors: [Color(hex: 0x2B2F38), Color(hex: 0x16181D)], center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 360))
-                .shadow(color: Theme.ink.opacity(0.55), radius: 22, y: 18)
-            RoundedRectangle(cornerRadius: 23)
-                .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                .padding(9)
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your wallet").textCase(.uppercase)
-                        .font(.system(size: 11, weight: .semibold)).tracking(0.7).foregroundStyle(Wallet.label)
-                    Group {
-                        if more > 0 { Text("+\(more) more trips") } else { Text("\(ordered.count) trips") }
-                    }
-                    .font(.system(size: 20, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    Text("Tap a tab · tap here for the whole wallet")
-                        .font(.system(size: 12)).foregroundStyle(Wallet.label).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+        // The face hugs its text: shapes go behind it, so the pocket never grows into the space above (it sits in a safe-area inset).
+        return HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your wallet").textCase(.uppercase)
+                    .font(.system(size: 11, weight: .semibold)).tracking(0.7).foregroundStyle(Wallet.label)
+                Group {
+                    if more > 0 { Text("+\(more) more trips") } else { Text("\(ordered.count) trips") }
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.up").font(.system(size: 15, weight: .bold)).foregroundStyle(Wallet.label)
+                .font(.system(size: 20, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                Text("Tap a tab · tap here for the whole wallet")
+                    .font(.system(size: 12)).foregroundStyle(Wallet.label).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 26).padding(.vertical, 22)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.up").font(.system(size: 15, weight: .bold)).foregroundStyle(Wallet.label)
         }
+        .padding(.horizontal, 26).padding(.vertical, 22)
         .frame(minHeight: 112)
+        .fixedSize(horizontal: false, vertical: true)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 30)
+                    .fill(RadialGradient(colors: [Color(hex: 0x2B2F38), Color(hex: 0x16181D)], center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 360))
+                    .shadow(color: Theme.ink.opacity(0.55), radius: 22, y: 18)
+                RoundedRectangle(cornerRadius: 23)
+                    .strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .padding(9)
+            }
+        }
         .contentShape(.rect(cornerRadius: 30))
     }
 }
