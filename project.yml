@@ -50,6 +50,10 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.filypsdias.tripola.flight-alerts]
+        # Sign in with Google comes back to the reversed iOS client ID.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.filypsdias.tripola.google
+            CFBundleURLSchemes: [com.googleusercontent.apps.704512523269-n9gljil5gcmg70bigvktlgne7o2bt10e]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.filypsdias.tripola

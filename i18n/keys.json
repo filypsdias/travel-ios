@@ -2857,6 +2857,22 @@
   "About Tripola": {
    "source": "About Tripola",
    "note": "Account: section with the legal and support links"
+  },
+  "Continue with Google": {
+   "source": "Continue with Google",
+   "note": "Sign in with Google button (sign in)"
+  },
+  "Sign up with Google": {
+   "source": "Sign up with Google",
+   "note": "Sign in with Google button (create account)"
+  },
+  "Sign in with Google didn't work. Try again.": {
+   "source": "Sign in with Google didn't work. Try again.",
+   "note": "Error after Sign in with Google failed"
+  },
+  "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": {
+   "source": "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.",
+   "note": "Error when Google has no confirmed email for the account"
   }
  }
 }
