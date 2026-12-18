@@ -108,7 +108,7 @@ struct LockScreen: View {
             OnboardingView.background.opacity(0.85).ignoresSafeArea()
             VStack(spacing: 18) {
                 PlaneMascot(mood: lock.locked ? .shy : .idle, cheer: 0, shake: 0, gaze: 0, size: 132)
-                Text(verbatim: "Tripola").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.ink)
+                Wordmark(height: 30)
                 if lock.locked {
                     Text("Locked to keep your trips private.")
                         .font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.muted)

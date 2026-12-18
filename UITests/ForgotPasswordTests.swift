@@ -25,6 +25,8 @@ final class ForgotPasswordTests: XCTestCase {
         app.launchArguments = ["-intro", "-mockAuth", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         app.launch()
         XCTAssertTrue(app.buttons["introNext"].waitForExistence(timeout: 15), "No intro")
+        XCTAssertTrue(app.images["wordmark"].exists, "Hidden-jet wordmark in the intro header")
+        shot("0-intro")
         for _ in 0..<3 { app.buttons["introNext"].tap(); pause() }
         XCTAssertTrue(app.buttons["introSignIn"].waitForExistence(timeout: 8), "No I have an account")
         app.buttons["introSignIn"].tap()
