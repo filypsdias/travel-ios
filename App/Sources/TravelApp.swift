@@ -178,6 +178,14 @@ final class AppModel {
         finish(result, s, url)
     }
 
+    /// Sign in with Google: Google's ID token and the raw nonce Google got the hash of.
+    func signInWithGoogle(server: String, idToken: String, nonce: String, then celebrate: @MainActor () async -> Void = {}) async throws {
+        let (s, url) = try Self.serverURL(server)
+        let result = try await LiveService.signInWithGoogle(server: url, idToken: idToken, nonce: nonce, deviceName: UIDevice.current.name)
+        await celebrate()
+        finish(result, s, url)
+    }
+
     /// A new password from a reset link signs this iPhone in with it (the server signed out every other session).
     func resetPassword(token: String, password: String) async throws {
         let (s, url) = try Self.serverURL(server)

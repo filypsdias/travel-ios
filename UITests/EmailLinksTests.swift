@@ -24,7 +24,7 @@ final class EmailLinksTests: XCTestCase {
         app.launch()
     }
 
-    func testAppleButtonOnSignIn() {
+    func testAppleAndGoogleButtonsOnSignIn() {
         for (language, locale) in [("en", "en_US"), ("pt-BR", "pt_BR")] {
             launch(language, locale)
             XCTAssertTrue(app.buttons["introNext"].waitForExistence(timeout: 15), "No intro")
@@ -32,6 +32,10 @@ final class EmailLinksTests: XCTestCase {
             XCTAssertTrue(app.buttons["introSignIn"].waitForExistence(timeout: 8), "No I have an account")
             app.buttons["introSignIn"].tap()
             XCTAssertTrue(app.buttons["signInWithApple"].waitForExistence(timeout: 8), "No Sign in with Apple")
+            let google = app.buttons["signInWithGoogle"]
+            XCTAssertTrue(google.waitForExistence(timeout: 4), "No Sign in with Google")
+            XCTAssertEqual(google.label, language == "en" ? "Continue with Google" : "Continuar com o Google")
+            XCTAssertGreaterThan(google.frame.minY, app.buttons["signInWithApple"].frame.minY, "Google sits under Apple")
             Thread.sleep(forTimeInterval: 1); shot("apple-sign-in")
             app.terminate()
         }

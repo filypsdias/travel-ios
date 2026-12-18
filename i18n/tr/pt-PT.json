@@ -805,5 +805,9 @@
  "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "Ativadas. Planear com IA, Perguntar à IA, a pesquisa de locais e a revisão da viagem podem enviar detalhes da viagem ao nosso fornecedor de IA.",
  "Terms of Use": "Termos de utilização",
  "Support": "Suporte",
- "About Tripola": "Sobre o Tripola"
+ "About Tripola": "Sobre o Tripola",
+ "Continue with Google": "Continuar com o Google",
+ "Sign up with Google": "Registar-se com o Google",
+ "Sign in with Google didn't work. Try again.": "Não foi possível iniciar sessão com o Google. Tente novamente.",
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "A Google não confirmou um endereço de email para esta conta. Confirme-o na Google ou registe-se com o seu email e uma palavra-passe."
 }

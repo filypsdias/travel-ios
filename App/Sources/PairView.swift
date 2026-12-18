@@ -23,7 +23,7 @@ struct PairView: View {
     @State private var busy = false
     @State private var done = false
     @State private var error: String?
-    /// The error came from Sign in with Apple, so the email and password fields aren't the problem.
+    /// The error came from Sign in with Apple or Google, so the email and password fields aren't the problem.
     @State private var appleError = false
     @State private var showServer = false
     @State private var forgot = false
@@ -33,6 +33,7 @@ struct PairView: View {
     @State private var moodTask: Task<Void, Never>?
     /// The raw nonce of the Sign in with Apple request in flight; Apple gets its SHA-256.
     @State private var appleNonce = ""
+    @Environment(\.webAuthenticationSession) private var webAuth
 
     static let fill = Color(hex: 0xF3F5FA)
     static let minPassword = 10
@@ -155,6 +156,7 @@ struct PairView: View {
                 // The quickest way in comes first, so nobody has to scroll to find it.
                 if app.authMode != .code {
                     appleButton.padding(.top, 20)
+                    googleButton.padding(.top, 12)
                     orDivider.padding(.top, 18)
                 }
                 form.padding(.top, app.authMode == .code ? 22 : 16)
@@ -477,6 +479,25 @@ struct PairView: View {
         .accessibilityIdentifier("signInWithApple")
     }
 
+    /// Sign in with Google, in Google's style (white, grey edge, the four-colour G), under Apple's button.
+    var googleButton: some View {
+        Button { Task { await google() } } label: {
+            HStack(spacing: 10) {
+                Image("GoogleG").resizable().frame(width: 20, height: 20).accessibilityHidden(true)
+                Text(app.authMode == .register ? String(localized: "Sign up with Google") : String(localized: "Continue with Google"))
+                    .font(.system(size: 19, weight: .medium)).foregroundStyle(Color(hex: 0x1F1F1F))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity).frame(height: 52)
+            .background(.white, in: .capsule)
+            .overlay(Capsule().strokeBorder(Color(hex: 0x747775), lineWidth: 1))
+            .contentShape(.capsule)
+        }
+        .buttonStyle(PressStyle(scale: 0.97))
+        .disabled(busy || done)
+        .accessibilityIdentifier("signInWithGoogle")
+    }
+
     /// Tripola's own server is the default; someone running their own copy can type its address here.
     var serverChoice: some View {
         VStack(spacing: 10) {
@@ -602,6 +623,56 @@ struct PairView: View {
                 shake += 1
                 play([(.idle, 0)])
             }
+        }
+    }
+
+    /// Google's page in the system sign-in sheet (PKCE, no SDK); the code it sends back is traded for Google's ID token,
+    /// which the server checks against the nonce. Closing the sheet isn't an error.
+    func google() async {
+        let g = GoogleSignIn()
+        let verifier = Self.randomNonce(), state = Self.randomNonce(), nonce = Self.randomNonce()
+        let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        let failed = String(localized: "Sign in with Google didn't work. Try again.")
+        let callback: URL
+        do {
+            callback = try await webAuth.authenticate(using: g.authorizationURL(state: state, codeChallenge: challenge, hashedNonce: Self.sha256(nonce)),
+                                                      callbackURLScheme: g.callbackScheme)
+        } catch {
+            if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin { return }
+            appleError = true
+            withAnimation { self.error = failed }
+            shake += 1
+            return
+        }
+        let code: String
+        switch g.callback(callback, state: state) {
+        case .cancelled: return
+        case .failed:
+            appleError = true
+            withAnimation { error = failed }
+            shake += 1
+            return
+        case .code(let c): code = c
+        }
+        busy = true; error = nil; appleError = true
+        play([(.fly, 0)])
+        defer { busy = false }
+        do {
+            let idToken = try await g.idToken(code: code, verifier: verifier)
+            try await app.signInWithGoogle(server: server, idToken: idToken, nonce: nonce) {
+                withAnimation { done = true }
+                cheer += 1
+                try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 750))
+            }
+        } catch {
+            done = false
+            let text = (error as? APIError)?.reason == "no_email"
+                ? String(localized: "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.")
+                : error is GoogleSignInError ? failed : error.localizedDescription
+            withAnimation { self.error = text }
+            shake += 1
+            play([(.idle, 0)])
         }
     }
 

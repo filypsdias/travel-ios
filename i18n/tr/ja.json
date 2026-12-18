@@ -717,5 +717,9 @@
  "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "オン。AIで計画、AIに質問、場所の検索、旅のふりかえりは、旅の詳細を当社のAIプロバイダーに送ることがあります。",
  "Terms of Use": "利用規約",
  "Support": "サポート",
- "About Tripola": "Tripolaについて"
+ "About Tripola": "Tripolaについて",
+ "Continue with Google": "Googleで続ける",
+ "Sign up with Google": "Googleで登録",
+ "Sign in with Google didn't work. Try again.": "Googleでサインインできませんでした。もう一度お試しください。",
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Googleがこのアカウントのメールアドレスを確認していません。Googleで確認するか、メールアドレスとパスワードで登録してください。"
 }

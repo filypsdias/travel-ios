@@ -312,6 +312,59 @@ final class TravelKitTests: XCTestCase {
         XCTAssertNil(AppLink(url: URL(string: "https://console.tripola.app/trips?token=abc")!), "another page")
     }
 
+    func testGoogleSignIn() async throws {
+        let g = GoogleSignIn()
+        XCTAssertEqual(g.callbackScheme, "com.googleusercontent.apps.704512523269-n9gljil5gcmg70bigvktlgne7o2bt10e")
+        XCTAssertEqual(g.redirectURI, "com.googleusercontent.apps.704512523269-n9gljil5gcmg70bigvktlgne7o2bt10e:/oauth2redirect")
+
+        let url = g.authorizationURL(state: "st-1", codeChallenge: "ch_A-1", hashedNonce: "abc123")
+        XCTAssertEqual(url.host, "accounts.google.com")
+        let items = Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(items["client_id"], GoogleSignIn.tripolaClientID)
+        XCTAssertEqual(items["redirect_uri"], g.redirectURI)
+        XCTAssertEqual(items["response_type"], "code")
+        XCTAssertEqual(items["scope"], "openid email profile")
+        XCTAssertEqual(items["state"], "st-1")
+        XCTAssertEqual(items["nonce"], "abc123")
+        XCTAssertEqual(items["code_challenge"], "ch_A-1")
+        XCTAssertEqual(items["code_challenge_method"], "S256")
+        XCTAssertNil(items["client_secret"])
+
+        let base = g.redirectURI
+        XCTAssertEqual(g.callback(URL(string: "\(base)?state=st-1&code=4/abc")!, state: "st-1"), .code("4/abc"))
+        XCTAssertEqual(g.callback(URL(string: "\(base)?state=other&code=4/abc")!, state: "st-1"), .failed, "a different state doesn't count")
+        XCTAssertEqual(g.callback(URL(string: "\(base)?error=access_denied&state=st-1")!, state: "st-1"), .cancelled)
+        XCTAssertEqual(g.callback(URL(string: "\(base)?error=server_error&state=st-1")!, state: "st-1"), .failed)
+        XCTAssertEqual(g.callback(URL(string: "https://evil.example/?state=st-1&code=x")!, state: "st-1"), .failed, "only our scheme")
+
+        let req = g.tokenRequest(code: "4/a b+c", verifier: "v~1")
+        XCTAssertEqual(req.url, GoogleSignIn.tokenURL)
+        XCTAssertEqual(req.httpMethod, "POST")
+        let form = String(decoding: req.httpBody ?? Data(), as: UTF8.self)
+        XCTAssertTrue(form.contains("code=4%2Fa%20b%2Bc"), form)
+        XCTAssertTrue(form.contains("code_verifier=v~1"), form)
+        XCTAssertTrue(form.contains("grant_type=authorization_code"), form)
+        XCTAssertFalse(form.contains("client_secret"), "an iPhone client has no secret")
+        XCTAssertEqual(GoogleSignIn.idToken(in: Data(#"{"access_token":"a","id_token":"h.p.s"}"#.utf8)), "h.p.s")
+        XCTAssertNil(GoogleSignIn.idToken(in: Data(#"{"error":"invalid_grant"}"#.utf8)))
+
+        let (api, session) = mocked()
+        MockURL.reply(200, #"{"token":"tr_google","user":{"id":9,"email":"sam@gmail.com","name":"Sam","has_password":false,"google":true,"email_verified":true},"created":true}"#)
+        let r = try await LiveService.signInWithGoogle(server: api.server, idToken: "h.p.s", nonce: "raw-nonce", deviceName: "Test iPhone", lang: "pt-BR", session: session)
+        XCTAssertEqual(r.token, "tr_google")
+        XCTAssertEqual(r.user.google, true)
+        let sent = try XCTUnwrap(MockURL.last)
+        XCTAssertEqual(sent.httpMethod, "POST")
+        XCTAssertEqual(sent.url?.path, "/auth/google")
+        XCTAssertEqual(sent.value(forHTTPHeaderField: "X-Trips-CSRF"), "1")
+        XCTAssertNil(sent.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(MockURL.lastBody, ["id_token": "h.p.s", "nonce": "raw-nonce", "device_name": "Test iPhone", "lang": "pt-BR"])
+
+        MockURL.reply(400, #"{"error":"No confirmed email.","reason":"no_email"}"#)
+        do { _ = try await LiveService.signInWithGoogle(server: api.server, idToken: "t", nonce: "n", deviceName: "d", session: session); XCTFail("should throw") }
+        catch let e as APIError { XCTAssertEqual(e.status, 400); XCTAssertEqual(e.reason, "no_email") }
+    }
+
     func testAppleSignInAndEmailLinks() async throws {
         let (api, session) = mocked()
         MockURL.reply(200, #"{"token":"tr_apple","user":{"id":9,"email":"x@privaterelay.appleid.com","name":"Sam","has_password":false,"apple":true,"email_verified":true},"created":true}"#)

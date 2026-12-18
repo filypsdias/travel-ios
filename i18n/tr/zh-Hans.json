@@ -717,5 +717,9 @@
  "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "已开启。用 AI 规划、问 AI、地点搜索和行程回顾可能会把行程详情发送给我们的 AI 服务提供商。",
  "Terms of Use": "使用条款",
  "Support": "支持",
- "About Tripola": "关于 Tripola"
+ "About Tripola": "关于 Tripola",
+ "Continue with Google": "通过 Google 继续",
+ "Sign up with Google": "通过 Google 注册",
+ "Sign in with Google didn't work. Try again.": "通过 Google 登录失败。请重试。",
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Google 尚未确认此账户的电子邮件地址。请在 Google 中确认，或使用你的电子邮件和密码注册。"
 }
