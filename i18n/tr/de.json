@@ -773,5 +773,19 @@
  "Sent. Check your inbox.": "Gesendet. Schau in deinen Posteingang.",
  "You can ask again in %lld s.": "Du kannst in %lld s erneut anfragen.",
  "Couldn't send it. Try again in a moment.": "Senden nicht möglich. Versuch es gleich noch einmal.",
- "or use your email": "oder mit deiner E-Mail"
+ "or use your email": "oder mit deiner E-Mail",
+ "Use AI features?": "KI-Funktionen nutzen?",
+ "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.": "Wenn du eine davon nutzt, senden wir unserem KI-Anbieter, was sie braucht: deine Nachricht und die Details dieser Reise (Pläne, Buchungen mit Buchungsnummern, Budget, Checkliste, Namen der Reisenden und Ablaufdaten der Dokumente) sowie jeden Buchungstext, Beleg oder jede Datei, die du auslesen lässt.",
+ "Boarding pass codes and your trip photos are never sent.": "Bordkarten-Codes und deine Reisefotos werden nie gesendet.",
+ "Privacy policy": "Datenschutzerklärung",
+ "Agree": "Zustimmen",
+ "Not now": "Nicht jetzt",
+ "AI features": "KI-Funktionen",
+ "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.": "Aus. Es wird nichts an einen KI-Anbieter gesendet. Schalte sie ein, um mit KI zu planen, Fragen zu stellen und Buchungen und Belege auszulesen.",
+ "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.": "KI-Funktionen ausschalten? Mit KI planen, KI fragen, das Auslesen von Buchungen und Belegen sowie der Reiserückblick stoppen, bis du sie wieder einschaltest.",
+ "You can turn this off any time in Account → AI features.": "Du kannst sie jederzeit unter Konto → KI-Funktionen ausschalten.",
+ "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "An. Mit KI planen, KI fragen, die Ortssuche und der Reiserückblick können Reisedetails an unseren KI-Anbieter senden.",
+ "Terms of Use": "Nutzungsbedingungen",
+ "Support": "Support",
+ "About Tripola": "Über Tripola"
 }

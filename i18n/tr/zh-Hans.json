@@ -703,5 +703,19 @@
  "Sent. Check your inbox.": "已发送。请查看收件箱。",
  "You can ask again in %lld s.": "%lld 秒后可再次请求。",
  "Couldn't send it. Try again in a moment.": "无法发送。请稍后再试。",
- "or use your email": "或使用邮箱"
+ "or use your email": "或使用邮箱",
+ "Use AI features?": "使用 AI 功能？",
+ "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.": "使用其中任一功能时，我们会把所需内容发送给我们的 AI 服务提供商：你的消息和本次行程的详情（安排、含预订号的预订、预算、清单、旅客姓名和证件有效期），以及你选择读取的预订文字、收据或文件。",
+ "Boarding pass codes and your trip photos are never sent.": "登机牌代码和行程照片绝不会被发送。",
+ "Privacy policy": "隐私政策",
+ "Agree": "同意",
+ "Not now": "暂不",
+ "AI features": "AI 功能",
+ "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.": "已关闭。不会向任何 AI 服务提供商发送内容。开启后可用 AI 规划、提问并读取预订和收据。",
+ "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.": "关闭 AI 功能？用 AI 规划、问 AI、读取预订和收据以及行程回顾将停止，直到你重新开启。",
+ "You can turn this off any time in Account → AI features.": "你可以随时在“账户”→“AI 功能”中关闭。",
+ "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "已开启。用 AI 规划、问 AI、地点搜索和行程回顾可能会把行程详情发送给我们的 AI 服务提供商。",
+ "Terms of Use": "使用条款",
+ "Support": "支持",
+ "About Tripola": "关于 Tripola"
 }

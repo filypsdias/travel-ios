@@ -28,6 +28,7 @@ struct AccountView: View {
                 } footer: {
                     Text("Trip countdown, joins and invites, trip changes, day of travel, and flight alerts.")
                 }
+                if !service.isDemo { AIFeaturesSection(service: service, user: $user) }
                 if !service.isDemo { AppLockSection() }
                 Section {
                     ExportButton(service: service, id: "exportAccount")
@@ -36,6 +37,7 @@ struct AccountView: View {
                 } footer: {
                     Text("A JSON file with everything in your account: trips, plans, budget, checklists and travellers. Keep it, or open it in another app.")
                 }
+                LegalSection()
                 Section {
                     Button(role: .destructive) { deleting = true } label: {
                         Label("Delete account", systemImage: "trash")

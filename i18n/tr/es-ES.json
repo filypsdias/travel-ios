@@ -791,5 +791,19 @@
  "Sent. Check your inbox.": "Enviado. Revisa tu bandeja de entrada.",
  "You can ask again in %lld s.": "Puedes volver a pedirlo en %lld s.",
  "Couldn't send it. Try again in a moment.": "No se ha podido enviar. Inténtalo de nuevo en un momento.",
- "or use your email": "o usa tu correo"
+ "or use your email": "o usa tu correo",
+ "Use AI features?": "¿Usar las funciones de IA?",
+ "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.": "Cuando usas una de ellas, enviamos a nuestro proveedor de IA lo que necesita: tu mensaje y los detalles de este viaje (planes, reservas con sus localizadores, presupuesto, lista de tareas, nombres de los viajeros y caducidad de los documentos), además de cualquier texto de reserva, recibo o archivo que decidas leer.",
+ "Boarding pass codes and your trip photos are never sent.": "Los códigos de las tarjetas de embarque y las fotos del viaje nunca se envían.",
+ "Privacy policy": "Política de privacidad",
+ "Agree": "Acepto",
+ "Not now": "Ahora no",
+ "AI features": "Funciones de IA",
+ "Off. Nothing is sent to an AI provider. Turn on to plan with AI, ask questions, and read bookings and receipts.": "Desactivadas. No se envía nada a ningún proveedor de IA. Actívalas para planificar con IA, hacer preguntas y leer reservas y recibos.",
+ "Turn off AI features? Planning with AI, Ask AI, reading bookings and receipts, and the trip review stop until you turn them back on.": "¿Desactivar las funciones de IA? Planificar con IA, Preguntar a la IA, leer reservas y recibos y la revisión del viaje se detienen hasta que las vuelvas a activar.",
+ "You can turn this off any time in Account → AI features.": "Puedes desactivarlas cuando quieras en Cuenta → Funciones de IA.",
+ "On. Planning with AI, Ask AI, place search and the trip review can send trip details to our AI provider.": "Activadas. Planificar con IA, Preguntar a la IA, la búsqueda de sitios y la revisión del viaje pueden enviar detalles del viaje a nuestro proveedor de IA.",
+ "Terms of Use": "Términos de uso",
+ "Support": "Soporte",
+ "About Tripola": "Acerca de Tripola"
 }
