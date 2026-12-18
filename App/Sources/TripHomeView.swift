@@ -169,6 +169,7 @@ struct TripHomeView: View {
         HStack(spacing: 12) {
             icon(symbol, colors)
             Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                .lineLimit(1).minimumScaleFactor(0.85).layoutPriority(1)  // long titles (de "Reiseeinstellungen") never break mid-word; the detail gives way
             Spacer(minLength: 8)
             if let detail { Text(detail).font(.system(size: 14)).foregroundStyle(Theme.muted).lineLimit(1) }
             Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
