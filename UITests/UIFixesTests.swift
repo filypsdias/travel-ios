@@ -2,8 +2,9 @@ import XCTest
 import UIKit
 
 /// The 18 Dec 2026 UI fixes, in English and German, with screenshots in fixes-screenshots:
-/// the join code boxes have no placeholder text, a pulled-out pass lists every other trip as a tappable strip
-/// (seven trips with -manyTrips), the "Wallet" back button puts it back even after scrolling, and the Lists and Plan → Bookings tabs show their title.
+/// the join code boxes have no placeholder text; a pulled-out pass swipes sideways to the next trip, the tops of up to three
+/// other trips stick out of the wallet pocket below it as tabs, and tapping the pocket shows the whole wallet (eight trips with
+/// -manyTrips); the "Wallet" back button puts it back even after scrolling, and the Lists and Plan → Bookings tabs show their title.
 final class UIFixesTests: XCTestCase {
     var app: XCUIApplication!
     var lang = ""
@@ -27,7 +28,7 @@ final class UIFixesTests: XCTestCase {
         e.tap(); return true
     }
 
-    var stack: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'stack-'")) }
+    var pocketTabs: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")) }
 
     func run(_ language: String, _ locale: String, inviteLabel: String, listsTitle: String, bookingsTitle: String, tabs: [String]) {
         lang = language
@@ -56,34 +57,52 @@ final class UIFixesTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["joinCancel"]), "Close Join")
         pause(1)
 
-        // 2. A pulled-out pass with the six other trips below it: each a full strip, 44 pt or taller, none missing.
+        // 2. A pulled-out pass: neighbours peek at the sides, other trips stick out of the pocket as tabs (three at most, 44 pt each).
         XCTAssertTrue(pass.waitForExistence(timeout: 5))
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(app.otherElements["boardingPass"].waitForExistence(timeout: 5) || app.buttons["openTrip"].waitForExistence(timeout: 5), "Boarding pass")
         pause(1.5)
-        let others = stack.allElementsBoundByIndex
-        XCTAssertGreaterThanOrEqual(others.count, 6, "Every other trip is listed (got \(others.count))")
-        var ids: [String] = []
-        for e in others {
-            ids.append(e.identifier)
-            XCTAssertGreaterThanOrEqual(e.frame.height, 44, "\(e.identifier) is at least 44 pt tall")
-        }
-        for (a, b) in zip(others, others.dropFirst()) {
-            XCTAssertLessThanOrEqual(a.frame.maxY, b.frame.minY + 0.5, "\(a.identifier) and \(b.identifier) don't overlap")
-        }
-        shot("03-pass-others")
-        let scroll = app.scrollViews["passScroll"]
-        scroll.swipeUp(); pause(1)
-        scroll.swipeUp(); pause(1.2)
-        shot("04-pass-others-scrolled")
-        let last = app.buttons[ids.last ?? "stack-none"]
-        XCTAssertTrue(last.isHittable, "The last trip can be reached by scrolling")
-        last.tap(); pause(1.5)
-        XCTAssertFalse(app.buttons[ids.last ?? "stack-none"].exists, "Switched: that trip is now the open pass")
-        XCTAssertTrue(app.buttons["stack-1"].exists, "The first trip is back in the list")
-        shot("05-pass-switched")
+        let title = app.staticTexts["passTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Pass title")
+        let first = title.label
+        let rest = pocketTabs.allElementsBoundByIndex
+        XCTAssertGreaterThanOrEqual(rest.count, 1, "Other trips stick out of the pocket")
+        XCTAssertLessThanOrEqual(rest.count, 3, "Three tabs at most (got \(rest.count))")
+        for e in rest { XCTAssertGreaterThanOrEqual(e.frame.height, 44, "\(e.identifier) is at least 44 pt tall") }
+        XCTAssertFalse(app.buttons["tab-1"].exists, "The open trip has no tab")
+        XCTAssertTrue(app.buttons["passPocket"].exists, "The wallet pocket")
+        XCTAssertLessThan(app.buttons["passPocket"].frame.height, 200, "The pocket hugs its text and leaves the pass visible")
+        shot("03-bc-rest")
 
-        // The "Wallet" back button, with the trips below scrolled down: still on screen, 44 pt, and it puts the pass back.
+        // Swipe sideways: the next trip's pass is out, and the first trip is a tab now.
+        let pager = app.scrollViews["passPager"]
+        XCTAssertTrue(pager.waitForExistence(timeout: 5), "Pass pager")
+        pager.swipeLeft(); pause(1.5)
+        XCTAssertNotEqual(app.staticTexts["passTitle"].label, first, "Swiping shows another trip's pass")
+        XCTAssertTrue(app.buttons["tab-1"].waitForExistence(timeout: 3), "The first trip went into the pocket")
+        shot("04-bc-swiped")
+
+        // Tap a tab: that trip's pass is out.
+        let tab = app.buttons["tab-1"]
+        XCTAssertTrue(tab.isHittable, "The tab can be tapped")
+        tab.tap(); pause(1.5)
+        XCTAssertEqual(app.staticTexts["passTitle"].label, first, "Tapping the tab switched back to the first trip")
+        XCTAssertFalse(app.buttons["tab-1"].exists, "The open trip left the pocket")
+        shot("05-bc-tab")
+
+        // Tap the pocket: the whole wallet is back.
+        XCTAssertTrue(tapWhenReady(app.buttons["passPocket"], timeout: 3), "Pocket")
+        XCTAssertTrue(app.otherElements["walletPocket"].waitForExistence(timeout: 5), "The pocket shows the whole wallet")
+        XCTAssertFalse(app.buttons["walletBack"].exists, "The pass is put back")
+        pause(1.2)
+        shot("06-bc-pocket-back")
+        XCTAssertTrue(pass.waitForExistence(timeout: 5))
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        let scroll = app.scrollViews["passScroll"]
+        XCTAssertTrue(scroll.waitForExistence(timeout: 5), "Pass out again")
+        pause(1.2)
+
+        // The "Wallet" back button, with the pass scrolled down: still on screen, 44 pt, and it puts the pass back.
         scroll.swipeUp(); pause(1)
         let back = app.buttons["walletBack"]
         XCTAssertTrue(back.isHittable, "Wallet back button is reachable after scrolling")
@@ -104,7 +123,7 @@ final class UIFixesTests: XCTestCase {
         from.press(forDuration: 0.1, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
         XCTAssertTrue(app.otherElements["walletPocket"].waitForExistence(timeout: 5) || pass.waitForExistence(timeout: 2), "Pulling down puts the pass back")
         pause(1.2)
-        shot("06-wallet-after-pull")
+        shot("06b-wallet-after-pull")
 
         // 3. Lists and Plan → Bookings show a title, no empty band above the segmented control.
         XCTAssertTrue(pass.waitForExistence(timeout: 5))
