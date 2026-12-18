@@ -92,11 +92,11 @@ struct DocsView: View {
     }
 }
 
-struct DocEdit: Identifiable { var id = UUID(); var traveller: Int; var doc: Document?; var kind: DocKind }
+struct DocEdit: Identifiable { var id = UUID(); var traveller: Int; var doc: TravelKit.Document?; var kind: DocKind }
 
 struct DocRow: View {
     @Environment(TripModel.self) private var model
-    var doc: Document
+    var doc: TravelKit.Document
     var edit: () -> Void
     @State private var preview: URL?
     @State private var importing = false
