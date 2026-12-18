@@ -77,6 +77,8 @@ public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
     public var headerCredit: HeaderCredit?
     /// The end-of-trip review: "ready", "failed", or left out while there is none (server 1203019+).
     public var reviewStatus: String?
+    /// "2027-05" for a trip planned for a month whose dates aren't set yet.
+    public var month: String? = nil
 }
 
 /// The trip's route on its pass: the first flight's airports, else home to the first destination.
@@ -148,6 +150,8 @@ public struct Trip: Codable, Sendable, Hashable, Identifiable {
     public var updatedAt: String?
     public var headerMode: String?
     public var headerCredit: HeaderCredit?
+    /// "2027-05" for a trip planned for a month whose dates aren't set yet (start date empty).
+    public var month: String? = nil
     /// The cover follows the trip's name until the owner picks one (nil while the server is still looking).
     public var headerIsAutomatic: Bool { headerMode == nil || headerMode == "auto" || headerMode == "none" }
 }

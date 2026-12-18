@@ -48,6 +48,18 @@ public enum Fmt {
         }
     }
 
+    /// "May 2027" from "2027-05"; empty when it isn't a month.
+    public static func monthYear(_ ym: String?) -> String {
+        guard let ym, ym.count >= 7, let d = date(String(ym.prefix(7)) + "-15") else { return "" }
+        return formatter(template: "MMMMyyyy").string(from: d)
+    }
+
+    /// The trip's dates; a trip that only has a month says "May 2027 · dates to set".
+    public static func tripDates(_ a: String?, _ b: String?, month: String?) -> String {
+        if date(a) == nil, !monthYear(month).isEmpty { return String(format: text("%@ · dates to set"), monthYear(month)) }
+        return range(a, b)
+    }
+
     public static func today(_ now: Date = Date()) -> String { ymd(now) }
 
     /// Whole days from today until the trip starts (negative once it has started).

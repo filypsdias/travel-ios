@@ -305,11 +305,34 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func forgetAI() async throws -> AISettings { try await write("DELETE", "/api/me/ai", nil, as: AISettings.self) }
 
     struct Made: Decodable { var id: Int }
-    public func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
+    public func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply {
         let msgs = JSON.array(messages.suffix(30).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
-        return try await write("POST", "/api/planner", ["messages": msgs, "draft": draft?.json ?? .null], as: PlanReply.self)
+        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null]
+        if let brief { body["brief"] = brief.raw }
+        if let answer { body["answer"] = answer.json }
+        if let edit { body["edit"] = .string(edit) }
+        let data = try await raw(request("POST", "/api/planner", body: try Coders.encoder.encode(body)))
+        var r = try Coders.decoder.decode(PlanReply.self, from: data)
+        // The brief is the server's: read it again without the snake_case key conversion, so it goes back exactly as it came.
+        struct Raw: Decodable { var brief: PlanBrief? }
+        r.brief = (try? JSONDecoder().decode(Raw.self, from: data))?.brief
+        return r
     }
     public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }
+
+    struct Cards: Decodable { var cards: [ProactiveCard] }
+    struct CardBox: Decodable { var card: ProactiveCard }
+    public func cards(trip: Int) async throws -> [ProactiveCard] { try await get("/api/trips/\(trip)/cards", Cards.self, key: "cards-\(trip)").cards }
+    public func applyCard(trip: Int, card: String) async throws -> ProactiveCard {
+        try await write("POST", "/api/trips/\(trip)/cards/\(Self.segment(card))/apply", [:], as: CardBox.self).card
+    }
+    public func dismissCard(trip: Int, card: String) async throws { try await write("POST", "/api/trips/\(trip)/cards/\(Self.segment(card))/dismiss", [:]) }
+    public func proactiveSettings() async throws -> ProactivePrefs { try await get("/api/me/proactive", ProactivePrefs.self, key: "proactive") }
+    public func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs {
+        try await write("PUT", "/api/me/proactive", ["weather": .bool(prefs.weather), "gaps": .bool(prefs.gaps), "morning": .bool(prefs.morning)], as: ProactivePrefs.self)
+    }
+    /// A card id as one path segment.
+    static func segment(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? s }
 
     public func file(_ path: String) async throws -> Data {
         let key = "file-" + path.replacingOccurrences(of: "/", with: "_")
