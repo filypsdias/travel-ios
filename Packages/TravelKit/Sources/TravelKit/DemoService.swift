@@ -26,8 +26,12 @@ public actor DemoService: TravelService {
     let today: Date
     let user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true)
 
-    public init(today: Date = Date()) {
+    /// UI tests (-manyTrips): more made-up trips, to check the wallet with a long list.
+    var extras: [TripSummary] = []
+
+    public init(today: Date = Date(), manyTrips: Bool = false) {
         self.today = today
+        if manyTrips { extras = DemoData.extraTrips }
         full = DemoData.trip(today: today)
         DemoData.addConcierge(&full)
         shared = DemoData.sharedTrip
@@ -54,6 +58,7 @@ public actor DemoService: TravelService {
                             itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: t.cover,
                             docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0, headerMode: t.headerMode, headerCredit: t.headerCredit), full, me: user),
                 DemoData.pastTrip]
+            + extras
             + (left ? [] : [DemoData.summary(shared, me: user)])
             + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user), me: user) }
         ).filter { !removed.contains($0.id) }
@@ -517,6 +522,20 @@ public enum DemoData {
                                       itemCount: 18, photoCount: 42, memberCount: 2, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0,
                                       members: ["Alex", "Maria"], bookedCount: 14, todoOpen: 0,
                                       route: TripRoute(from: "BSB", to: "LIS", fromCity: "Brasília", toCity: "Lisbon"), reviewStatus: "ready")
+
+    /// Five more trips for the -manyTrips UI test: four ahead, one past. Invented titles and dates.
+    static let extraTrips: [TripSummary] = [
+        ("Tokyo & Kyoto", "Tokyo, Kyoto", "2027-09-04", "2027-09-18", "NRT", "Tokyo"),
+        ("Patagonia", "El Calafate, Ushuaia", "2027-11-12", "2027-11-24", "FTE", "El Calafate"),
+        ("Paris weekend", "Paris", "2028-02-10", "2028-02-14", "CDG", "Paris"),
+        ("Cape Town", "Cape Town", "2028-06-01", "2028-06-12", "CPT", "Cape Town"),
+        ("Rio de Janeiro", "Rio de Janeiro", "2025-12-27", "2026-01-03", "GIG", "Rio de Janeiro"),
+    ].enumerated().map { i, t in
+        TripSummary(id: 501 + i, title: t.0, destinations: t.1, startDate: t.2, endDate: t.3, travelers: 2, role: .owner,
+                    itemCount: 3, photoCount: 0, memberCount: 1, cover: nil, docWarnings: DocWarnings(bad: 0, warn: 0), suggestions: 0,
+                    members: ["Alex"], bookedCount: 1, todoOpen: 2,
+                    route: TripRoute(from: "BSB", to: t.4, fromCity: "Brasília", toCity: t.5))
+    }
 
     /// The finished trip's review, as the server would have saved it (made-up trip, people and amounts).
     static let pastReview: TripReview = {

@@ -490,7 +490,8 @@ struct QRCode: View {
     }
 }
 
-/// The pulled-out pass, with the other passes folded into a stack at the bottom.
+/// The pulled-out pass, with every other trip below it as a full-width pass strip to switch to. It scrolls when
+/// there are many trips; pulling down past the top puts the pass back.
 struct BoardingPassScreen: View {
     var trip: TripSummary
     var ordered: [TripSummary]
@@ -503,10 +504,12 @@ struct BoardingPassScreen: View {
     var share: () -> Void
     var switchTo: (TripSummary) -> Void
     @State private var code: ShareCode?
-    @State private var drag: CGFloat = 0
     @State private var reviewing = false
 
-    var others: [TripSummary] { Array(ordered.filter { $0.id != trip.id }.prefix(4)) }
+    static let stripHeight: CGFloat = 64
+    static let pullToPutBack: CGFloat = 110
+
+    var others: [TripSummary] { ordered.filter { $0.id != trip.id } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -522,45 +525,43 @@ struct BoardingPassScreen: View {
             }
             .padding(.horizontal, 22).padding(.top, 8)
 
-            BoardingPass(trip: trip, isNext: trip.id == ordered.first { !Wallet.isPast($0) }?.id, service: service, code: code, share: share, open: open,
-                          review: { reviewing = true })
-                .walletMatch(trip.id, in: ns, enabled: matched)
-                .padding(.horizontal, 18).padding(.top, 22)
-                .offset(y: max(0, drag))
-                .scaleEffect(1 - min(max(drag, 0), 300) / 3000)
-                .gesture(
-                    DragGesture(minimumDistance: 12)
-                        .onChanged { v in drag = v.translation.height }
-                        .onEnded { v in
-                            if v.translation.height > 120 || v.predictedEndTranslation.height > 260 { back() }
-                            withAnimation(Theme.spring) { drag = 0 }
-                        }
-                )
-
-            Spacer(minLength: 16)
-
-            if !others.isEmpty {
+            ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(others) { t in
-                        let last = t.id == others.last?.id
-                        Button { switchTo(t) } label: {
-                            Color.clear.frame(height: last ? 62 : 32)
-                                .overlay(alignment: .top) {
-                                    WalletPass(trip: t, service: service, compact: true)
+                    BoardingPass(trip: trip, isNext: trip.id == ordered.first { !Wallet.isPast($0) }?.id, service: service, code: code, share: share, open: open,
+                                  review: { reviewing = true })
+                        .walletMatch(trip.id, in: ns, enabled: matched)
+                        .padding(.horizontal, 18).padding(.top, 22)
+
+                    if !others.isEmpty {
+                        VStack(spacing: 10) {
+                            ForEach(others) { t in
+                                Button { switchTo(t) } label: {
+                                    WalletPass(trip: t, service: service)
                                         .walletMatch(t.id, in: ns, enabled: matched)
-                                        .frame(height: 62)
+                                        .frame(height: Self.stripHeight)
+                                        .contentShape(.rect)
                                 }
-                                .contentShape(.rect)
+                                .buttonStyle(.press)
+                                .accessibilityLabel("Switch to \(t.title)")
+                                .accessibilityIdentifier("stack-\(t.id)")
+                            }
                         }
-                        .buttonStyle(.press)
-                        .accessibilityLabel("Switch to \(t.title)")
-                        .accessibilityIdentifier("stack-\(t.id)")
+                        .padding(.horizontal, 22).padding(.top, 28)
                     }
+                    Text(others.isEmpty ? "Pull down to put the pass back" : "Tap a trip to switch · Pull down to put the pass back")
+                        .font(.system(size: 12)).foregroundStyle(Wallet.label)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 24)
+                        .accessibilityIdentifier("passHint")
                 }
-                .padding(.horizontal, 30)
-                Text("Tap the stack to switch trips · Pull down to put the pass back")
-                    .font(.system(size: 12)).foregroundStyle(Wallet.label).padding(.top, 8).padding(.bottom, 6)
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.always)
+            .onScrollPhaseChange { old, _, context in
+                let g = context.geometry
+                if old == .interacting, -(g.contentOffset.y + g.contentInsets.top) > Self.pullToPutBack { back() }
+            }
+            .accessibilityIdentifier("passScroll")
         }
         .sheet(isPresented: $reviewing) {
             ReviewView(tripId: trip.id, title: trip.title, destinations: trip.destinations, cover: trip.cover, canEdit: trip.role != .viewer, service: service)

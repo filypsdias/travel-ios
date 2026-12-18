@@ -70,7 +70,6 @@ struct ChecklistView: View {
                 Section("Done") { ForEach(done) { row($0) } }
             }
         }
-        .navigationTitle(list == .packing ? "Packing" : "Checklist")
         .animation(Theme.spring, value: all.map(\.done))
         .animation(Theme.spring, value: all.map(\.ai))
         .overlay(alignment: .bottom) { UndoToast() }
@@ -235,7 +234,6 @@ struct ShoppingView: View {
             }
         }
         .animation(Theme.spring, value: all)
-        .navigationTitle("Shopping")
         .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
         .sheet(isPresented: $adding) { ShopForm(listId: listFilter == 0 ? nil : listFilter).environment(model) }
         .alert("New list", isPresented: $naming) {

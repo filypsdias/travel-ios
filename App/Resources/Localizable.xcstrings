@@ -30936,6 +30936,64 @@
         }
       }
     },
+    "Pull down to put the pass back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zieh nach unten, um den Pass zurückzustecken"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza hacia abajo para guardar el pase"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza hacia abajo para guardar el pase"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirez vers le bas pour ranger la carte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascina giù per riporre il pass"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下にスワイプしてパスを戻す"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puxe para baixo para guardar o cartão"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puxa para baixo para guardar o cartão"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下拉放回卡片"
+          }
+        }
+      }
+    },
     "QR code to join the trip": {
       "localizations": {
         "de": {
@@ -36656,60 +36714,60 @@
         }
       }
     },
-    "Tap the stack to switch trips · Pull down to put the pass back": {
+    "Tap a trip to switch · Pull down to put the pass back": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf den Stapel, um die Reise zu wechseln · Zieh nach unten, um den Pass zurückzustecken"
+            "value": "Tippe auf eine Reise, um zu wechseln · Zieh nach unten, um den Pass zurückzustecken"
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca la pila para cambiar de viaje · Desliza hacia abajo para guardar el pase"
+            "value": "Toca un viaje para cambiar · Desliza hacia abajo para guardar el pase"
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca la pila para cambiar de viaje · Desliza hacia abajo para guardar el pase"
+            "value": "Toca un viaje para cambiar · Desliza hacia abajo para guardar el pase"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez la pile pour changer de voyage · Tirez vers le bas pour ranger la carte"
+            "value": "Touchez un voyage pour changer · Tirez vers le bas pour ranger la carte"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca la pila per cambiare viaggio · Trascina giù per riporre il pass"
+            "value": "Tocca un viaggio per cambiare · Trascina giù per riporre il pass"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スタックをタップして旅行を切り替え · 下にスワイプしてパスを戻す"
+            "value": "旅行をタップして切り替え · 下にスワイプしてパスを戻す"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque na pilha para trocar de viagem · Puxe para baixo para guardar o cartão"
+            "value": "Toque em uma viagem para trocar · Puxe para baixo para guardar o cartão"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca na pilha para mudar de viagem · Puxa para baixo para guardar o cartão"
+            "value": "Toca numa viagem para mudar · Puxa para baixo para guardar o cartão"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点卡片堆切换旅行 · 下拉放回卡片"
+            "value": "轻点旅行即可切换 · 下拉放回卡片"
           }
         }
       }

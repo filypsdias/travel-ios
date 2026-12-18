@@ -39,6 +39,7 @@ struct BookingsView: View {
             }
             .screenBackground()
             .navigationTitle("Bookings")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if model.canEdit {
                     ToolbarItem(placement: .topBarTrailing) { Button { newPlan = true } label: { Image(systemName: "plus") } }

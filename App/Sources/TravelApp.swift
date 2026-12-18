@@ -127,16 +127,16 @@ final class AppModel {
             // UI tests: start signed out on the first intro page.
             introSeen = false
         } else if args.contains("-demo") {
-            startDemo()
+            startDemo(manyTrips: args.contains("-manyTrips"))
         } else if let token = Keychain.read("device-token"), let url = URL(string: server) {
             service = LiveService(server: url, token: token, cache: .standard())
             userName = UserDefaults.standard.string(forKey: "userName") ?? ""
         }
     }
 
-    func startDemo() {
+    func startDemo(manyTrips: Bool = false) {
         introSeen = true
-        service = DemoService()
+        service = DemoService(manyTrips: manyTrips)
         userName = "Alex"
     }
 
