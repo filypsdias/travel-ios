@@ -103,7 +103,8 @@ struct HomeView: View {
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
-            .fullScreenCover(item: $open) { trip in
+            // Captured here so the body reads openAt: read only inside the cover, it came through stale (nil, so Today).
+            .fullScreenCover(item: $open) { [openAt] trip in
                 TripView(model: TripModel(id: trip.id, service: service), summary: trip, start: openAt) { open = nil; pulled = nil; openAt = nil; Task { await load() } }
                     .navigationTransition(.zoom(sourceID: trip.id, in: zoom))
             }
