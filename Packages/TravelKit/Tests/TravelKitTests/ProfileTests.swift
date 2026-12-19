@@ -16,7 +16,7 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(Birthday.parts(p.user.birthday)?.month, 8)
         XCTAssertEqual(Birthday.parts(p.user.birthday)?.day, 17)
 
-        let inbox = #"{"items":[{"id":1,"type":"joined","title":"Marina joined","body":"","read":false,"created_at":"2026-12-19T10:00:00Z","expires_at":"2026-12-26T10:00:00Z","actor":{"id":6,"name":"Marina","picture":{"kind":"photo","url":"/pictures/6?v=3","initials":"MA","color":"#30b158"}}}],"unread":1,"keep_days":7}"#
+        let inbox = ##"{"items":[{"id":1,"type":"joined","title":"Marina joined","body":"","read":false,"created_at":"2026-12-19T10:00:00Z","expires_at":"2026-12-26T10:00:00Z","actor":{"id":6,"name":"Marina","picture":{"kind":"photo","url":"/pictures/6?v=3","initials":"MA","color":"#30b158"}}}],"unread":1,"keep_days":7}"##
         let list = try TravelService_decoder().decode(InboxList.self, from: Data(inbox.utf8))
         XCTAssertEqual(list.items.first?.actor?.picture?.url, "/pictures/6?v=3")
     }
