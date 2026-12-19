@@ -584,7 +584,8 @@ public actor DemoService: TravelService {
             if !b.isEmpty && Birthday.parts(b) == nil { throw APIError(status: 400, message: "Pick a day and month for your birthday.", reason: "bad_birthday") }
             user.birthday = b.isEmpty ? nil : b
         }
-        user.picture?.initials = Picture.initials(user.name)
+        let initials = Picture.initials(user.name)
+        user.picture?.initials = initials
         return try await profile()
     }
     public func uploadPicture(jpeg: Data) async throws -> ProfileInfo {
