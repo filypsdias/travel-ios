@@ -305,6 +305,7 @@ struct PlannerView: View {
     var created: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
     @State private var model: PlannerModel
     @State private var text = ""
@@ -315,6 +316,8 @@ struct PlannerView: View {
     @State private var scrolled = false
     /// The folded brief opened again by a tap, until the next turn or scroll.
     @State private var briefOpen = false
+    /// Bumped when the must-see cards open their recap (local, no new message): the chat scrolls to its last button.
+    @State private var recapOpened = 0
     @State private var camera: MapCameraPosition = .automatic
     @FocusState private var focused: Bool
 
@@ -476,6 +479,12 @@ struct PlannerView: View {
             .onChange(of: model.thinking) { _, now in
                 if now { withAnimation(Theme.spring) { briefOpen = false } }
                 scroll(proxy)
+            }
+            .onChange(of: recapOpened) {
+                Task { @MainActor in
+                    await Task.yield()
+                    if reduceMotion { proxy.scrollTo("end", anchor: .bottom) } else { withAnimation(Theme.spring) { proxy.scrollTo("end", anchor: .bottom) } }
+                }
             }
             .onAppear { if !model.messages.isEmpty { scroll(proxy, animated: false) } }
         }
@@ -763,7 +772,7 @@ struct PlannerView: View {
         case .tiles(let p): TilesWidget(props: p) { line, a in reply(line, answer: a) }
         case .mustPick(let p):
             MustPickWidget(props: p, search: { q in (try? await service.plannerMustSeeSearch(destination: p.destination, query: q)) ?? [] }) { line, a in reply(line, answer: a) }
-        case .mustCards(let p): MustCardsWidget(props: p) { line, a in reply(line, answer: a) }
+        case .mustCards(let p): MustCardsWidget(props: p, onRecap: { recapOpened += 1 }) { line, a in reply(line, answer: a) }
         }
     }
 
@@ -823,13 +832,13 @@ struct PlannerView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Estimated").font(Theme.small).foregroundStyle(Theme.muted)
-                    Text(Fmt.money(total)).font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.ink).contentTransition(.numericText())
+                    Text(Fmt.money(total, d.currency)).font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.ink).contentTransition(.numericText())
                 }
                 Spacer()
                 if let b = d.budgetBrl, b > 0 {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("Budget").font(Theme.small).foregroundStyle(Theme.muted)
-                        Text(Fmt.money(b)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text(Fmt.money(b, d.currency)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                     }
                 }
             }
@@ -842,7 +851,7 @@ struct PlannerView: View {
                     }
                 }
                 .frame(height: 8)
-                Text(over ? "About \(Fmt.money(total - b)) over budget. Ask the AI for cheaper picks." : "\(Fmt.money(b - total)) left for everything else.")
+                Text(over ? "About \(Fmt.money(total - b, d.currency)) over budget. Ask the AI for cheaper picks." : "\(Fmt.money(b - total, d.currency)) left for everything else.")
                     .font(.system(size: 13)).foregroundStyle(over ? Theme.orange : Theme.muted)
             }
         }
@@ -950,7 +959,7 @@ struct PlannerView: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 8) {
-                if let c = p.estCostBrl { Text(c == 0 ? String(localized: "Free") : Fmt.money(c)).font(.system(size: 14, weight: .semibold)).foregroundStyle(c == 0 ? Theme.green : Theme.ink) }
+                if let c = p.estCostBrl { Text(c == 0 ? String(localized: "Free") : Fmt.money(c, model.draft?.currency)).font(.system(size: 14, weight: .semibold)).foregroundStyle(c == 0 ? Theme.green : Theme.ink) }
                 Menu { placeActions(di, pi, p) } label: {
                     Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 32, height: 28).contentShape(.rect)

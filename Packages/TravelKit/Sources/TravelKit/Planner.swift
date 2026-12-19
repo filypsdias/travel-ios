@@ -91,6 +91,8 @@ public struct PlanDraft: Codable, Sendable, Hashable {
     /// What the AI Concierge will search for once the trip is created.
     public var goals: [PlanGoal]
     public var days: [PlanDay]
+    /// The currency the days' costs are in (the trip's, chosen by the server); nil from older servers, which priced in R$.
+    public var currency: String?
 
     public init(title: String = "", destination: String = "", startDate: String? = nil, endDate: String? = nil, travelers: Int? = nil, kids: String = "",
                 budgetBrl: Double? = nil, pace: String? = nil, interests: [String] = [], goals: [PlanGoal] = [], days: [PlanDay] = [], month: String? = nil, nights: Int? = nil) {
@@ -114,13 +116,14 @@ public struct PlanDraft: Codable, Sendable, Hashable {
         interests = try c.decodeIfPresent([String].self, forKey: .interests) ?? []
         goals = (try? c.decodeIfPresent([PlanGoal].self, forKey: .goals)) ?? []
         days = try c.decodeIfPresent([PlanDay].self, forKey: .days) ?? []
+        currency = (try? c.decodeIfPresent(String.self, forKey: .currency)) ?? nil
     }
 
     /// "22 Apr – 2 May", or "May 2027 · dates to set" when only the month is known.
     public var dates: String { Fmt.tripDates(startDate, endDate, month: month) }
 
     public var placeCount: Int { days.reduce(0) { $0 + $1.places.count } }
-    /// The AI's estimated cost of every place, in R$.
+    /// The AI's estimated cost of every place, in `currency`.
     public var estimatedTotal: Double { days.flatMap(\.places).reduce(0) { $0 + ($1.estCostBrl ?? 0) } }
 
     /// The draft as the server expects it (snake_case keys).

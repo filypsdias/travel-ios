@@ -115,7 +115,12 @@ final class PlannerMustSeeTests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["mustSkipped"].label.hasPrefix("2 skipped"), "Skipped line, got \(app.staticTexts["mustSkipped"].label)")
         XCTAssertTrue(app.buttons["mustUndo"].exists, "Undo")
-        pause(1.5); shot("m06-recap")
+        // Opening the recap scrolls its last button into view, above the message box.
+        pause(1.5)
+        XCTAssertTrue(app.buttons["mustMore"].isHittable, "Show 5 more spots in view")
+        let more = app.buttons["mustMore"].frame, field = app.descendants(matching: .any)["plannerField"].frame
+        XCTAssertLessThanOrEqual(more.maxY, field.minY, "Show 5 more spots above the message box (\(more) vs \(field))")
+        shot("m06-recap")
 
         // Draft my trip: every pin and like is in the days, marked; the skipped places are not.
         XCTAssertTrue(tapWhenReady(app.buttons["mustDraft"]), "Draft my trip")
@@ -131,6 +136,10 @@ final class PlannerMustSeeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["The Lion King on Broadway"].exists, "The wish became a real show")
         XCTAssertFalse(app.staticTexts["Brooklyn Bridge"].exists, "Skipped: not in the days")
         XCTAssertFalse(app.staticTexts["Empire State Building"].exists, "Skipped: not in the days")
+        // Costs in the trip's currency (reais), never bare dollars.
+        let costs = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '$'"))
+        XCTAssertGreaterThan(costs.count, 0, "Costs shown")
+        for c in costs.allElementsBoundByIndex.prefix(12) { XCTAssertTrue(c.label.contains("R$"), "Cost in reais, got \(c.label)") }
         app.swipeUp(velocity: .slow); pause(1.2)
         shot("m07-days")
         app.swipeUp(velocity: .slow); pause(1.2)

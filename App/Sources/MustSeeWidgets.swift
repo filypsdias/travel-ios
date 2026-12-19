@@ -167,6 +167,8 @@ struct MustPickWidget: View {
 /// progress dots and haptics; with Reduce Motion the cards change without moving. Then the recap.
 struct MustCardsWidget: View {
     var props: PlanUI.MustCards
+    /// The recap opened: the chat scrolls so "Show 5 more spots" is above the message box.
+    var onRecap: () -> Void = {}
     var send: (String, PlanAnswer) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
@@ -177,8 +179,8 @@ struct MustCardsWidget: View {
     @State private var drag: CGSize = .zero
     @State private var tick = 0
 
-    init(props: PlanUI.MustCards, send: @escaping (String, PlanAnswer) -> Void) {
-        self.props = props; self.send = send
+    init(props: PlanUI.MustCards, onRecap: @escaping () -> Void = {}, send: @escaping (String, PlanAnswer) -> Void) {
+        self.props = props; self.onRecap = onRecap; self.send = send
         _liked = State(initialValue: props.liked.map(\.key))
         _skipped = State(initialValue: props.skipped.map(\.key))
         _recap = State(initialValue: props.cards.isEmpty)
@@ -197,6 +199,7 @@ struct MustCardsWidget: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(reduceMotion ? nil : Theme.spring, value: recap)
+        .onChange(of: recap) { _, open in if open { onRecap() } }
         .sensoryFeedback(trigger: tick) { _, _ in .impact(weight: .medium) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mustCardsWidget")
