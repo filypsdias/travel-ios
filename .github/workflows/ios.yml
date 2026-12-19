@@ -323,6 +323,7 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Wallet.xcresult \
             -only-testing:TravelUITests/WalletTapTests > wallet.log 2>&1
           STATUS=$?
+          grep -E "error:|XCTAssert|failed" wallet.log | head -40
           tail -60 wallet.log
           xcrun xcresulttool export attachments --path artifacts/Wallet.xcresult --output-path artifacts/wallet-screenshots || true
           exit $STATUS
@@ -348,6 +349,8 @@ jobs:
             fixes.log
             artifacts/planner2-screenshots
             planner2.log
+            artifacts/wallet-screenshots
+            wallet.log
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots
