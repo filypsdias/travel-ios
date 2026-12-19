@@ -7,7 +7,7 @@ enum PlanPart: Hashable { case days, bookings }
 enum ListPart: Hashable { case checklist, packing, shopping }
 
 /// Places other screens link to. The old Days, Bookings and Docs tabs and the Everything sheet's tiles map here.
-enum TripDestination { case days, bookings, budget, checklist, packing, shopping, docs }
+enum TripDestination { case days, bookings, budget, checklist, packing, shopping, docs, people, photos, notes, concierge }
 
 /// One trip: a Liquid Glass tab bar (Today, Plan, Money, Lists, Trip) that shrinks while scrolling,
 /// with Ask AI floating above it. Trip holds people, documents, photos, notes, the Concierge and Trip settings.
@@ -21,9 +21,13 @@ struct TripView: View {
     @State private var tripPath: [TripPage] = []
     @State private var askOpen = false
 
-    init(model: TripModel, summary: TripSummary, close: @escaping () -> Void) {
+    /// Where to land, for a notification's Open in trip; nil is Today.
+    var start: TripDestination?
+
+    init(model: TripModel, summary: TripSummary, start: TripDestination? = nil, close: @escaping () -> Void) {
         _model = State(initialValue: model)
         self.summary = summary
+        self.start = start
         self.close = close
     }
 
@@ -75,7 +79,15 @@ struct TripView: View {
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         }
-        .task { await model.load(); await model.loadBudget() }
+        .task {
+            await model.load()
+            // Land on the notification's place once the tab bar exists; set before, the tab doesn't stick.
+            if let start, model.full != nil {
+                try? await Task.sleep(for: .milliseconds(150))
+                go(start)
+            }
+            await model.loadBudget()
+        }
     }
 
     func go(_ d: TripDestination) {
@@ -87,6 +99,10 @@ struct TripView: View {
         case .packing: listPart = .packing; tab = .lists
         case .shopping: listPart = .shopping; tab = .lists
         case .docs: tripPath = [.docs]; tab = .trip
+        case .people: tripPath = [.people]; tab = .trip
+        case .photos: tripPath = [.photos]; tab = .trip
+        case .notes: tripPath = [.notes]; tab = .trip
+        case .concierge: tripPath = [.concierge]; tab = .trip
         }
     }
 
