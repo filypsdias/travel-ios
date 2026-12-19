@@ -308,7 +308,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply {
         let msgs = JSON.array(messages.suffix(30).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
         // "brief" always goes, null on the first turn: that's how the server knows this app draws the brief and widgets.
-        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null, "brief": brief?.raw ?? .null]
+        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null, "brief": brief?.raw ?? .null, "caps": Self.caps]
         if let answer { body["answer"] = answer.json }
         if let edit { body["edit"] = .string(edit) }
         let data = try await raw(request("POST", "/api/planner", body: try Coders.encoder.encode(body)))
@@ -320,11 +320,19 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
     public func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
         let msgs = JSON.array(messages.suffix(30).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
-        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null, "brief": brief?.raw ?? .null, "async": true]
+        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null, "brief": brief?.raw ?? .null, "async": true, "caps": Self.caps]
         if let answer { body["answer"] = answer.json }
         if let edit { body["edit"] = .string(edit) }
         let data = try await raw(request("POST", "/api/planner", body: try Coders.encoder.encode(body)))
         return Self.job(data)
+    }
+
+    /// What this app can draw beyond the basic widgets: the server only asks the must-see step (board 5) when it's here.
+    static let caps: JSON = .array([.string("mustsee")])
+
+    struct MustFound: Decodable { var places: [MustPlace] }
+    public func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] {
+        try await write("POST", "/api/planner/mustsee/search", ["destination": .string(destination), "q": .string(query)], as: MustFound.self).places
     }
 
     /// Asking for a job never marks the app offline: a poll that fails while the app goes to the background

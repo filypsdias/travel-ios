@@ -106,6 +106,8 @@ public protocol TravelService: Sendable {
     func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob
     /// A job started with `plannerStart`. 404 when the server no longer has it (restarted, or over an hour old).
     func plannerJob(_ id: String) async throws -> PlanJob
+    /// W12a's search box: real places in the destination, checked on Wikipedia (up to 6).
+    func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace]
 
     /// The end-of-trip review, saved once on the server (status "none" until it's made).
     func review(trip: Int) async throws -> TripReview
@@ -207,6 +209,7 @@ public extension TravelService {
         return PlanJob(job: "local", status: "done", result: r)
     }
     func plannerJob(_ id: String) async throws -> PlanJob { throw APIError(status: 404, message: "Not found") }
+    func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] { [] }
 
     /// A plain chat turn, as before the trip brief.
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {

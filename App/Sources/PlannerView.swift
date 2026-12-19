@@ -12,6 +12,7 @@ final class PlannerModel {
     struct Saved: Codable {
         var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String]; var multi: Bool?
         var brief: PlanBrief?; var ui: PlanUI?; var assumed: [String]?; var job: String?
+        var mustLabels: MustLabels?
     }
 
     /// A turn to send again from the Try again chip.
@@ -29,6 +30,8 @@ final class PlannerModel {
     var ui: PlanUI?
     /// Topics the AI just filled in with a guess ("✎ Assumed: When").
     var assumed: [String] = []
+    /// The must-see widgets' last labels, for the 📌 Yours / ♥ Liked badges on the draft.
+    var mustLabels = MustLabels()
     var thinking = false
     /// The server's turn being waited for (travel #120): asked about every 1.5 s, also after coming back to the app.
     var job: String?
@@ -57,7 +60,7 @@ final class PlannerModel {
         self.service = service
         if resume, let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
             messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
-            brief = s.brief; ui = s.ui; assumed = s.assumed ?? []
+            brief = s.brief; ui = s.ui; assumed = s.assumed ?? []; mustLabels = s.mustLabels ?? MustLabels()
             // A draft still running when the app was closed: keep waiting for it (`resume()` picks it up).
             if let j = s.job { job = j; thinking = true }
         }
@@ -69,12 +72,12 @@ final class PlannerModel {
         guard let k = storeKey else { return }
         if messages.isEmpty && draft == nil { UserDefaults.standard.removeObject(forKey: k); return }
         if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi,
-                                                                brief: brief, ui: ui, assumed: assumed, job: job)) { UserDefaults.standard.set(data, forKey: k) }
+                                                                brief: brief, ui: ui, assumed: assumed, job: job, mustLabels: mustLabels)) { UserDefaults.standard.set(data, forKey: k) }
     }
 
     func reset() {
         poller?.cancel(); poller = nil
-        messages = []; draft = nil; chips = []; multi = false; brief = nil; ui = nil; assumed = []; error = nil; tried = []
+        messages = []; draft = nil; chips = []; multi = false; brief = nil; ui = nil; assumed = []; error = nil; tried = []; mustLabels = MustLabels()
         job = nil; progress = nil; retry = nil; thinking = false
         save()
     }
@@ -184,6 +187,8 @@ final class PlannerModel {
             chips = r.chips ?? []
             multi = r.multi ?? false
             ui = r.ui
+            if case .mustPick(let p)? = r.ui { mustLabels = p.labels }
+            if case .mustCards(let p)? = r.ui { mustLabels = p.labels }
             assumed = r.assumed ?? []
             if let b = r.brief { brief = b }
             if var d = r.draft { fill(&d); draft = d }
@@ -729,10 +734,12 @@ struct PlannerView: View {
         case "known": ("✓", label, Theme.blue)
         case "assumed": ("✎", label, Theme.orange)
         case "skipped": ("–", item.title, Theme.muted)
+        // Must-sees while the cards are up: "📍 2 + picking…".
+        case "picking": ("📍", label, Theme.blue)
         default: ("?", item.title, Theme.muted)
         }
         let tint = style.tint
-        let dashed = item.state == "assumed" || item.state == "unknown"
+        let dashed = item.state == "assumed" || item.state == "unknown" || item.state == "picking"
         return HStack(spacing: 5) {
             Text(verbatim: style.mark).font(.system(size: 13, weight: .bold))
             Text(verbatim: style.text).font(.system(size: 13, weight: .medium)).lineLimit(1)
@@ -754,6 +761,9 @@ struct PlannerView: View {
         case .budget(let p): BudgetWidget(props: p) { line, a in reply(line, answer: a) }
         case .compare(let p): CompareWidget(props: p) { line, a in reply(line, answer: a) }
         case .tiles(let p): TilesWidget(props: p) { line, a in reply(line, answer: a) }
+        case .mustPick(let p):
+            MustPickWidget(props: p, search: { q in (try? await service.plannerMustSeeSearch(destination: p.destination, query: q)) ?? [] }) { line, a in reply(line, answer: a) }
+        case .mustCards(let p): MustCardsWidget(props: p) { line, a in reply(line, answer: a) }
         }
     }
 
@@ -933,6 +943,7 @@ struct PlannerView: View {
             KindIcon(kind: ItemKind(rawValue: p.kind) ?? .activity, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(p.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                if let m = p.must { mustBadge(m) }
                 let meta = [p.time.map { Fmt.time($0) }, p.area.isEmpty ? nil : p.area, p.durationMin.map(duration)].compactMap { $0 }
                 if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(Theme.small).foregroundStyle(Theme.muted) }
                 if !p.why.isEmpty { Text(p.why).font(.system(size: 14)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
@@ -951,6 +962,18 @@ struct PlannerView: View {
         }
         .contentShape(.rect)
         .contextMenu { placeActions(di, pi, p) }
+    }
+
+    /// 📌 Yours / ♥ Liked on a place the person picked in the must-see step; the server makes sure it stays in the days.
+    func mustBadge(_ m: String) -> some View {
+        let pin = m == "pin"
+        let word = model.mustLabels[pin ? "yours" : "liked"]
+        return Text(verbatim: (pin ? "📌" : "♥") + (word.isEmpty ? "" : " " + word))
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(pin ? .white : Theme.red)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .background(pin ? Theme.ink : Theme.red.opacity(0.1), in: .capsule)
+            .accessibilityIdentifier(pin ? "mustBadgePin" : "mustBadgeLike")
     }
 
     @ViewBuilder

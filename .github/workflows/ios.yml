@@ -121,7 +121,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/StoreScreensTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -328,6 +328,25 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Wallet.xcresult --output-path artifacts/wallet-screenshots || true
           exit $STATUS
 
+      - name: Must-see places (recorded)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          sleep 1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/mustsee.mov &
+          REC=$!
+          sleep 2
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/MustSee.xcresult \
+            -only-testing:TravelUITests/PlannerMustSeeTests > mustsee.log 2>&1
+          STATUS=$?
+          kill -INT $REC; wait $REC
+          tail -60 mustsee.log
+          xcrun xcresulttool export attachments --path artifacts/MustSee.xcresult --output-path artifacts/mustsee-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -351,6 +370,9 @@ jobs:
             planner2.log
             artifacts/wallet-screenshots
             wallet.log
+            artifacts/mustsee.mov
+            artifacts/mustsee-screenshots
+            mustsee.log
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots
