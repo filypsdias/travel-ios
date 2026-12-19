@@ -105,7 +105,7 @@ struct HomeView: View {
             }
             // Captured here so the body reads openAt: read only inside the cover, it came through stale (nil, so Today).
             .fullScreenCover(item: $open) { [openAt] trip in
-                TripView(model: TripModel(id: trip.id, service: service), summary: trip, start: openAt) { open = nil; pulled = nil; openAt = nil; Task { await load() } }
+                TripView(model: TripModel(id: trip.id, service: service), summary: trip, start: openAt) { open = nil; pulled = nil; self.openAt = nil; Task { await load() } }
                     .navigationTransition(.zoom(sourceID: trip.id, in: zoom))
             }
         }
