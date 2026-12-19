@@ -130,7 +130,10 @@ final class WalkthroughTests: XCTestCase {
         pause()
         XCTAssertTrue(tapWhenReady(app.buttons["useCode"], timeout: 3), "Connect with a code")
         pause(); shot("a07-pair-code")
-        XCTAssertTrue(tapWhenReady(app.buttons["tryDemo"]), "Demo from the sign-in screen")
+        // The demo is not offered to signed-out people: the rest runs on the demo data for tests only.
+        XCTAssertFalse(app.buttons["tryDemo"].exists, "No demo on the sign-in screen")
+        app.terminate()
+        launch(["-demo"])
 
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "The wallet's New button plans a trip")
         XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")

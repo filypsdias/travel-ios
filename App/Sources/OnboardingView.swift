@@ -138,10 +138,6 @@ struct OnboardingView: View {
             } else {
                 primary(String(localized: "Create account"), symbol: "airplane.departure", id: "introCreate") { finish(.register) }
                 secondary(String(localized: "I have an account"), id: "introSignIn") { finish(.signIn) }
-                Button("Try the demo") { withAnimation { app.startDemo() } }
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("introDemo")
-                    .transition(.opacity)
             }
         }
         .frame(minHeight: 150, alignment: .top)
