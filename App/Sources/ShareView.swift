@@ -643,7 +643,7 @@ struct PeopleView: View {
 
     func memberRow(_ m: Member) -> some View {
         HStack(spacing: 12) {
-            Avatars(names: [m.name])
+            Avatars(members: [m])
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(m.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)

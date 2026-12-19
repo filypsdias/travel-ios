@@ -180,9 +180,22 @@ struct InboxGlyph: View {
     }
     var body: some View {
         let (symbol, tint) = look
-        Image(systemName: symbol).font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(tint)
-            .frame(width: size, height: size).background(tint.opacity(0.12), in: .circle)
-            .accessibilityHidden(true)
+        // Something a person did shows their picture, with the kind as a small badge; the rest show the kind.
+        if let actor = item.actor {
+            PersonAvatar(picture: actor.picture, name: actor.name, size: size)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: symbol).font(.system(size: size * 0.2, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: size * 0.42, height: size * 0.42).background(tint, in: .circle)
+                        .overlay(Circle().strokeBorder(.background, lineWidth: 2))
+                        .offset(x: 3, y: 3)
+                }
+                .accessibilityHidden(true)
+                .accessibilityIdentifier("inboxActor")
+        } else {
+            Image(systemName: symbol).font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(tint)
+                .frame(width: size, height: size).background(tint.opacity(0.12), in: .circle)
+                .accessibilityHidden(true)
+        }
     }
 }
 

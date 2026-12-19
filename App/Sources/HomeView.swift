@@ -21,6 +21,7 @@ struct HomeView: View {
     @State private var resumePlanner = false
     @State private var manualTrip = false
     @State private var account = false
+    @State private var profile = false
     @State private var invites: [PendingInvite] = []
     @State private var joining = false
     @State private var answering: PendingInvite?
@@ -86,6 +87,7 @@ struct HomeView: View {
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $account) { AccountView(service: service) }
+            .sheet(isPresented: $profile) { ProfileView(service: service) }
             .sheet(item: $inbox, onDismiss: { Task { await loadUnread() } }) { sheet in
                 InboxView(service: service, start: sheet.detail) { trip, section in
                     Task {
@@ -181,6 +183,8 @@ struct HomeView: View {
             Menu {
                 Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
                 if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
+                Button("Profile", systemImage: "person.crop.circle") { profile = true }
+                    .accessibilityIdentifier("openProfile")
                 Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
                 Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
                 Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
@@ -192,7 +196,9 @@ struct HomeView: View {
                 }
             } label: {
                 Group {
-                    if app.userName.isEmpty { Image(systemName: "person.fill").font(.system(size: 17, weight: .semibold)) }
+                    if let picture = app.userPicture, picture.kind != "initials" {
+                        PersonAvatar(picture: picture, name: app.userName, size: 36)
+                    } else if app.userName.isEmpty { Image(systemName: "person.fill").font(.system(size: 17, weight: .semibold)) }
                     else { Text(Wallet.initials(app.userName)).font(.system(size: 17, weight: .bold)) }
                 }
                 .foregroundStyle(.white)
@@ -276,6 +282,7 @@ struct HomeView: View {
             let inv = (try? await service.pendingInvites()) ?? invites
             withAnimation(Theme.spring) { trips = t; invites = inv; loaded = true }
             await loadUnread()
+            if let p = try? await service.profile() { app.userPicture = p.user.picture }
         } catch {
             loaded = true
             if let e = error as? APIError, e.isSignedOut { await app.signOut(); return }

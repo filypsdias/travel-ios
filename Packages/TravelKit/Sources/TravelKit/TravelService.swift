@@ -164,6 +164,17 @@ public protocol TravelService: Sendable {
     func sendVerifyEmail() async throws -> VerifySend
     /// AI features on or off (consent): nothing goes to an AI provider until the person agrees.
     func setAIConsent(_ on: Bool) async throws -> User
+
+    /// The profile screen: the account's fields and its travel numbers.
+    func profile() async throws -> ProfileInfo
+    /// Change some fields (name, home_city, home_airport, currency, birthday); null clears an optional one.
+    func saveProfile(_ body: Body) async throws -> ProfileInfo
+    /// A square JPEG (about 512 px) the app cropped; the server removes its metadata and keeps it in storage.
+    func uploadPicture(jpeg: Data) async throws -> ProfileInfo
+    /// One of the 18 avatars on one of the 8 colours.
+    func pickAvatar(_ avatar: String, bg: String) async throws -> ProfileInfo
+    /// Back to initials; a photo is deleted from storage.
+    func useInitials() async throws -> ProfileInfo
 }
 
 /// What asking for a new confirmation link did.

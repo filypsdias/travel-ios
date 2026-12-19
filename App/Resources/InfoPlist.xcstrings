@@ -119,6 +119,66 @@
         }
       }
     },
+    "NSCameraUsageDescription": {
+      "comment": "Privacy - Camera Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola nutzt die Kamera, wenn du ein Profilbild aufnimmst."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola usa la cámara cuando tomas una foto de perfil."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola usa la cámara cuando haces una foto de perfil."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola utilise l’appareil photo lorsque vous prenez une photo de profil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola usa la fotocamera quando scatti una foto profilo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola はプロフィール写真を撮るときにカメラを使います。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Tripola usa a câmera quando você tira uma foto de perfil."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Tripola usa a câmara quando tiras uma fotografia de perfil."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tripola 会在你拍摄头像时使用相机。"
+          }
+        }
+      }
+    },
     "NSFaceIDUsageDescription": {
       "comment": "Privacy - Face ID Usage Description",
       "extractionState": "manual",

@@ -27,7 +27,10 @@ public actor DemoService: TravelService {
     /// When each new goal's search started: the demo plays "working" for a few seconds, then shows the places.
     var goalStarted: [Int: Date] = [:]
     let today: Date
-    let user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true)
+    var user = User(id: 1, email: "alex@example.com", name: "Alex", isAdmin: true, hasPassword: true, createdAt: "2026-03-02T10:00:00Z",
+                    homeCity: "Brasília", homeAirport: "BSB", homeAirportCity: "Brasília", currency: "BRL", picture: DemoData.picture(1, "Alex"))
+    /// A photo picked in the demo, served back as /pictures/1 (kept in memory only).
+    var photo: Data?
 
     /// UI tests (-manyTrips): more made-up trips, to check the wallet with a long list.
     var extras: [TripSummary] = []
@@ -77,6 +80,7 @@ public actor DemoService: TravelService {
         // Dismissed suggestions are kept for Undo but, as on the server, not listed.
         var f = full
         f.shopping = visibleShopping; f.tasks = visibleTasks
+        f.members = f.members.map { m in var m = m; if m.id == user.id { m.name = user.name; m.picture = user.picture }; return m }
         return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
@@ -526,7 +530,10 @@ public actor DemoService: TravelService {
     /// Demo photos are the bundled cover pictures.
     public nonisolated func reviewPhoto(_ id: Int) -> String { ["asset:cover-lisbon", "asset:cover-miami", "asset:cover-orlando"][id % 3] }
 
-    public func file(_ path: String) async throws -> Data { throw APIError(status: 404, message: "Demo files aren't available.") }
+    public func file(_ path: String) async throws -> Data {
+        if path.hasPrefix("/pictures/1"), let photo { return photo }
+        throw APIError(status: 404, message: "Demo files aren't available.")
+    }
     public func signOut() async {}
 
     /// A small export of the demo account; the real one holds every trip in full.
@@ -549,9 +556,64 @@ public actor DemoService: TravelService {
     public func sendVerifyEmail() async throws -> VerifySend { .sent }
     public func setAIConsent(_ on: Bool) async throws -> User { var u = user; u.aiConsent = on; return u }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult { PairResult(token: "demo", user: user) }
+
+    // Profile: the same checks as the server, kept in memory.
+    public func profile() async throws -> ProfileInfo {
+        let trips = try await trips()
+        let days = Set(trips.flatMap { t -> [String] in
+            guard let a = t.startDate, let b = t.endDate, let s = Fmt.date(a), let e = Fmt.date(b), s <= e else { return [] }
+            return stride(from: s.timeIntervalSince1970, through: e.timeIntervalSince1970, by: 86_400).prefix(400).map { String(Int($0 / 86_400)) }
+        })
+        return ProfileInfo(user: user, stats: TravelStats(trips: trips.count, countries: 4, daysAway: days.count))
+    }
+    public func saveProfile(_ body: Body) async throws -> ProfileInfo {
+        if let v = body["name"] {
+            let n = (v.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !n.isEmpty else { throw APIError(status: 400, message: "Enter a name.", reason: "name_required") }
+            user.name = n
+        }
+        if let v = body["home_city"] { user.homeCity = v.string.flatMap { $0.isEmpty ? nil : $0 } }
+        if let v = body["home_airport"] {
+            let c = v.string?.uppercased() ?? ""
+            if !c.isEmpty && (c.count != 3 || TripRoute.city(c) == nil) { throw APIError(status: 400, message: "That isn't an airport code we know (three letters, like BSB).", reason: "bad_airport") }
+            user.homeAirport = c.isEmpty ? nil : c; user.homeAirportCity = TripRoute.city(c)
+        }
+        if let v = body["currency"] { user.currency = v.string.flatMap { $0.isEmpty ? nil : $0 } }
+        if let v = body["birthday"] {
+            let b = v.string ?? ""
+            if !b.isEmpty && Birthday.parts(b) == nil { throw APIError(status: 400, message: "Pick a day and month for your birthday.", reason: "bad_birthday") }
+            user.birthday = b.isEmpty ? nil : b
+        }
+        user.picture?.initials = Picture.initials(user.name)
+        return try await profile()
+    }
+    public func uploadPicture(jpeg: Data) async throws -> ProfileInfo {
+        photo = jpeg
+        user.picture = Picture(kind: "photo", url: "/pictures/1?v=\(jpeg.count)", initials: Picture.initials(user.name), color: DemoData.picture(1, user.name).color)
+        return try await profile()
+    }
+    public func pickAvatar(_ avatar: String, bg: String) async throws -> ProfileInfo {
+        guard Picture.avatars.contains(avatar), Picture.backgrounds.contains(bg) else { throw APIError(status: 400, message: "Pick one of the avatars.", reason: "bad_avatar") }
+        photo = nil
+        user.picture = Picture(kind: "avatar", avatar: avatar, bg: bg, initials: Picture.initials(user.name), color: DemoData.picture(1, user.name).color)
+        return try await profile()
+    }
+    public func useInitials() async throws -> ProfileInfo {
+        photo = nil
+        user.picture = Picture(kind: "initials", initials: Picture.initials(user.name), color: DemoData.picture(1, user.name).color)
+        return try await profile()
+    }
 }
 
 public enum DemoData {
+    /// The demo people's pictures: drawn avatars for some, initials for others (made-up people).
+    static func picture(_ id: Int, _ name: String) -> Picture {
+        let colors = ["#0a84ff", "#30b158", "#ff9f0a", "#bf5af2", "#ff375f", "#32ade6", "#5e5ce6", "#a2845e"]
+        let avatars: [Int: (String, String)] = [1: ("a01", "cfe7ff"), 2: ("a04", "f6d6f0"), 4: ("a10", "d9f2d4"), 6: ("a07", "fff0b8")]
+        let base = Picture(kind: "initials", initials: Picture.initials(name), color: colors[id % colors.count])
+        guard let a = avatars[id] else { return base }
+        return Picture(kind: "avatar", avatar: a.0, bg: a.1, initials: base.initials, color: base.color)
+    }
     static let providers = [
         AIProviderInfo(id: "builtin", label: "Built-in (free)", needsKey: false, defaultModel: "demo", keyUrl: nil),
         AIProviderInfo(id: "anthropic", label: "Claude (Anthropic)", needsKey: true, defaultModel: "claude-sonnet-5-5", keyUrl: "https://console.anthropic.com/settings/keys"),
@@ -577,6 +639,9 @@ public enum DemoData {
         var s = s
         let names = f.members.sorted { ($0.role == .owner ? 0 : 1) < ($1.role == .owner ? 0 : 1) }.map(\.name)
         s.members = Array((names.isEmpty ? [me.name] : names).prefix(4))
+        let owners = f.members.sorted { ($0.role == .owner ? 0 : 1) < ($1.role == .owner ? 0 : 1) }
+        s.people = Array((owners.isEmpty ? [Person(id: me.id, name: me.name, picture: me.picture)]
+                          : owners.map { $0.id == me.id ? Person(id: me.id, name: me.name, picture: me.picture) : Person(id: $0.id, name: $0.name, picture: $0.picture) }).prefix(4))
         s.bookedCount = f.items.filter { $0.status == .booked || $0.status == .done }.count
         s.todoOpen = f.tasks.filter { $0.list == .todo && !$0.done }.count
         let flight = f.items.filter { $0.kind == .flight && $0.status != .cancelled }.sorted { ($0.startDate ?? "~") < ($1.startDate ?? "~") }.first
@@ -596,8 +661,8 @@ public enum DemoData {
     static func joinedTrip(_ i: PendingInvite, me: User) -> TripFull {
         let trip = Trip(id: i.trip.id, title: i.trip.title, destinations: i.trip.destinations, startDate: i.trip.startDate, endDate: i.trip.endDate, travelers: 3,
                         notes: "", coverPhotoId: nil, cover: nil, role: i.role, updatedAt: nil)
-        let members = [Member(id: 3, email: "grandma@example.com", name: i.invitedBy.isEmpty ? "Rosa" : i.invitedBy, role: .owner, hasPassword: true),
-                       Member(id: me.id, email: me.email, name: me.name, role: i.role, hasPassword: true)]
+        let members = [Member(id: 3, email: "grandma@example.com", name: i.invitedBy.isEmpty ? "Rosa" : i.invitedBy, role: .owner, hasPassword: true, picture: DemoData.picture(3, i.invitedBy.isEmpty ? "Rosa" : i.invitedBy)),
+                       Member(id: me.id, email: me.email, name: me.name, role: i.role, hasPassword: true, picture: me.picture)]
         return TripFull(trip: trip, members: members, items: [], photos: [], travellers: [], tasks: [], shopping: [], passes: [], fx: nil)
     }
 
@@ -610,9 +675,9 @@ public enum DemoData {
         stay.tripId = 8
         var wedding = item(81, .activity, .planned, "Wedding", "2027-06-05", "16:00", loc: "Santa Teresa", lat: -22.9196, lng: -43.1886)
         wedding.tripId = 8
-        let members = [Member(id: 2, email: "maria@example.com", name: "Maria", role: .owner, hasPassword: true),
-                       Member(id: 1, email: "alex@example.com", name: "Alex", role: .viewer, hasPassword: true),
-                       Member(id: 4, email: "bruno@example.com", name: "Bruno", role: .editor, hasPassword: true)]
+        let members = [Member(id: 2, email: "maria@example.com", name: "Maria", role: .owner, hasPassword: true, picture: DemoData.picture(2, "Maria")),
+                       Member(id: 1, email: "alex@example.com", name: "Alex", role: .viewer, hasPassword: true, picture: DemoData.picture(1, "Alex")),
+                       Member(id: 4, email: "bruno@example.com", name: "Bruno", role: .editor, hasPassword: true, picture: DemoData.picture(4, "Bruno"))]
         let tasks = [
             TripTask(id: 90, list: .packing, title: "Wedding outfits", done: true),
             TripTask(id: 91, list: .packing, title: "Beach towels", done: false),
@@ -656,7 +721,8 @@ public enum DemoData {
             InboxItem(id: 3, type: "proactive", title: "Rain likely on Sunday", body: "Showers most of the day in Key Biscayne (80%). Swap the beach for something indoors?",
                       tripId: trip, tripTitle: title, section: "days", arg: "2027-04-25", data: ["kind": "weather"], createdAt: a, expiresAt: ae),
             InboxItem(id: 2, type: "joined", title: "Marina joined \(title)", body: "Marina can now see the plan, bookings and budget.",
-                      tripId: trip, tripTitle: title, section: "people", createdAt: b, expiresAt: be),
+                      tripId: trip, tripTitle: title, section: "people", createdAt: b, expiresAt: be,
+                      actor: Person(id: 6, name: "Marina", picture: picture(6, "Marina"))),
             InboxItem(id: 1, type: "countdown", title: "\(title) in 30 days", body: "Passports are ready. 2 checklist items left.",
                       tripId: trip, tripTitle: title, section: "documents", createdAt: c, expiresAt: ce, read: true),
         ]
@@ -787,9 +853,9 @@ public enum DemoData {
         // Two photos from the trip, so the trip photo picker has some of the family's own to offer.
         let photos = [Photo(id: 801, caption: "Beach morning", takenAt: "2027-04-23", width: 1280, height: 853, urls: PhotoURLs(thumb: "asset:cover-miami", display: "asset:cover-miami", original: nil)),
                       Photo(id: 802, caption: "The castle", takenAt: "2027-04-27", width: 1280, height: 853, urls: PhotoURLs(thumb: "asset:cover-orlando", display: "asset:cover-orlando", original: nil))]
-        let members = [Member(id: 1, email: "alex@example.com", name: "Alex", role: .owner, hasPassword: true),
-                       Member(id: 2, email: "maria@example.com", name: "Maria", role: .editor, hasPassword: true),
-                       Member(id: 3, email: "grandma@example.com", name: "Rosa", role: .viewer, hasPassword: false)]
+        let members = [Member(id: 1, email: "alex@example.com", name: "Alex", role: .owner, hasPassword: true, picture: DemoData.picture(1, "Alex")),
+                       Member(id: 2, email: "maria@example.com", name: "Maria", role: .editor, hasPassword: true, picture: DemoData.picture(2, "Maria")),
+                       Member(id: 3, email: "grandma@example.com", name: "Rosa", role: .viewer, hasPassword: false, picture: DemoData.picture(3, "Rosa"))]
         return TripFull(trip: t, members: members, items: items, photos: photos, travellers: travellers, tasks: tasks, shopping: shopping, passes: [pass, pass2],
                         fx: FX(rate: 5.42, quoted: "2026-12-14"),
                         invites: [SentInvite(id: 501, userId: 5, email: "bruno@example.com", name: "Bruno", role: .editor, createdAt: nil)])
