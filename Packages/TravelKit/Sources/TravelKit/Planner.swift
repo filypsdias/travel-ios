@@ -595,9 +595,14 @@ public struct MustPlace: Codable, Sendable, Hashable, Identifiable {
 
     /// A list of places where a broken one is left out instead of failing the widget.
     static func list<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> [MustPlace] {
-        struct Failable: Decodable { var p: MustPlace?; init(from decoder: Decoder) throws { p = try? MustPlace(from: decoder) } }
-        return ((try? c.decodeIfPresent([Failable].self, forKey: k)) ?? nil)?.compactMap(\.p) ?? []
+        ((try? c.decodeIfPresent([FailableMustPlace].self, forKey: k)) ?? nil)?.compactMap(\.p) ?? []
     }
+}
+
+/// One place of a list that decodes to nil instead of throwing.
+struct FailableMustPlace: Decodable {
+    var p: MustPlace?
+    init(from decoder: Decoder) throws { p = try? MustPlace(from: decoder) }
 }
 
 /// The must-see widgets' words, in the person's language, from the server. `{n}`, `{name}`… are filled in by `text`.
