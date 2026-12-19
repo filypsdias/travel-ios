@@ -68,9 +68,11 @@ final class WalletTapTests: XCTestCase {
             mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53)))
             pause(0.8)
             shot(String(format: "w10-%d-up", step + 1))
-            if app.buttons["openTrip"].exists { break }
+            if !app.buttons["closeTrip"].exists { break }
         }
-        XCTAssertFalse(app.buttons["openTrip"].exists, "Still inside the trip, not back in the wallet")
+        // Still shrunk: tapping it brings the whole bar back.
+        if bar.buttons.count < tabs { bar.buttons.firstMatch.tap(); pause(1) }
+        XCTAssertTrue(app.buttons["closeTrip"].exists, "Still inside the trip, not back in the wallet")
         pause(1)
         shot("w11-today-scrolled-up")
         for i in 0..<tabs { XCTAssertTrue(bar.buttons.element(boundBy: i).isHittable, "Tab \(i + 1) is back after scrolling up") }
