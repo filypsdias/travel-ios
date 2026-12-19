@@ -29,11 +29,14 @@ public enum PushRoute: Hashable, Sendable {
     case trip(Int)
     /// "X invited you": not on the trip yet, so the invites waiting on the trips list.
     case invites
+    /// "Your trip draft is ready": the planner, which picks its saved conversation back up.
+    case planner
 
     /// From a notification's payload: the server's pushes carry `type` and `trip_id`; the phone's own flight alerts `tripId`.
     /// Trip cards (type weather, gaps or morning, with `card_id`) open the trip too; its Today shows the card.
     public init?(userInfo: [AnyHashable: Any]) {
         if userInfo["type"] as? String == "invited" { self = .invites; return }
+        if userInfo["type"] as? String == "planner" { self = .planner; return }
         let raw = userInfo["trip_id"] ?? userInfo["tripId"]
         if let n = raw as? Int { self = .trip(n); return }
         if let n = raw as? NSNumber { self = .trip(n.intValue); return }

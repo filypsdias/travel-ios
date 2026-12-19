@@ -318,6 +318,31 @@ public final class LiveService: TravelService, @unchecked Sendable {
         r.brief = (try? JSONDecoder().decode(Raw.self, from: data))?.brief
         return r
     }
+    public func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
+        let msgs = JSON.array(messages.suffix(30).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
+        var body: Body = ["messages": msgs, "draft": draft?.json ?? .null, "brief": brief?.raw ?? .null, "async": true]
+        if let answer { body["answer"] = answer.json }
+        if let edit { body["edit"] = .string(edit) }
+        let data = try await raw(request("POST", "/api/planner", body: try Coders.encoder.encode(body)))
+        return Self.job(data)
+    }
+
+    /// Asking for a job never marks the app offline: a poll that fails while the app goes to the background
+    /// (or loses the connection for a moment) is simply asked again later.
+    public func plannerJob(_ id: String) async throws -> PlanJob {
+        let path = "/api/planner/jobs/" + (id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)
+        let (data, res) = try await Self.send(request("GET", path), session: session)
+        try Self.check(data, res)
+        return Self.job(data)
+    }
+
+    /// A job's JSON; its reply's brief is read again without the snake_case conversion, so it goes back exactly as it came.
+    static func job(_ data: Data) -> PlanJob {
+        guard var j = try? Coders.decoder.decode(PlanJob.self, from: data) else { return PlanJob(job: "", status: "failed", error: Fmt.text("No answer from the server.")) }
+        struct Raw: Decodable { struct R: Decodable { var brief: PlanBrief? }; var result: R? }
+        if j.result != nil { j.result?.brief = (try? JSONDecoder().decode(Raw.self, from: data))?.result?.brief }
+        return j
+    }
     public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }
 
     struct Cards: Decodable { var cards: [ProactiveCard] }

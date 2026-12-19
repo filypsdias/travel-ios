@@ -376,7 +376,9 @@ public actor DemoService: TravelService {
     }
     public func forgetAI() async throws -> AISettings { settings.hasKey = false; settings.keyHint = nil; settings.provider = "builtin"; return settings }
     public func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply {
-        try? await Task.sleep(nanoseconds: 1_100_000_000)
+        // -slowPlanner keeps the drafting animation up long enough for the UI tests' screenshot (typed turns only).
+        let slow = edit == nil && answer == nil && ProcessInfo.processInfo.arguments.contains("-slowPlanner")
+        try? await Task.sleep(nanoseconds: slow ? 6_000_000_000 : 1_100_000_000)
         let current = draft ?? PlanDraft()
         var r: PlanReply
         if let edit { r = DemoPlanner.edit(edit, draft: current, today: today) }
@@ -384,6 +386,28 @@ public actor DemoService: TravelService {
         else { r = DemoPlanner.turn(messages.last?.content ?? "", draft: current, today: today) }
         r.brief = DemoPlanner.brief(r.draft ?? current)
         return r
+    }
+
+    /// Planner turns as jobs, like the server's: typed turns count days while they draft.
+    var plannerJobs: [String: (task: Task<PlanReply, Error>, started: Date, total: Int)] = [:]
+    public func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
+        let id = "demo-\(plannerJobs.count + 1)"
+        let task = Task { try await self.plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit) }
+        let total = edit == nil && answer == nil ? 4 : 0
+        plannerJobs[id] = (task, Date(), total)
+        return PlanJob(job: id, status: "running", progress: .init(done: 0, total: total))
+    }
+    public func plannerJob(_ id: String) async throws -> PlanJob {
+        guard let j = plannerJobs[id] else { throw APIError(status: 404, message: "Not found") }
+        let elapsed = Date().timeIntervalSince(j.started)
+        // Finished when the turn is (it never waits here: a short sleep lets a quick one land).
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        let done = Int(elapsed / 1.4)
+        if elapsed >= (ProcessInfo.processInfo.arguments.contains("-slowPlanner") && j.total > 0 ? 6 : 1.1) {
+            do { return PlanJob(job: id, status: "done", progress: .init(done: j.total, total: j.total), result: try await j.task.value) }
+            catch { return PlanJob(job: id, status: "failed", error: error.localizedDescription) }
+        }
+        return PlanJob(job: id, status: "running", progress: .init(done: min(Swift.max(0, j.total - 1), done), total: j.total))
     }
 
     // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
@@ -761,6 +785,15 @@ public enum DemoPlanner {
         ]
     }
 
+    /// What the who widget can plan around, the tiles and the rough per-dollar rates (the server sends these in the app's language).
+    static let needs: [PlanUI.Option] = [("stroller", "Stroller"), ("naps", "Nap time"), ("early_dinners", "Early dinners"), ("rest_stops", "Rest stops"),
+                                         ("accessibility", "Wheelchair access"), ("elderly", "Older travellers"), ("pregnancy", "Pregnancy"), ("dietary", "Dietary needs")].map { .init(id: $0.0, label: $0.1) }
+    static let interestTiles: [PlanUI.Option] = [("sights", "Sights"), ("food", "Food"), ("shopping", "Shopping"), ("theme_parks", "Theme parks"), ("nature", "Nature"),
+                                                 ("beaches", "Beaches"), ("museums", "Museums"), ("shows", "Shows"), ("nightlife", "Nightlife"), ("kids", "Kids' fun")].map { .init(id: $0.0, label: $0.1) }
+    static let vibeTiles: [PlanUI.Option] = [("beach", "Beach and sun"), ("city", "Big city"), ("theme_parks", "Theme parks"), ("mountains", "Mountains and nature"),
+                                             ("food_culture", "Food and culture"), ("snow", "Snow")].map { .init(id: $0.0, label: $0.1) }
+    static let usdRates: [String: Double] = ["USD": 1, "EUR": 0.92, "BRL": 5.5, "GBP": 0.79, "JPY": 150, "CAD": 1.37, "MXN": 18, "ARS": 1000, "CLP": 930, "CHF": 0.88]
+
     /// The same fixed answer the server gives when a message isn't about the trip.
     public static let offTopic = (en: "I can only help plan this trip: places, days, food, shopping and what to bring. Let's get back to it!",
                                   pt: "Só posso ajudar a planejar esta viagem: lugares, dias, comida, compras e o que levar. Vamos voltar a ela!")
@@ -873,7 +906,8 @@ public enum DemoPlanner {
         case "who":
             let kids = d.kids.isEmpty ? 0 : 1
             return PlanReply(reply: "Who's coming along?", chips: ["Two adults", "Two adults and a toddler", "Family of four"], draft: d, ask: "who",
-                             ui: .who(.init(adults: max(1, (d.travelers ?? 2) - kids), kids: kids, babies: 0, ages: kids > 0 ? [3] : [])))
+                             ui: .who(.init(adults: max(1, (d.travelers ?? 2) - kids), kids: kids, babies: 0, ages: kids > 0 ? [3] : [],
+                                            needsTitle: "Anything we should plan around?", needOptions: needs)))
         case "when":
             let f = Fmt.formatter(template: "MMMyyyy")
             let months = (0..<12).compactMap { i -> PlanUI.When.Month? in
@@ -883,12 +917,18 @@ public enum DemoPlanner {
             }
             let nights = d.nights ?? max(1, Fmt.days(from: d.startDate, to: d.endDate).count - 1)
             return PlanReply(reply: "When could you go? A month is enough, or tap \"Flexible\".", chips: ["Next month", "Flexible"], draft: d, ask: "when",
-                             ui: .when(.init(months: months, month: d.month ?? d.startDate.map { String($0.prefix(7)) }, nights: nights == 0 ? 4 : nights)))
+                             ui: .when(.init(months: months, month: d.month ?? d.startDate.map { String($0.prefix(7)) }, multi: true, nights: nights == 0 ? 4 : nights, max: 180)))
         case "budget":
             let n = d.travelers ?? 2
             return PlanReply(reply: "What budget feels comfortable for the whole trip? A rough idea is fine.", chips: ["R$ 5.000", "R$ 10.000", "No fixed budget"], draft: d, ask: "budget",
                              ui: .budget(.init(currency: "BRL", amount: d.budgetBrl ?? 10_000, min: 2_000, max: 40_000, step: 500, travellers: n, nights: d.nights ?? 4,
-                                               levels: .init(budget: 6_000, comfortable: 10_000, premium: 18_000), typical: .init(low: 7_000, high: 14_000))))
+                                               levels: .init(budget: 6_000, comfortable: 10_000, premium: 18_000), typical: .init(low: 7_000, high: 14_000),
+                                               currencies: Array(usdRates.keys).sorted(), rates: usdRates)))
+        case "interests", "vibe":
+            let options = topic == "vibe" ? vibeTiles : interestTiles
+            return PlanReply(reply: topic == "vibe" ? "What kind of trip are you dreaming of? Pick all that apply." : "What would you like to do there? Pick all that apply.",
+                             chips: options.map(\.label), multi: true, draft: d, ask: topic,
+                             ui: .tiles(.init(topic: topic, options: options, selected: [], choose: "You choose", inspire: topic == "vibe" ? "Inspire me" : nil)))
         case "pace": return PlanReply(reply: "What pace do you like?", chips: ["Relaxed", "Balanced", "Packed"], draft: d, ask: "pace")
         default: return PlanReply(reply: "What would you like to change?", chips: [], draft: d, ask: topic)
         }
@@ -905,6 +945,22 @@ public enum DemoPlanner {
             let kids = (int("kids") ?? 0) + (int("babies") ?? 0)
             d.travelers = (int("adults") ?? 1) + kids
             d.kids = kids == 0 ? "" : kids == 1 ? "a child" : "\(kids) children"
+        case "when" where f["months"] != nil:
+            // Several months: compared (made-up estimates in the demo) before one is confirmed.
+            let picks = f["months"]?.array?.compactMap(\.string) ?? []
+            let nights = int("nights") ?? 5
+            let rows = picks.enumerated().map { i, m in
+                PlanUI.Compare.Row(value: m, label: Fmt.monthYear(m), weather: ["24°C, mostly sunny", "28°C, afternoon showers", "31°C, hot and humid"][i % 3],
+                                   crowds: ["Fewer crowds", "Usual crowds", "Busier"][i % 3], price: ["Lower prices", "Usual prices", "Higher prices"][i % 3], suggested: i == 0)
+            }
+            d.nights = nights
+            return PlanReply(reply: "Here's how those months compare. These are estimates. Which month should I plan?",
+                             chips: rows.map(\.label) + ["You choose"], draft: d, ask: "confirm",
+                             ui: .compare(.init(rows: rows, nights: nights, estimates: true, title: "How these months compare (estimates):")))
+        case "interests", "vibe":
+            let ids = f["ids"]?.array?.compactMap(\.string) ?? []
+            let labels = (a.topic == "vibe" ? vibeTiles : interestTiles).filter { ids.contains($0.id) }.map(\.label)
+            if a.topic == "interests" { d.interests = labels.map { $0.lowercased() } }
         case "when":
             if let s = f["start_date"]?.string, let e = f["end_date"]?.string {
                 d.startDate = s; d.endDate = e; d.month = nil; d.nights = nil
@@ -913,7 +969,11 @@ public enum DemoPlanner {
                 for i in d.days.indices { d.days[i].date = nil }
             }
         case "budget":
-            if let amount = f["amount"]?.number { d.budgetBrl = f["scope"]?.string == "person" ? amount * Double(d.travelers ?? 2) : amount }
+            if let amount = f["amount"]?.number {
+                // The demo keeps reais: another currency is converted back with the same rough rates.
+                let k = (usdRates["BRL"] ?? 5.5) / (usdRates[f["currency"]?.string ?? "BRL"] ?? 5.5)
+                d.budgetBrl = (f["scope"]?.string == "person" ? amount * Double(d.travelers ?? 2) : amount) * k
+            }
         default: break
         }
         return PlanReply(reply: "Updated: \(line). Anything else to change?", chips: d.days.isEmpty ? [] : ["Looks good"], draft: d)

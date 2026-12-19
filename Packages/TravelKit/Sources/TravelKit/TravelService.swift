@@ -101,6 +101,11 @@ public protocol TravelService: Sendable {
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply
     /// Make the trip from the draft (places become ideas); returns its id.
     func plannerCreate(draft: PlanDraft) async throws -> Int
+    /// The same turn as a job on the server (travel #120): returns at once, still running or already done.
+    /// Drafting keeps going if the app leaves or loses its connection; `plannerJob` picks it up again.
+    func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob
+    /// A job started with `plannerStart`. 404 when the server no longer has it (restarted, or over an hour old).
+    func plannerJob(_ id: String) async throws -> PlanJob
 
     /// The end-of-trip review, saved once on the server (status "none" until it's made).
     func review(trip: Int) async throws -> TripReview
@@ -185,6 +190,13 @@ public final class AIConsentGate: @unchecked Sendable {
 
 public extension TravelService {
     func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
+
+    /// Without jobs (the demo, test fakes): the turn runs right away and comes back done.
+    func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
+        let r = try await plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit)
+        return PlanJob(job: "local", status: "done", result: r)
+    }
+    func plannerJob(_ id: String) async throws -> PlanJob { throw APIError(status: 404, message: "Not found") }
 
     /// A plain chat turn, as before the trip brief.
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
