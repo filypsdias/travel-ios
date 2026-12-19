@@ -44,7 +44,7 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
-            // A tapped notification: its trip, or the invites waiting here.
+            // A tapped notification: its trip, the invites waiting here, or a finished trip draft.
             .onChange(of: PushCenter.shared.route, initial: true) { _, route in
                 guard let route else { return }
                 PushCenter.shared.route = nil
@@ -59,6 +59,9 @@ struct HomeView: View {
                         await load()
                         if invites.count == 1 { answering = invites.first }
                     }
+                case .planner:
+                    open = nil
+                    newTrip = true
                 }
             }
             .fullScreenCover(isPresented: $newTrip) {

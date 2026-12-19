@@ -8,10 +8,14 @@ import TravelKit
 @MainActor @Observable
 final class PlannerModel {
     /// The brief, widget and assumed note are optional so chats saved by older versions still open.
+    /// `job` is the turn still running on the server, kept with the messages it answers.
     struct Saved: Codable {
         var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String]; var multi: Bool?
-        var brief: PlanBrief?; var ui: PlanUI?; var assumed: [String]?
+        var brief: PlanBrief?; var ui: PlanUI?; var assumed: [String]?; var job: String?
     }
+
+    /// A turn to send again from the Try again chip.
+    struct Retry { var text: String; var answer: PlanAnswer?; var edit: String? }
 
     let service: any TravelService
     var messages: [ChatMessage] = []
@@ -26,6 +30,12 @@ final class PlannerModel {
     /// Topics the AI just filled in with a guess ("✎ Assumed: When").
     var assumed: [String] = []
     var thinking = false
+    /// The server's turn being waited for (travel #120): asked about every 1.5 s, also after coming back to the app.
+    var job: String?
+    /// Days drafted so far, while the server drafts them.
+    var progress: PlanJob.Progress?
+    /// The last turn couldn't finish: the Try again chip sends it again.
+    var retry: Retry?
     var creating = false
     var locating = false
     var error: String?
@@ -35,6 +45,10 @@ final class PlannerModel {
     @ObservationIgnored private var tried: Set<String> = []
     @ObservationIgnored private var region: MKCoordinateRegion?
     @ObservationIgnored private var regionFor = ""
+    @ObservationIgnored private var poller: Task<Void, Never>?
+    /// The question as it was before the running turn, so a failed turn can put it back.
+    @ObservationIgnored private var before: (chips: [String], multi: Bool, ui: PlanUI?)?
+    @ObservationIgnored private var asked: Retry?
     /// The demo never keeps its chat, so every demo run (and UI test) starts fresh.
     private var storeKey: String? { service.isDemo ? nil : "planner" }
 
@@ -43,6 +57,8 @@ final class PlannerModel {
         if let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
             messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
             brief = s.brief; ui = s.ui; assumed = s.assumed ?? []
+            // A draft still running when the app was closed: keep waiting for it (`resume()` picks it up).
+            if let j = s.job { job = j; thinking = true }
         }
     }
 
@@ -52,47 +68,129 @@ final class PlannerModel {
         guard let k = storeKey else { return }
         if messages.isEmpty && draft == nil { UserDefaults.standard.removeObject(forKey: k); return }
         if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi,
-                                                                brief: brief, ui: ui, assumed: assumed)) { UserDefaults.standard.set(data, forKey: k) }
+                                                                brief: brief, ui: ui, assumed: assumed, job: job)) { UserDefaults.standard.set(data, forKey: k) }
     }
 
     func reset() {
+        poller?.cancel(); poller = nil
         messages = []; draft = nil; chips = []; multi = false; brief = nil; ui = nil; assumed = []; error = nil; tried = []
+        job = nil; progress = nil; retry = nil; thinking = false
         save()
     }
 
     /// One chat turn. A widget tap also sends its value (`answer`); a tap on the brief re-opens a topic (`edit`).
-    /// Returns false when it failed, so the text can go back in the field.
+    /// The server drafts it as a job; the reply comes from asking about the job until it's done.
+    /// Returns false when it couldn't even start, so the text can go back in the field.
     func send(_ text: String, answer: PlanAnswer? = nil, edit: String? = nil) async -> Bool {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !thinking else { return true }
         // Kept so a failed turn puts the question back as it was.
-        let before = (chips: chips, multi: multi, ui: ui)
+        before = (chips: chips, multi: multi, ui: ui)
+        asked = Retry(text: q, answer: answer, edit: edit)
         withAnimation(Theme.spring) {
             messages.append(ChatMessage(role: "user", content: q))
-            chips = []; multi = false; ui = nil; assumed = []; error = nil; thinking = true
+            chips = []; multi = false; ui = nil; assumed = []; error = nil; retry = nil; progress = nil; thinking = true
         }
-        defer { withAnimation(Theme.spring) { thinking = false }; save() }
         do {
-            let r = try await service.plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit)
-            withAnimation(Theme.spring) {
-                messages.append(ChatMessage(role: "assistant", content: r.reply))
-                chips = r.chips ?? []
-                multi = r.multi ?? false
-                ui = r.ui
-                assumed = r.assumed ?? []
-                if let b = r.brief { brief = b }
-                if var d = r.draft { fill(&d); draft = d }
-            }
-            Task { await locate() }
+            let j = try await service.plannerStart(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit)
+            job = j.job
+            save()
+            handle(j)
             return true
         } catch {
-            if let e = error as? APIError, e.isSignedOut { signedOut = true }
-            withAnimation {
-                messages.removeLast(); self.error = error.localizedDescription
-                if answer != nil || edit != nil { chips = before.chips; multi = before.multi; ui = before.ui }
-            }
+            fail(error, again: false)
             return false
         }
+    }
+
+    /// Sends the turn that couldn't finish once more.
+    func tryAgain() async {
+        guard let r = retry ?? asked else { return }
+        _ = await send(r.text, answer: r.answer, edit: r.edit)
+    }
+
+    /// Back in the app (or the planner opened again): keep waiting for a turn still running.
+    func resume() {
+        guard let id = job, poller == nil else { return }
+        thinking = true
+        poller = Task { await poll(id) }
+    }
+
+    /// The app went to the background: stop asking, quietly. The job keeps running on the server.
+    func pause() {
+        poller?.cancel(); poller = nil
+    }
+
+    private func handle(_ j: PlanJob) {
+        if j.done, let r = j.result { finish(r); return }
+        if let e = j.failure { fail(e, again: true); return }
+        withAnimation(Theme.spring) { progress = j.progress }
+        poller?.cancel()
+        poller = Task { await poll(j.job) }
+    }
+
+    /// Asks about the job every 1.5 s. Being offline for a moment, or in the background, never shows an error:
+    /// it just asks again. A job the server no longer knows (404) shows Try again.
+    private func poll(_ id: String) async {
+        defer { if job == id || job == nil { poller = nil } }
+        while !Task.isCancelled, job == id {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, job == id else { return }
+            do {
+                let j = try await service.plannerJob(id)
+                guard job == id else { return }
+                if j.done, let r = j.result { finish(r); return }
+                if let e = j.failure { fail(e, again: true); return }
+                if j.progress != progress { withAnimation(Theme.spring) { progress = j.progress } }
+            } catch let e as APIError where e.status == 404 {
+                fail(APIError(status: 404, message: String(localized: "Couldn't finish the draft.")), again: true)
+                return
+            } catch let e as APIError where e.isSignedOut {
+                fail(e, again: false)
+                return
+            } catch let e as APIError where e.status >= 400 && e.status != 429 && e.status < 500 {
+                fail(e, again: true)
+                return
+            } catch {
+                // Offline for a moment, the server restarting, a timeout: ask again next time.
+                continue
+            }
+        }
+    }
+
+    private func finish(_ r: PlanReply) {
+        job = nil; poller = nil; before = nil
+        withAnimation(Theme.spring) {
+            messages.append(ChatMessage(role: "assistant", content: r.reply))
+            chips = r.chips ?? []
+            multi = r.multi ?? false
+            ui = r.ui
+            assumed = r.assumed ?? []
+            if let b = r.brief { brief = b }
+            if var d = r.draft { fill(&d); draft = d }
+            progress = nil
+            thinking = false
+        }
+        save()
+        Task { await locate() }
+    }
+
+    /// The turn failed: its message comes out, the question goes back, and (when it got going) Try again resends it.
+    private func fail(_ error: Error, again: Bool) {
+        if let e = error as? APIError, e.isSignedOut { signedOut = true }
+        job = nil; poller = nil
+        // After reopening the app the turn isn't in memory any more: its message is the last one.
+        let redo = again ? asked ?? messages.last.flatMap { $0.role == "user" ? Retry(text: $0.content) : nil } : nil
+        withAnimation {
+            if messages.last?.role == "user" { messages.removeLast() }
+            self.error = error.localizedDescription
+            if let b = before, asked?.answer != nil || asked?.edit != nil { chips = b.chips; multi = b.multi; ui = b.ui }
+            retry = redo
+            progress = nil
+            thinking = false
+        }
+        before = nil
+        save()
     }
 
     /// "When, Budget" for the ✎ Assumed note, in the brief's own (translated) titles.
@@ -181,6 +279,7 @@ struct PlannerView: View {
     var service: any TravelService
     var created: (Int) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(AppModel.self) private var app
     @State private var model: PlannerModel
     @State private var text = ""
@@ -259,7 +358,12 @@ struct PlannerView: View {
             .onChange(of: model.signedOut) { _, out in
                 if out { dismiss(); Task { await app.signOut() } }
             }
-            .task { await model.locate() }
+            .task { model.resume(); await model.locate() }
+            // Backgrounded: stop asking about the draft (no "offline"); back: pick it up again.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { model.resume() } else if phase == .background { model.pause() }
+            }
+            .onDisappear { model.pause() }
         }
     }
 
@@ -271,10 +375,14 @@ struct PlannerView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     if model.messages.isEmpty { hero }
                     ForEach(model.messages) { m in bubble(m).id(m.id) }
-                    if model.thinking { typing }
+                    if model.thinking { drafting }
                     if let e = model.error {
                         Label(e, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
                             .transition(.opacity)
+                    }
+                    if model.retry != nil && !model.thinking {
+                        TryAgainChip { Task { await model.tryAgain() } }
+                            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
                     }
                     if !model.assumed.isEmpty && !model.thinking {
                         Label("Assumed: \(model.assumedTitles). Tap it above to change.", systemImage: "pencil")
@@ -420,6 +528,29 @@ struct PlannerView: View {
         }
     }
 
+    /// While the AI drafts: the plane flying (still with Reduce Motion), "Drafting your trip…" and the days done.
+    var drafting: some View {
+        HStack(spacing: 12) {
+            PlaneMascot(mood: .fly, size: 76)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Drafting your trip…").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                if let p = model.progress, p.total > 0 {
+                    Text("\(min(p.done, p.total)) of \(p.total) days").font(.system(size: 13).monospacedDigit()).foregroundStyle(Theme.muted)
+                        .contentTransition(.numericText())
+                    ProgressView(value: Double(min(p.done, p.total)), total: Double(p.total))
+                        .tint(Theme.blue).frame(width: 120)
+                } else {
+                    typing
+                }
+            }
+        }
+        .padding(.vertical, 6).padding(.leading, 4).padding(.trailing, 16)
+        .background(.white, in: .rect(cornerRadius: 22))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("plannerDrafting")
+        .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
+    }
+
     var typing: some View {
         HStack(spacing: 6) {
             ForEach(0..<3) { i in
@@ -427,8 +558,7 @@ struct PlannerView: View {
                     .phaseAnimator([0.3, 1]) { c, p in c.opacity(p) } animation: { _ in .easeInOut(duration: 0.5).delay(Double(i) * 0.15) }
             }
         }
-        .padding(14).background(.white, in: .rect(cornerRadius: 18))
-        .transition(.scale(scale: 0.8, anchor: .bottomLeading).combined(with: .opacity))
+        .padding(.vertical, 4)
     }
 
     func bubble(_ m: ChatMessage) -> some View {
@@ -451,6 +581,7 @@ struct PlannerView: View {
                 .focused($focused)
                 .submitLabel(.send)
                 .onSubmit { send(text) }
+                .disabled(model.thinking)
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .accessibilityIdentifier("plannerField")
             Button { send(text) } label: {
@@ -529,6 +660,8 @@ struct PlannerView: View {
         case .who(let p): WhoWidget(props: p) { line, a in reply(line, answer: a) }
         case .when(let p): WhenWidget(props: p) { line, a in reply(line, answer: a) }
         case .budget(let p): BudgetWidget(props: p) { line, a in reply(line, answer: a) }
+        case .compare(let p): CompareWidget(props: p) { line, a in reply(line, answer: a) }
+        case .tiles(let p): TilesWidget(props: p) { line, a in reply(line, answer: a) }
         }
     }
 
