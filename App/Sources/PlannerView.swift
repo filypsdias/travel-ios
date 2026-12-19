@@ -466,7 +466,11 @@ struct PlannerView: View {
                 if phase == .interacting { withAnimation(Theme.spring) { scrolled = true; briefOpen = false } }
             }
             .onChange(of: model.messages.count) { withAnimation(Theme.spring) { scrolled = false; briefOpen = false }; scroll(proxy) }
-            .onChange(of: model.thinking) { scroll(proxy) }
+            // Drafting folds a brief opened by a tap, as on the website, so the reply has room.
+            .onChange(of: model.thinking) { _, now in
+                if now { withAnimation(Theme.spring) { briefOpen = false } }
+                scroll(proxy)
+            }
             .onAppear { if !model.messages.isEmpty { scroll(proxy, animated: false) } }
         }
     }
