@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - UITests/StoreScreensTests.swift
+      - UITests/StoreDemoStrings.swift
+      - Packages/TravelKit/Sources/TravelKit/DemoStrings.swift
       - .github/workflows/store-screens.yml
   workflow_dispatch:
 
@@ -55,14 +57,28 @@ jobs:
 
       - name: Screenshots in every language
         run: |
-          mkdir -p artifacts
+          mkdir -p artifacts/store-screenshots artifacts/recordings
           set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Store.xcresult \
-            -only-testing:TravelUITests/StoreScreensTests > store.log 2>&1
-          STATUS=$?
-          tail -80 store.log
-          xcrun xcresulttool export attachments --path artifacts/Store.xcresult --output-path artifacts/store-screenshots || true
+          STATUS=0
+          # English and Brazilian Portuguese are also screen-recorded, for the App Previews.
+          shots() {  # $1 name, $2 record (yes/no), then the -only/-skip-testing options
+            NAME=$1; RECORD=$2; shift 2
+            if [ "$RECORD" = yes ]; then
+              xcrun simctl io "$UDID" recordVideo --codec h264 --force "artifacts/recordings/$NAME.mov" > /dev/null 2>&1 &
+              REC=$!; sleep 3
+            fi
+            xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+              -destination "id=$UDID" -derivedDataPath build -resultBundlePath "artifacts/Store-$NAME.xcresult" \
+              "$@" > "store-$NAME.log" 2>&1 || STATUS=1
+            if [ "$RECORD" = yes ]; then kill -INT $REC; wait $REC; fi
+            tail -40 "store-$NAME.log"
+            xcrun xcresulttool export attachments --path "artifacts/Store-$NAME.xcresult" --output-path "artifacts/store-screenshots/$NAME" || true
+          }
+          shots en yes -only-testing:TravelUITests/StoreScreensTests/testEnglish
+          shots pt-BR yes -only-testing:TravelUITests/StoreScreensTests/testPortugueseBrazil
+          shots rest no -only-testing:TravelUITests/StoreScreensTests \
+            -skip-testing:TravelUITests/StoreScreensTests/testEnglish -skip-testing:TravelUITests/StoreScreensTests/testPortugueseBrazil
+          cat store-*.log > store.log
           exit $STATUS
 
       - name: Upload
@@ -72,5 +88,6 @@ jobs:
           name: store-screenshots
           path: |
             artifacts/store-screenshots
+            artifacts/recordings
             store.log
           if-no-files-found: ignore
