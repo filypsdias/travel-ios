@@ -147,7 +147,7 @@ public extension TripFull {
         if day.hasPrefix("#"), let n = Int(day.dropFirst()) {
             return items.filter { $0.status != .cancelled && $0.startDate == nil && $0.day == n }.sorted { ($0.startTime ?? "99") < ($1.startTime ?? "99") }
         }
-        items.filter { i in
+        return items.filter { i in
             guard i.status != .cancelled, let s = i.startDate else { return false }
             if s == day { return true }
             if (i.kind == .hotel || i.kind == .car), let e = i.endDate { return s < day && day <= e }
