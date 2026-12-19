@@ -96,15 +96,33 @@ public enum Fmt {
         return (f.string(from: NSNumber(value: v)) ?? "\(code) \(v)").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
-    /// A round amount without cents, for budgets: "R$ 28.000".
+    /// A round amount without cents, for budgets, in the app language's own way: "$7,800" in English,
+    /// "US$ 7.800" and "R$ 7.800" in Portuguese. The one format of every planner budget (travel #121).
     public static func wholeMoney(_ v: Double, _ currency: String? = "BRL") -> String {
         let code = currency ?? "BRL"
         let f: NumberFormatter = cached("w|" + code) {
-            let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code; f.maximumFractionDigits = 0
-            if code == "USD" { f.currencySymbol = "US$" }
+            let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code; f.minimumFractionDigits = 0; f.maximumFractionDigits = 0
             return f
         }
         return (f.string(from: NSNumber(value: v.rounded())) ?? "\(code) \(Int(v))").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
+    }
+
+    /// The symbol `wholeMoney` writes for a currency: "$" for dollars in English, "US$" in Portuguese, "R$" for reais.
+    public static func currencySymbol(_ code: String) -> String {
+        let f: NumberFormatter = cached("w|" + code) {
+            let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code; f.minimumFractionDigits = 0; f.maximumFractionDigits = 0
+            return f
+        }
+        return f.currencySymbol ?? code
+    }
+
+    /// A round amount without its currency, for the number beside the budget's currency picker: "7,800", "7.800".
+    public static func wholeNumber(_ v: Double) -> String {
+        let f: NumberFormatter = cached("n0") {
+            let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = locale; f.maximumFractionDigits = 0; f.usesGroupingSeparator = true
+            return f
+        }
+        return (f.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))").replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{202F}", with: " ")
     }
 
     public static func time(_ hhmm: String?) -> String { hhmm.map { String($0.prefix(5)) } ?? "" }

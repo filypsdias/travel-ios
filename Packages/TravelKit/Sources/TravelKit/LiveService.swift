@@ -339,8 +339,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
     /// A job's JSON; its reply's brief is read again without the snake_case conversion, so it goes back exactly as it came.
     static func job(_ data: Data) -> PlanJob {
         guard var j = try? Coders.decoder.decode(PlanJob.self, from: data) else { return PlanJob(job: "", status: "failed", error: Fmt.text("No answer from the server.")) }
-        struct Raw: Decodable { struct R: Decodable { var brief: PlanBrief? }; var result: R? }
-        if j.result != nil { j.result?.brief = (try? JSONDecoder().decode(Raw.self, from: data))?.result?.brief }
+        struct Raw: Decodable { struct R: Decodable { var brief: PlanBrief? }; var result: R?; var brief: PlanBrief? }
+        let raw = try? JSONDecoder().decode(Raw.self, from: data)
+        if j.result != nil { j.result?.brief = raw?.result?.brief }
+        j.brief = raw?.brief
         return j
     }
     public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }

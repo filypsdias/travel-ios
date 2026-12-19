@@ -201,4 +201,51 @@ extension TravelKitTests {
         XCTAssertEqual(PushRoute(userInfo: ["type": "planner"]), .planner)
         XCTAssertEqual(PushRoute(userInfo: ["type": "invited", "trip_id": 3]), .invites)
     }
+
+    // Review fixes (travel #121): one currency format, the running brief and the optimistic tick.
+    func testPlannerCurrencyFormat() {
+        defer { Fmt.locale = Locale(identifier: "en_GB") }
+        Fmt.locale = Locale(identifier: "en_US")
+        XCTAssertEqual(Fmt.wholeMoney(7800, "USD"), "$7,800")
+        XCTAssertEqual(Fmt.currencySymbol("USD"), "$")
+        XCTAssertEqual(Fmt.wholeNumber(7800.4), "7,800")
+        Fmt.locale = Locale(identifier: "pt_BR")
+        XCTAssertEqual(Fmt.wholeMoney(7800, "USD"), "US$ 7.800")
+        XCTAssertEqual(Fmt.wholeMoney(7800, "BRL"), "R$ 7.800")
+        XCTAssertEqual(Fmt.currencySymbol("BRL"), "R$")
+        XCTAssertEqual(Fmt.currencySymbol("USD"), "US$")
+        XCTAssertEqual(Fmt.wholeNumber(7800), "7.800")
+        XCTAssertEqual(MoneyMask.format("780000"), "7.800,00", "typing still shows cents")
+    }
+
+    func testPlannerRunningBrief() throws {
+        let running = LiveService.job(Data(#"""
+        {"job":"j1","status":"running","progress":{"done":0,"total":0},
+         "brief":{"v":1,"items":[{"topic":"interests","title":"Interests","state":"known","label":"Shopping +2"}],"extra_key":{"keep_me":1}}}
+        """#.utf8))
+        XCTAssertTrue(running.running)
+        XCTAssertEqual(running.brief?.items.first?.label, "Shopping +2")
+        XCTAssertNotNil(running.brief?.raw["extra_key"]?["keep_me"], "the brief stays raw, as the server sent it")
+        XCTAssertNil(LiveService.job(Data(#"{"job":"j2","status":"running"}"#.utf8)).brief)
+
+        XCTAssertEqual(PlanBrief.short(["Food", "Nature"]), "Food, Nature")
+        XCTAssertEqual(PlanBrief.short(["Shopping", "Theme parks", "Nightlife"]), "Shopping +2")
+        XCTAssertEqual(PlanBrief.short([]), "")
+        let b = PlanBrief(raw: ["v": 1, "items": .array([["topic": "interests", "title": "Interests", "state": "unknown"]])])
+        let m = b.marking("interests", label: "Food")
+        XCTAssertEqual(m.items.first?.state, "known"); XCTAssertEqual(m.items.first?.label, "Food")
+        XCTAssertEqual(m.raw, b.raw, "only what's drawn changes")
+        XCTAssertEqual(b.marking("pace", label: "x").items, b.items)
+    }
+
+    func testDemoRunningBriefAndNeeds() async throws {
+        let demo = DemoService()
+        var d = PlanDraft(); d.travelers = 3; d.budgetBrl = 28000
+        let start = try await demo.plannerStart(messages: [ChatMessage(role: "user", content: "Orlando")], draft: d, brief: nil, answer: nil, edit: nil)
+        let j = try await demo.plannerJob(start.job)
+        if j.running { XCTAssertEqual(j.brief?.items.first { $0.topic == "budget" }?.label, Fmt.wholeMoney(28000, "BRL")) }
+        let r = try await demo.plannerChat(messages: [ChatMessage(role: "user", content: "3 people")], draft: d, brief: nil,
+                                           answer: .who(adults: 2, kids: 1, babies: 0, ages: [3], needs: ["stroller", "naps"]), edit: nil)
+        XCTAssertEqual(r.brief?.items.first { $0.topic == "who" }?.label, "3 people · Stroller, Nap time")
+    }
 }

@@ -206,6 +206,19 @@ public struct PlanBrief: Codable, Sendable, Hashable {
     }
 
     public func encode(to encoder: Encoder) throws { try raw.encode(to: encoder) }
+
+    /// A list that doesn't fit a chip, like the server's: "Shopping +2".
+    public static func short(_ list: [String]) -> String {
+        list.joined(separator: ", ").count <= 24 || list.count < 2 ? list.joined(separator: ", ") : "\(list[0]) +\(list.count - 1)"
+    }
+
+    /// The brief with an answer just sent shown as known (✓) before the server says so; only what's drawn changes,
+    /// `raw` still goes back untouched. A topic the brief doesn't have is left out.
+    public func marking(_ topic: String, label: String) -> PlanBrief {
+        var b = self
+        if let i = b.items.firstIndex(where: { $0.topic == topic }) { b.items[i].state = "known"; b.items[i].label = label }
+        return b
+    }
 }
 
 /// A widget the planner asks with (the server fills its data). Unknown kinds don't decode, so the chips show instead.

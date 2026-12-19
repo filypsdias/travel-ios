@@ -47,7 +47,7 @@ final class PlannerModel {
     @ObservationIgnored private var regionFor = ""
     @ObservationIgnored private var poller: Task<Void, Never>?
     /// The question as it was before the running turn, so a failed turn can put it back.
-    @ObservationIgnored private var before: (chips: [String], multi: Bool, ui: PlanUI?)?
+    @ObservationIgnored private var before: (chips: [String], multi: Bool, ui: PlanUI?, brief: PlanBrief?)?
     @ObservationIgnored private var asked: Retry?
     /// The demo never keeps its chat, so every demo run (and UI test) starts fresh.
     private var storeKey: String? { service.isDemo ? nil : "planner" }
@@ -85,10 +85,11 @@ final class PlannerModel {
         let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !thinking else { return true }
         // Kept so a failed turn puts the question back as it was.
-        before = (chips: chips, multi: multi, ui: ui)
+        before = (chips: chips, multi: multi, ui: ui, brief: brief)
         asked = Retry(text: q, answer: answer, edit: edit)
         withAnimation(Theme.spring) {
             messages.append(ChatMessage(role: "user", content: q))
+            if let answer, let b = brief, let mark = Self.mark(answer, line: q, ui: ui) { brief = b.marking(answer.topic, label: mark) }
             chips = []; multi = false; ui = nil; assumed = []; error = nil; retry = nil; progress = nil; thinking = true
         }
         do {
@@ -100,6 +101,21 @@ final class PlannerModel {
         } catch {
             fail(error, again: false)
             return false
+        }
+    }
+
+    /// The brief chip's label for picks just sent, so interests (and needs under Who) show ✓ at once (travel #121);
+    /// the job's brief and then the reply's replace it. Nil for answers the server words itself (dates, budget…).
+    static func mark(_ a: PlanAnswer, line: String, ui: PlanUI?) -> String? {
+        guard a.fields["dontknow"] == nil else { return nil }
+        let ids = a.fields["ids"]?.array?.compactMap(\.string) ?? a.fields["needs"]?.array?.compactMap(\.string) ?? []
+        switch ui {
+        case .tiles(let p)? where p.topic == a.topic:
+            let labels = p.options.filter { ids.contains($0.id) }.map(\.label)
+            return labels.isEmpty ? nil : PlanBrief.short(labels)
+        case .who(let p)? where a.topic == "who":
+            return [line, PlanBrief.short(p.needOptions.filter { ids.contains($0.id) }.map(\.label))].filter { !$0.isEmpty }.joined(separator: " · ")
+        default: return nil
         }
     }
 
@@ -124,7 +140,7 @@ final class PlannerModel {
     private func handle(_ j: PlanJob) {
         if j.done, let r = j.result { finish(r); return }
         if let e = j.failure { fail(e, again: true); return }
-        withAnimation(Theme.spring) { progress = j.progress }
+        withAnimation(Theme.spring) { progress = j.progress; if let b = j.brief { brief = b } }
         poller?.cancel()
         poller = Task { await poll(j.job) }
     }
@@ -142,6 +158,8 @@ final class PlannerModel {
                 if j.done, let r = j.result { finish(r); return }
                 if let e = j.failure { fail(e, again: true); return }
                 if j.progress != progress { withAnimation(Theme.spring) { progress = j.progress } }
+                // The brief as it stands while drafting: the picks just sent show ✓ (travel #121).
+                if let b = j.brief, b != brief { withAnimation(Theme.spring) { brief = b } }
             } catch let e as APIError where e.status == 404 {
                 fail(APIError(status: 404, message: String(localized: "Couldn't finish the draft.")), again: true)
                 return
@@ -185,6 +203,7 @@ final class PlannerModel {
             if messages.last?.role == "user" { messages.removeLast() }
             self.error = error.localizedDescription
             if let b = before, asked?.answer != nil || asked?.edit != nil { chips = b.chips; multi = b.multi; ui = b.ui }
+            if let b = before, asked?.answer != nil { brief = b.brief }
             retry = redo
             progress = nil
             thinking = false
@@ -286,6 +305,10 @@ struct PlannerView: View {
     @State private var tab: Tab = .chat
     @State private var manual = false
     @State private var dayFilter: Int?
+    /// The chat was scrolled by hand since the last turn: the brief folds to one line (travel #121).
+    @State private var scrolled = false
+    /// The folded brief opened again by a tap, until the next turn or scroll.
+    @State private var briefOpen = false
     @State private var camera: MapCameraPosition = .automatic
     @FocusState private var focused: Bool
 
@@ -393,7 +416,7 @@ struct PlannerView: View {
                     // The widget for the question replaces its chips; the chips stay for a widget this app can't draw.
                     if let ui = model.ui, !model.thinking {
                         widget(ui)
-                            .id(model.messages.count)
+                            .id("widget-\(model.messages.count)")
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     } else if model.multi && !model.chips.isEmpty && !model.thinking {
                         Picks(options: model.chips) { send($0) }
@@ -434,11 +457,29 @@ struct PlannerView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .top, spacing: 0) {
-                if let b = model.brief, !b.items.isEmpty, !model.messages.isEmpty { briefBar(b) }
+                if let b = model.brief, !b.items.isEmpty, !model.messages.isEmpty {
+                    if briefFolded && !briefOpen { foldedBrief(b) } else { briefBar(b) }
+                }
             }
-            .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
-            .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
-            .onAppear { if !model.messages.isEmpty { proxy.scrollTo("end", anchor: .bottom) } }
+            // Scrolling by hand folds the brief (and closes one opened by a tap) until the next turn.
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { withAnimation(Theme.spring) { scrolled = true; briefOpen = false } }
+            }
+            .onChange(of: model.messages.count) { withAnimation(Theme.spring) { scrolled = false; briefOpen = false }; scroll(proxy) }
+            .onChange(of: model.thinking) { scroll(proxy) }
+            .onAppear { if !model.messages.isEmpty { scroll(proxy, animated: false) } }
+        }
+    }
+
+    /// To the bottom of the chat; a new widget stops with its top just under the brief instead, so its first row
+    /// isn't hidden (a short one is all in view either way).
+    func scroll(_ proxy: ScrollViewProxy, animated: Bool = true) {
+        let widget = model.ui != nil && !model.thinking
+        let go = { if widget { proxy.scrollTo("widget-\(model.messages.count)", anchor: .top) } else { proxy.scrollTo("end", anchor: .bottom) } }
+        // After the new rows are laid out.
+        Task { @MainActor in
+            await Task.yield()
+            if animated { withAnimation(Theme.spring) { go() } } else { go() }
         }
     }
 
@@ -615,20 +656,65 @@ struct PlannerView: View {
     /// What the AI knows so far, one chip per topic: ✓ known, ✎ assumed, – skipped, ? not asked yet.
     /// Tapping a chip asks that question again.
     func briefBar(_ b: PlanBrief) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(b.items) { item in
-                    Button { reply(String(localized: "Change: \(item.title)"), edit: item.topic) } label: { briefChip(item) }
-                        .buttonStyle(.press)
-                        .disabled(model.thinking)
-                        .accessibilityIdentifier("brief-\(item.topic)")
+        HStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(b.items) { item in
+                        Button { reply(String(localized: "Change: \(item.title)"), edit: item.topic) } label: { briefChip(item) }
+                            .buttonStyle(.press)
+                            .disabled(model.thinking)
+                            .accessibilityIdentifier("brief-\(item.topic)")
+                    }
                 }
+                .padding(.horizontal, 16).padding(.vertical, 8)
             }
-            .padding(.horizontal, 16).padding(.vertical, 8)
+            .scrollIndicators(.hidden)
+            if briefFolded {
+                Button { withAnimation(Theme.spring) { briefOpen = false } } label: {
+                    Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.muted)
+                        .frame(width: 36, height: 36).contentShape(.rect)
+                }
+                .buttonStyle(.press)
+                .padding(.trailing, 8)
+                .accessibilityLabel("Fold the trip brief")
+                .accessibilityIdentifier("plannerBriefFold")
+            }
         }
-        .scrollIndicators(.hidden)
         .background(.bar)
         .accessibilityIdentifier("plannerBrief")
+    }
+
+    /// The brief folds to one line while a widget is open, the days are drafted or the chat was scrolled,
+    /// so it doesn't cover the chat (travel #121).
+    var briefFolded: Bool { model.ui != nil || model.thinking || scrolled }
+
+    /// "Trip brief · 4/7 ✓ · 2 people · Orlando · Oct 2027…": one line; a tap shows every chip again.
+    func foldedBrief(_ b: PlanBrief) -> some View {
+        let done = b.items.filter { $0.state != "unknown" }
+        let line = done.map { $0.label.isEmpty || $0.label == "–" ? $0.title : $0.label }.joined(separator: " · ")
+        return Button { withAnimation(Theme.spring) { briefOpen = true } } label: {
+            HStack(spacing: 8) {
+                Text("Trip brief").font(.system(size: 11.5, weight: .bold)).tracking(0.6).textCase(.uppercase).foregroundStyle(Theme.muted)
+                HStack(spacing: 2) {
+                    Text(verbatim: "\(done.count)/\(b.items.count)").monospacedDigit()
+                    Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy))
+                }
+                .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background(Theme.blue.opacity(0.1), in: .capsule)
+                Text(verbatim: line).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.ink.opacity(0.8)).lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.muted)
+            }
+            .padding(.horizontal, 16).frame(height: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background(.bar)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: String(localized: "Trip brief") + ", \(done.count)/\(b.items.count): \(line)"))
+        .accessibilityHint("Show the trip brief")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("plannerBriefFolded")
     }
 
     func briefChip(_ item: BriefItem) -> some View {

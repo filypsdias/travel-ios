@@ -81,9 +81,11 @@ public struct PlanJob: Codable, Sendable {
     public var http: Int?
     /// The server's short code for some refusals (an AI limit…).
     public var code: String?
+    /// The trip brief as it stands while the days are drafted (the picks just sent), before `result` is there.
+    public var brief: PlanBrief?
 
-    public init(job: String, status: String, progress: Progress? = nil, result: PlanReply? = nil, error: String? = nil, http: Int? = nil, code: String? = nil) {
-        self.job = job; self.status = status; self.progress = progress; self.result = result; self.error = error; self.http = http; self.code = code
+    public init(job: String, status: String, progress: Progress? = nil, result: PlanReply? = nil, error: String? = nil, http: Int? = nil, code: String? = nil, brief: PlanBrief? = nil) {
+        self.job = job; self.status = status; self.progress = progress; self.result = result; self.error = error; self.http = http; self.code = code; self.brief = brief
     }
 
     public var running: Bool { status == "running" }
@@ -104,5 +106,6 @@ public struct PlanJob: Codable, Sendable {
         error = (try? c.decodeIfPresent(String.self, forKey: .error)) ?? nil
         http = (try? c.decodeIfPresent(Int.self, forKey: .http)) ?? nil
         code = (try? c.decodeIfPresent(String.self, forKey: .code)) ?? nil
+        brief = (try? c.decodeIfPresent(PlanBrief.self, forKey: .brief)) ?? nil
     }
 }

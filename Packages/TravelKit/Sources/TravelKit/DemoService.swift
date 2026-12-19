@@ -384,17 +384,23 @@ public actor DemoService: TravelService {
         if let edit { r = DemoPlanner.edit(edit, draft: current, today: today) }
         else if let answer { r = DemoPlanner.answer(answer, line: messages.last?.content ?? "", draft: current) }
         else { r = DemoPlanner.turn(messages.last?.content ?? "", draft: current, today: today) }
-        r.brief = DemoPlanner.brief(r.draft ?? current)
+        if let answer, answer.topic == "who", answer.fields["dontknow"] == nil {
+            let ids = answer.fields["needs"]?.array?.compactMap(\.string) ?? []
+            plannerNeeds = DemoPlanner.needs.filter { ids.contains($0.id) }.map(\.label)
+        }
+        r.brief = DemoPlanner.brief(r.draft ?? current, needs: plannerNeeds)
         return r
     }
+    /// What the family needs (stroller, naps…), kept for the brief's Who like the server's brief does.
+    var plannerNeeds: [String] = []
 
     /// Planner turns as jobs, like the server's: typed turns count days while they draft.
-    var plannerJobs: [String: (task: Task<PlanReply, Error>, started: Date, total: Int)] = [:]
+    var plannerJobs: [String: (task: Task<PlanReply, Error>, started: Date, total: Int, draft: PlanDraft?)] = [:]
     public func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
         let id = "demo-\(plannerJobs.count + 1)"
         let task = Task { try await self.plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit) }
         let total = edit == nil && answer == nil ? 4 : 0
-        plannerJobs[id] = (task, Date(), total)
+        plannerJobs[id] = (task, Date(), total, draft)
         return PlanJob(job: id, status: "running", progress: .init(done: 0, total: total))
     }
     public func plannerJob(_ id: String) async throws -> PlanJob {
@@ -407,7 +413,9 @@ public actor DemoService: TravelService {
             do { return PlanJob(job: id, status: "done", progress: .init(done: j.total, total: j.total), result: try await j.task.value) }
             catch { return PlanJob(job: id, status: "failed", error: error.localizedDescription) }
         }
-        return PlanJob(job: id, status: "running", progress: .init(done: min(Swift.max(0, j.total - 1), done), total: j.total))
+        // Like the server: the brief as it stands while the days are drafted.
+        return PlanJob(job: id, status: "running", progress: .init(done: min(Swift.max(0, j.total - 1), done), total: j.total),
+                       brief: j.total > 0 ? DemoPlanner.brief(j.draft ?? PlanDraft(), needs: plannerNeeds) : nil)
     }
 
     // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
@@ -980,20 +988,20 @@ public enum DemoPlanner {
     }
 
     /// The trip brief the server would keep, made from the draft.
-    public static func brief(_ d: PlanDraft) -> PlanBrief {
+    public static func brief(_ d: PlanDraft, needs: [String] = []) -> PlanBrief {
         func item(_ topic: String, _ title: String, _ label: String?) -> JSON {
             ["topic": .string(topic), "title": .string(title), "state": .string(label == nil ? "unknown" : "known"), "label": .string(label ?? "")]
         }
         let when: String? = d.startDate != nil ? Fmt.range(d.startDate, d.endDate)
             : d.month != nil ? [Fmt.monthYear(d.month), d.nights.map { "\($0) nights" }].compactMap { $0 }.joined(separator: " · ") : d.nights.map { "Flexible · \($0) nights" }
         let items: [JSON] = [
-            item("vibe", "Trip", d.interests.isEmpty ? nil : d.interests.prefix(2).map { $0.capitalized }.joined(separator: ", ")),
-            item("who", "Who", d.travelers.map { "\($0) people" }),
+            item("vibe", "Trip", d.interests.isEmpty ? nil : PlanBrief.short(Array(d.interests.prefix(2).map { $0.capitalized }))),
+            item("who", "Who", d.travelers.map { ["\($0) people", PlanBrief.short(needs)].filter { !$0.isEmpty }.joined(separator: " · ") }),
             item("where", "Where", d.destination.isEmpty ? nil : d.destination),
             item("when", "When", when),
-            item("budget", "Budget", d.budgetBrl.map { Fmt.money($0) }),
+            item("budget", "Budget", d.budgetBrl.map { Fmt.wholeMoney($0, "BRL") }),
             item("pace", "Pace", d.pace?.capitalized),
-            item("interests", "Interests", d.interests.isEmpty ? nil : d.interests.map { $0.capitalized }.joined(separator: ", ")),
+            item("interests", "Interests", d.interests.isEmpty ? nil : PlanBrief.short(d.interests.map { $0.capitalized })),
         ]
         return PlanBrief(raw: ["v": 1, "items": .array(items)])
     }

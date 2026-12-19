@@ -1,7 +1,8 @@
 import XCTest
 
 /// Planner round 2 (travel #120) in the demo, with a screenshot of each: the drafting plane, who with needs,
-/// several months then their comparison, interest tiles, and the budget in another currency with a typed amount.
+/// several months then their comparison, interest tiles, and the budget in another currency with a typed amount;
+/// then the budget in Portuguese with reais.
 final class PlannerRound2Tests: XCTestCase {
     var app: XCUIApplication!
 
@@ -40,6 +41,9 @@ final class PlannerRound2Tests: XCTestCase {
 
     /// A chip of the trip brief: asks that topic again, with its widget.
     func edit(_ topic: String, widget: String) -> Bool {
+        // With a widget open the brief is folded to one line: a tap shows its chips again.
+        let folded = any("plannerBriefFolded")
+        if !app.buttons["brief-\(topic)"].exists, folded.waitForExistence(timeout: 3) { folded.tap(); pause(0.6) }
         guard tapWhenReady(app.buttons["brief-\(topic)"]) else { return false }
         let ok = any(widget).waitForExistence(timeout: 15)
         pause(1)
@@ -98,17 +102,23 @@ final class PlannerRound2Tests: XCTestCase {
         XCTAssertTrue(app.buttons["tilesChoose"].exists, "You choose")
         pause(0.6); shot("r05-tiles")
         XCTAssertTrue(tapWhenReady(app.buttons["widgetConfirm"]), "Tiles done")
+        // The picks show ✓ in the brief at once, before the reply.
+        let brief = any("plannerBriefFolded")
+        XCTAssertTrue(brief.waitForExistence(timeout: 3), "Brief folded while drafting")
+        XCTAssertTrue(brief.label.contains("Food"), "Interests ticked at once, got \(brief.label)")
         waitForReply()
 
-        // Budget: switch to dollars, then type the amount like money.
+        // Budget: the symbol before the amount is the currency picker; switch to dollars, then type the amount like money.
         XCTAssertTrue(edit("budget", widget: "budgetWidget"), "Budget widget")
+        XCTAssertFalse(app.buttons["brief-who"].isHittable && app.buttons["brief-who"].frame.maxY > any("budgetWidget").frame.minY,
+                       "The brief doesn't cover the widget")
         shot("r06-budget")
-        XCTAssertTrue(tapWhenReady(app.buttons["budgetCurrency"], timeout: 5), "Currency switcher")
+        XCTAssertTrue(tapWhenReady(app.buttons["budgetCurrency"], timeout: 5), "Currency picker on the symbol")
         pause(0.8); shot("r07-budget-currencies")
         let usd = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'USD'")).firstMatch
         XCTAssertTrue(tapWhenReady(usd, timeout: 5), "US dollars")
         pause(1)
-        XCTAssertTrue(app.buttons["budgetAmount"].label.contains("$"), "Amounts in dollars, got \(app.buttons["budgetAmount"].label)")
+        XCTAssertTrue(app.buttons["budgetAmount"].label.hasPrefix("$"), "Amounts in dollars, got \(app.buttons["budgetAmount"].label)")
         XCTAssertTrue(tapWhenReady(app.buttons["budgetAmount"]), "Tap the amount")
         let amount = app.textFields["budgetAmountField"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5), "Amount field")
@@ -126,5 +136,36 @@ final class PlannerRound2Tests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["widgetConfirm"]), "Use this budget")
         waitForReply()
         shot("r10-after-budget")
+    }
+
+    /// The budget in Portuguese with reais (the default): "R$" picker before the number, typed as 7.800,00.
+    func testPlannerBudgetPortuguese() throws {
+        app.launchArguments = ["-demo", "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+        app.launch()
+        XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "New trip")
+        let field = app.textFields["plannerField"].exists ? app.textFields["plannerField"] : app.textViews["plannerField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Planner field")
+        field.tap(); pause(0.4)
+        field.typeText("Orlando com uma criança")
+        XCTAssertTrue(tapWhenReady(app.buttons["plannerSend"], timeout: 3), "Send")
+        waitForReply()
+        XCTAssertTrue(edit("budget", widget: "budgetWidget"), "Budget widget")
+        let currency = app.buttons["budgetCurrency"]
+        XCTAssertTrue(currency.waitForExistence(timeout: 5), "Currency picker")
+        XCTAssertTrue((currency.value as? String ?? "").hasPrefix("BRL"), "Reais by default, got \(currency.value ?? "nil")")
+        XCTAssertTrue(app.buttons["budgetAmount"].label.hasPrefix("R$"), "Amount in reais, got \(app.buttons["budgetAmount"].label)")
+        XCTAssertTrue(tapWhenReady(app.buttons["budgetAmount"]), "Tap the amount")
+        let amount = app.textFields["budgetAmountField"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), "Amount field")
+        if !amount.hasFocus { amount.tap() }
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
+        amount.typeText("780000")
+        pause(0.8)
+        XCTAssertEqual(amount.value as? String, "7.800,00", "Money mask in Portuguese")
+        shot("r11-budget-ptBR-typed")
+        XCTAssertTrue(tapWhenReady(app.buttons["budgetAmountDone"], timeout: 3), "Done typing")
+        pause(1)
+        XCTAssertEqual(app.buttons["budgetAmount"].label, "R$ 7.800", "One format: R$ 7.800")
+        shot("r12-budget-ptBR-done")
     }
 }

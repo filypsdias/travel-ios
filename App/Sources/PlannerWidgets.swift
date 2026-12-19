@@ -165,8 +165,8 @@ struct WhenWidget: View {
     init(props: PlanUI.When, send: @escaping (String, PlanAnswer) -> Void) {
         self.props = props; self.send = send
         _mode = State(initialValue: Mode(rawValue: props.mode) ?? .month)
-        let first = props.multi ? props.selected : []
-        _picked = State(initialValue: first.isEmpty ? props.month.map { [$0] } ?? [] : Array(first.prefix(PlanUI.When.maxPicks)))
+        let chosen = props.multi ? props.selected : []
+        _picked = State(initialValue: chosen.isEmpty ? props.month.map { [$0] } ?? [] : Array(chosen.prefix(PlanUI.When.maxPicks)))
         _nights = State(initialValue: min(props.max, max(props.min, props.nights)))
         // Exact dates start in the chosen month (or the first one offered), as long as the chosen nights.
         let first = Fmt.date(String((props.month ?? props.months.first?.value ?? "").prefix(7)) + "-01")
@@ -300,15 +300,12 @@ struct BudgetWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Picker("Budget for", selection: $perPerson.animation(Theme.spring)) {
-                    Text("Whole trip").tag(false)
-                    Text("Per person").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("budgetScope")
-                if currencies.count > 1 { currencyMenu }
+            Picker("Budget for", selection: $perPerson.animation(Theme.spring)) {
+                Text("Whole trip").tag(false)
+                Text("Per person").tag(true)
             }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("budgetScope")
 
             amountView
             BudgetSlider(value: Binding(get: { min(high, max(low, shown(total))) }, set: { v in total = perPerson ? v * people : v }),
@@ -349,33 +346,39 @@ struct BudgetWidget: View {
         .accessibilityIdentifier("budgetWidget")
     }
 
-    /// The currency in use; picking another converts every amount with the rough rates.
-    var currencyMenu: some View {
-        Menu {
-            ForEach(currencies, id: \.self) { code in
-                Button {
-                    withAnimation(Theme.spring) { switchTo(code) }
-                } label: {
-                    if code == b.currency { Label(name(code), systemImage: "checkmark") } else { Text(verbatim: name(code)) }
+    /// The currency's symbol with a small chevron, right before the amount (Filipe's design, travel #121):
+    /// a tap lists the currencies; picking another converts every amount with the rough rates.
+    @ViewBuilder var currencyMenu: some View {
+        let sign = Text(verbatim: symbol).font(.system(size: 32, weight: .semibold))
+        if currencies.count > 1 {
+            Menu {
+                ForEach(currencies, id: \.self) { code in
+                    Button {
+                        withAnimation(Theme.spring) { switchTo(code) }
+                    } label: {
+                        if code == b.currency { Label(name(code), systemImage: "checkmark") } else { Text(verbatim: name(code)) }
+                    }
                 }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    sign
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold))
+                }
+                .foregroundStyle(Theme.blue)
+                .contentShape(.rect)
             }
-        } label: {
-            HStack(spacing: 3) {
-                Text(verbatim: b.currency).font(.system(size: 14, weight: .semibold).monospacedDigit())
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold))
-            }
-            .foregroundStyle(Theme.blue)
-            .padding(.horizontal, 10).frame(minHeight: 32)
-            .background(Theme.soft, in: .capsule)
+            .accessibilityLabel(Text("Currency"))
+            .accessibilityValue(Text(verbatim: name(b.currency)))
+            .accessibilityIdentifier("budgetCurrency")
+        } else {
+            sign.foregroundStyle(Theme.ink)
         }
-        .accessibilityLabel(Text("Currency"))
-        .accessibilityValue(Text(verbatim: b.currency))
-        .accessibilityIdentifier("budgetCurrency")
     }
 
-    /// "USD · US Dollar", in the app's language.
+    /// "USD · US$ · US Dollar", in the app's language.
     func name(_ code: String) -> String {
-        [code, Fmt.locale.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
+        [code, Fmt.currencySymbol(code), Fmt.locale.localizedString(forCurrencyCode: code)].compactMap { $0 }
+            .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: " · ")
     }
 
     func switchTo(_ code: String) {
@@ -385,52 +388,49 @@ struct BudgetWidget: View {
         b = props.converted(to: code)
     }
 
-    /// The big amount; a tap turns it into a field typed like money (digits fill from the right).
-    @ViewBuilder var amountView: some View {
-        if typing {
-            HStack(spacing: 8) {
-                Text(verbatim: symbol).font(.system(size: 24, weight: .semibold)).foregroundStyle(Theme.muted)
-                TextField("0", text: Binding(get: { MoneyMask.format(digits) }, set: { digits = MoneyMask.digits($0) }))
-                    .keyboardType(.numberPad)
-                    .focused($focused)
-                    .onAppear { focused = true }
-                    .font(.system(size: 32, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
-                    .fixedSize()
-                    .accessibilityLabel(Text("Budget"))
-                    .accessibilityIdentifier("budgetAmountField")
-                Button { commit() } label: {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 28)).foregroundStyle(Theme.blue)
+    /// The big amount line: the currency picker, then the number, the same size on one baseline, centred.
+    /// A tap on the number turns it into a field typed like money (digits fill from the right, cents shown).
+    var amountView: some View {
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                currencyMenu
+                if typing {
+                    TextField("0", text: Binding(get: { MoneyMask.format(digits) }, set: { digits = MoneyMask.digits($0) }))
+                        .keyboardType(.numberPad)
+                        .focused($focused)
+                        .onAppear { focused = true }
+                        .font(.system(size: 32, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize()
+                        .accessibilityLabel(Text("Budget"))
+                        .accessibilityIdentifier("budgetAmountField")
+                    Button { commit() } label: {
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(Theme.blue)
+                    }
+                    .accessibilityLabel(Text("Done"))
+                    .accessibilityIdentifier("budgetAmountDone")
+                } else {
+                    Button {
+                        digits = MoneyMask.digits(for: amount)
+                        typing = true
+                        focused = true
+                    } label: {
+                        Text(verbatim: Fmt.wholeNumber(amount)).font(.system(size: 32, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.ink)
+                            .contentTransition(.numericText())
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityLabel(Text(verbatim: money(amount)))
+                    .accessibilityHint(Text("Tap to type"))
+                    .accessibilityIdentifier("budgetAmount")
                 }
-                .accessibilityLabel(Text("Done"))
-                .accessibilityIdentifier("budgetAmountDone")
             }
-            .frame(maxWidth: .infinity)
-        } else {
-            Button {
-                digits = MoneyMask.digits(for: amount)
-                typing = true
-                focused = true
-            } label: {
-                VStack(spacing: 2) {
-                    Text(verbatim: money(amount)).font(.system(size: 32, weight: .semibold).monospacedDigit()).foregroundStyle(Theme.ink)
-                        .contentTransition(.numericText())
-                    Text("Tap to type").font(.system(size: 12)).foregroundStyle(Theme.muted)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.press)
-            .accessibilityHint(Text("Tap to type"))
-            .accessibilityIdentifier("budgetAmount")
+            if !typing { Text("Tap to type").font(.system(size: 12)).foregroundStyle(Theme.muted) }
         }
+        .frame(maxWidth: .infinity)
     }
 
-    /// The currency's symbol in the app's language (R$, US$, €).
-    var symbol: String {
-        let f = NumberFormatter(); f.numberStyle = .currency; f.locale = Fmt.locale; f.currencyCode = b.currency
-        return b.currency == "USD" ? "US$" : f.currencySymbol ?? b.currency
-    }
+    /// The currency's symbol, as every amount here writes it (R$, $ or US$, €).
+    var symbol: String { Fmt.currencySymbol(b.currency) }
 
     /// The typed amount becomes the budget (any amount, also past the slider's ends).
     func commit() {
