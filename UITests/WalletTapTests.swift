@@ -61,7 +61,14 @@ final class WalletTapTests: XCTestCase {
         for _ in 0..<4 { app.swipeUp(velocity: .fast); pause(0.6) }
         shot("w10-today-scrolled-down")
         XCTAssertTrue(bar.exists, "The tab bar is still there, minimised at most")
-        for _ in 0..<4 { app.swipeDown(velocity: .fast); pause(0.6) }
+        // Scroll back up gently: a fast swipe at the top pulls the trip closed (that's the wallet's pull-down).
+        let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        for _ in 0..<6 {
+            if bar.exists, bar.buttons.count >= tabs, bar.buttons.element(boundBy: 0).isHittable { break }
+            mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)))
+            pause(0.8)
+        }
+        XCTAssertFalse(app.buttons["openTrip"].exists, "Still inside the trip, not back in the wallet")
         pause(1)
         shot("w11-today-scrolled-up")
         for i in 0..<tabs { XCTAssertTrue(bar.buttons.element(boundBy: i).isHittable, "Tab \(i + 1) is back after scrolling up") }
