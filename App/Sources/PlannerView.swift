@@ -656,19 +656,18 @@ struct PlannerView: View {
     /// What the AI knows so far, one chip per topic: ✓ known, ✎ assumed, – skipped, ? not asked yet.
     /// Tapping a chip asks that question again.
     func briefBar(_ b: PlanBrief) -> some View {
-        HStack(spacing: 0) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    ForEach(b.items) { item in
-                        Button { reply(String(localized: "Change: \(item.title)"), edit: item.topic) } label: { briefChip(item) }
-                            .buttonStyle(.press)
-                            .disabled(model.thinking)
-                            .accessibilityIdentifier("brief-\(item.topic)")
-                    }
+        // The chips wrap onto more lines, as on the website, so every topic stays in view however long "Who" gets.
+        HStack(alignment: .top, spacing: 0) {
+            Flow(spacing: 6) {
+                ForEach(b.items) { item in
+                    Button { reply(String(localized: "Change: \(item.title)"), edit: item.topic) } label: { briefChip(item) }
+                        .buttonStyle(.press)
+                        .disabled(model.thinking)
+                        .accessibilityIdentifier("brief-\(item.topic)")
                 }
-                .padding(.horizontal, 16).padding(.vertical, 8)
             }
-            .scrollIndicators(.hidden)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 8)
             if briefFolded {
                 Button { withAnimation(Theme.spring) { briefOpen = false } } label: {
                     Image(systemName: "chevron.up").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.muted)
@@ -1069,7 +1068,7 @@ struct Flow: Layout {
         for row in arrange(subviews, width: bounds.width) {
             var x = bounds.minX
             for i in row.items {
-                let size = subviews[i].sizeThatFits(.unspecified)
+                let size = fitted(subviews[i], width: bounds.width)
                 subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
@@ -1077,12 +1076,18 @@ struct Flow: Layout {
         }
     }
 
+    /// Its natural size, or as wide as a row at most, so a long label truncates instead of running off the side.
+    func fitted(_ view: LayoutSubview, width: CGFloat) -> CGSize {
+        let natural = view.sizeThatFits(.unspecified)
+        return natural.width <= width ? natural : view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
     struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
 
     func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
         var rows: [Row] = [Row()]
         for i in subviews.indices {
-            let size = subviews[i].sizeThatFits(.unspecified)
+            let size = fitted(subviews[i], width: width)
             if !rows[rows.count - 1].items.isEmpty && rows[rows.count - 1].width + spacing + size.width > width { rows.append(Row()) }
             var r = rows[rows.count - 1]
             r.width += (r.items.isEmpty ? 0 : spacing) + size.width
