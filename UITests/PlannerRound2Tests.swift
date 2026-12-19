@@ -113,7 +113,7 @@ final class PlannerRound2Tests: XCTestCase {
         XCTAssertFalse(app.buttons["brief-who"].isHittable && app.buttons["brief-who"].frame.maxY > any("budgetWidget").frame.minY,
                        "The brief doesn't cover the widget")
         shot("r06-budget")
-        XCTAssertTrue(tapWhenReady(app.buttons["budgetCurrency"], timeout: 5), "Currency picker on the symbol")
+        XCTAssertTrue(tapWhenReady(any("budgetCurrency"), timeout: 5), "Currency picker on the symbol")
         pause(0.8); shot("r07-budget-currencies")
         let usd = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'USD'")).firstMatch
         XCTAssertTrue(tapWhenReady(usd, timeout: 5), "US dollars")
@@ -150,7 +150,7 @@ final class PlannerRound2Tests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["plannerSend"], timeout: 3), "Send")
         waitForReply()
         XCTAssertTrue(edit("budget", widget: "budgetWidget"), "Budget widget")
-        let currency = app.buttons["budgetCurrency"]
+        let currency = any("budgetCurrency")
         XCTAssertTrue(currency.waitForExistence(timeout: 5), "Currency picker")
         XCTAssertTrue((currency.value as? String ?? "").hasPrefix("BRL"), "Reais by default, got \(currency.value ?? "nil")")
         XCTAssertTrue(app.buttons["budgetAmount"].label.hasPrefix("R$"), "Amount in reais, got \(app.buttons["budgetAmount"].label)")

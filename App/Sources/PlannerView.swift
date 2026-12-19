@@ -680,6 +680,8 @@ struct PlannerView: View {
             }
         }
         .background(.bar)
+        // A container, so each chip keeps its own brief-<topic> identifier.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plannerBrief")
     }
 
