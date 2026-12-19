@@ -79,10 +79,19 @@ enum StoreDemoStrings {
     ]
 
     /// English → `lang` as JSON, or nil for English.
-    static func json(_ lang: String) -> String? {
+    /// `typed`: the idea the test taps. The scripted planner only knows "york"/"nyc", so in languages that write it
+    /// otherwise (Nova Iorque, ニューヨーク, 纽约) it echoes the typed text, capitalized, in an English reply: map that too.
+    static func json(_ lang: String, typed: String? = nil) -> String? {
         guard let i = languages.firstIndex(of: lang), i > 0 else { return nil }
         var t: [String: String] = [:]
         for r in rows where r[i] != r[0] { t[r[0]] = r[i] }
+        if let typed {
+            let x = typed.trimmingCharacters(in: .whitespacesAndNewlines).capitalized
+            let row = { (en: String) in rows.first { $0[0] == en }?[i] }
+            t[x] = row("New York")
+            t["\(x), great choice! When are you going, and for how long?"] = row("New York, great choice! When are you going, and for how long?")
+            t["Trip to \(x)"] = row("New York with the family")
+        }
         guard let d = try? JSONSerialization.data(withJSONObject: t, options: [.sortedKeys]) else { return nil }
         return String(data: d, encoding: .utf8)
     }

@@ -48,7 +48,7 @@ final class StoreScreensTests: XCTestCase {
     func launch(_ language: String, _ locale: String) {
         app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         // The demo trip's own texts in this language too (StoreDemoStrings), not only the app's.
-        app.launchEnvironment["TRIPOLA_DEMO_STRINGS"] = StoreDemoStrings.json(language)
+        app.launchEnvironment["TRIPOLA_DEMO_STRINGS"] = StoreDemoStrings.json(language, typed: Self.idea[language])
         app.launch()
     }
 
@@ -91,13 +91,17 @@ final class StoreScreensTests: XCTestCase {
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15))
-        pause(2.5)
-        let w = app.windows.firstMatch
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38)))
-        pause(1.5); shot("04-today-weather")
+        pause(1.5)
+        // The tabs first: scrolling Today shrinks the tab bar (onScrollDown), and then the other tabs can't be tapped.
         tab(1); pause(2.5); shot("03-plan-map")
         tab(2); pause(1.5); shot("05-money")
         tab(3); pause(1.2); shot("06-lists")
+        tab(0); pause(1.5)
+        let w = app.windows.firstMatch
+        // Slow, and held before letting go: no momentum, so every language scrolls the same distance.
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38)),
+                                                                              withVelocity: .slow, thenHoldForDuration: 0.4)
+        pause(1.5); shot("04-today-weather")
         app.terminate()
     }
 
