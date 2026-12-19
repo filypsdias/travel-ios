@@ -969,6 +969,8 @@ struct PlannerView: View {
                 .accessibilityIdentifier("placeMenu-\(di + 1)-\(pi + 1)")
             }
         }
+        // Keep the name, 📌 / ♥ badge and cost reachable one by one; the context menu would otherwise fold the row into one element.
+        .accessibilityElement(children: .contain)
         .contentShape(.rect)
         .contextMenu { placeActions(di, pi, p) }
     }

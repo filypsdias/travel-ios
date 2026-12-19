@@ -54,6 +54,12 @@ final class PlannerMustSeeTests: XCTestCase {
         waitForReply()
     }
 
+    /// The recap is open once its "Draft my trip" button shows.
+    var recap: XCUIElement { app.buttons["mustDraft"] }
+
+    /// The 📌 / ♥ badges on the places in the days.
+    func badges(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+
     /// The card in view's position, "2 / 5".
     var progress: String { any("mustProgress").label }
 
@@ -106,10 +112,10 @@ final class PlannerMustSeeTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["mustLike"]), "Interested"); pause(1.4)
         XCTAssertEqual(progress, "5 / 5")
         any("mustCard").swipeLeft(velocity: .default); pause(1.4)
-        if !any("mustRecap").exists { XCTFail("Swipe left didn't skip the last card"); app.buttons["mustSkip"].tap(); pause(1) }
+        if !recap.waitForExistence(timeout: 4) { XCTFail("Swipe left didn't skip the last card"); _ = tapWhenReady(app.buttons["mustSkip"], timeout: 2); pause(1) }
 
         // The recap: 📌 yours, ♥ liked, "2 skipped · undo".
-        XCTAssertTrue(any("mustRecap").waitForExistence(timeout: 5), "Recap")
+        XCTAssertTrue(recap.waitForExistence(timeout: 5), "Recap")
         for name in ["Statue of Liberty", "a Broadway show", "Central Park Zoo", "American Museum of Natural History", "Bryant Park"] {
             XCTAssertTrue(any("mustRecap-\(name)").exists, "\(name) in the recap")
         }
@@ -127,7 +133,7 @@ final class PlannerMustSeeTests: XCTestCase {
         waitForReply()
         XCTAssertTrue(app.staticTexts["planTitle"].waitForExistence(timeout: 10), "The plan")
         pause(1.5)
-        let pins = app.staticTexts.matching(identifier: "mustBadgePin"), likes = app.staticTexts.matching(identifier: "mustBadgeLike")
+        let pins = badges("mustBadgePin"), likes = badges("mustBadgeLike")
         XCTAssertEqual(pins.count, 2, "Both pins in the days")
         XCTAssertEqual(likes.count, 3, "All three likes in the days")
         XCTAssertEqual(pins.firstMatch.label, "📌 Yours")
@@ -159,8 +165,10 @@ final class PlannerMustSeeTests: XCTestCase {
         waitForReply()
         let card = any("mustCard")
         XCTAssertTrue(card.waitForExistence(timeout: 10), "Cartões")
-        XCTAssertTrue(card.label.contains("Foto: Tim Rodenberg"), "Crédito da foto, got \(card.label)")
-        XCTAssertTrue(card.label.contains("✓ Crianças · bichos"), "Tag em português, got \(card.label)")
+        // Nothing pinned, so the Statue is the first card.
+        XCTAssertTrue(card.label.contains("Statue of Liberty"), "Primeiro cartão, got \(card.label)")
+        XCTAssertTrue(card.label.contains("Foto: AskALotl / Wikimedia Commons"), "Crédito da foto, got \(card.label)")
+        XCTAssertTrue(card.label.contains("✓ Primeira visita"), "Tag em português, got \(card.label)")
         XCTAssertTrue(app.buttons["mustLike"].label.contains("Tenho interesse"))
         XCTAssertTrue(any("plannerBriefFolded").label.contains("0 + escolhendo…"), "got \(any("plannerBriefFolded").label)")
         pause(1.5); shot("m12-ptBR-card")
@@ -168,16 +176,16 @@ final class PlannerMustSeeTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["mustLike"])); pause(1.2)
         XCTAssertTrue(tapWhenReady(app.buttons["mustSkip"])); pause(1.2)
         XCTAssertTrue(tapWhenReady(app.buttons["mustToRecap"]), "Montar com 2 imperdíveis")
-        XCTAssertTrue(any("mustRecap").waitForExistence(timeout: 5))
+        XCTAssertTrue(recap.waitForExistence(timeout: 5), "Resumo")
         XCTAssertTrue(app.staticTexts["mustSkipped"].label.hasPrefix("1 pulados"), "got \(app.staticTexts["mustSkipped"].label)")
         pause(1.2); shot("m13-ptBR-recap")
         XCTAssertTrue(tapWhenReady(app.buttons["mustDraft"]), "Montar minha viagem")
         waitForReply()
         XCTAssertTrue(app.staticTexts["planTitle"].waitForExistence(timeout: 10))
-        let likes = app.staticTexts.matching(identifier: "mustBadgeLike")
+        let likes = badges("mustBadgeLike")
         XCTAssertEqual(likes.count, 2)
         XCTAssertEqual(likes.firstMatch.label, "♥ Curtido")
-        XCTAssertEqual(app.staticTexts.matching(identifier: "mustBadgePin").count, 0, "Nada fixado")
+        XCTAssertEqual(badges("mustBadgePin").count, 0, "Nada fixado")
         XCTAssertFalse(app.staticTexts["Brooklyn Bridge"].exists, "Pulado")
         app.swipeUp(velocity: .slow); pause(1)
         shot("m14-ptBR-days")
