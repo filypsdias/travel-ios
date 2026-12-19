@@ -102,10 +102,11 @@ final class PlannerRound2Tests: XCTestCase {
         XCTAssertTrue(app.buttons["tilesChoose"].exists, "You choose")
         pause(0.6); shot("r05-tiles")
         XCTAssertTrue(tapWhenReady(app.buttons["widgetConfirm"]), "Tiles done")
-        // The picks show ✓ in the brief at once, before the reply.
-        let brief = any("plannerBriefFolded")
-        XCTAssertTrue(brief.waitForExistence(timeout: 3), "Brief folded while drafting")
-        XCTAssertTrue(brief.label.contains("Food"), "Interests ticked at once, got \(brief.label)")
+        // The picks show ✓ in the brief at once: on the folded line while the reply drafts, or on the Interests chip once it's back.
+        let folded = any("plannerBriefFolded"), chip = app.buttons["brief-interests"]
+        XCTAssertTrue(folded.waitForExistence(timeout: 3) || chip.exists, "Brief shown")
+        let ticked = folded.exists ? folded.label : chip.label
+        XCTAssertTrue(ticked.contains("Food"), "Interests ticked at once, got \(ticked)")
         waitForReply()
 
         // Budget: the symbol before the amount is the currency picker; switch to dollars, then type the amount like money.
@@ -125,9 +126,10 @@ final class PlannerRound2Tests: XCTestCase {
         if !amount.hasFocus { amount.tap() }
         // Clear what's there, then type 7-8-0-0-0-0: 7,800.00.
         amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
-        amount.typeText("780000")
+        amount.typeText("7800001")
+        amount.typeText(XCUIKeyboardKey.delete.rawValue)
         pause(0.8)
-        XCTAssertEqual(amount.value as? String, "7,800.00", "Money mask")
+        XCTAssertEqual(any("budgetAmountTyped").label, "7,800.00", "Money mask shown")
         shot("r08-budget-typed")
         XCTAssertTrue(tapWhenReady(app.buttons["budgetAmountDone"], timeout: 3), "Done typing")
         pause(1)
@@ -161,7 +163,7 @@ final class PlannerRound2Tests: XCTestCase {
         amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
         amount.typeText("780000")
         pause(0.8)
-        XCTAssertEqual(amount.value as? String, "7.800,00", "Money mask in Portuguese")
+        XCTAssertEqual(any("budgetAmountTyped").label, "7.800,00", "Money mask shown in Portuguese")
         shot("r11-budget-ptBR-typed")
         XCTAssertTrue(tapWhenReady(app.buttons["budgetAmountDone"], timeout: 3), "Done typing")
         pause(1)

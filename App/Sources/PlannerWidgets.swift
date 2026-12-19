@@ -273,9 +273,6 @@ struct BudgetWidget: View {
     @State private var perPerson: Bool
     @State private var typing = false
     @State private var digits = ""
-    /// What the field shows: `digits` masked as money. Kept as its own state and rewritten on every change,
-    /// because a field reformatted only through its binding keeps showing the raw keystrokes ("780000").
-    @State private var masked = ""
     @FocusState private var focused: Bool
 
     init(props: PlanUI.Budget, send: @escaping (String, PlanAnswer) -> Void) {
@@ -396,22 +393,31 @@ struct BudgetWidget: View {
     var amountView: some View {
         VStack(spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                currencyMenu
+                currencyMenu.fixedSize().layoutPriority(1)
                 if typing {
-                    TextField("0", text: $masked)
-                        .onChange(of: masked) { _, text in
-                            digits = MoneyMask.digits(text)
-                            let shown = MoneyMask.format(digits)
-                            if shown != text { masked = shown }
-                        }
-                        .keyboardType(.numberPad)
-                        .focused($focused)
-                        .onAppear { focused = true }
+                    // The field holds only the digits and is all but invisible; the amount drawn over it is the money mask
+                    // ("7.800,00"). So Delete always takes off the last digit, never a separator the mask puts back.
+                    Text(verbatim: MoneyMask.format(digits))
                         .font(.system(size: 32, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.ink)
-                        .fixedSize()
-                        .accessibilityLabel(Text("Budget"))
-                        .accessibilityIdentifier("budgetAmountField")
+                        .lineLimit(1).minimumScaleFactor(0.4)
+                        .accessibilityIdentifier("budgetAmountTyped")
+                        .overlay(alignment: .trailing) {
+                            Rectangle().fill(Theme.blue).frame(width: 2, height: 30).offset(x: 4).opacity(focused ? 1 : 0)
+                        }
+                        .overlay {
+                            TextField("0", text: $digits)
+                                .keyboardType(.numberPad)
+                                .focused($focused)
+                                .onAppear { focused = true }
+                                .onChange(of: digits) { _, d in
+                                    let clean = MoneyMask.digits(d)
+                                    if clean != d { digits = clean }
+                                }
+                                .opacity(0.02)
+                                .accessibilityLabel(Text("Budget"))
+                                .accessibilityIdentifier("budgetAmountField")
+                        }
                     Button { commit() } label: {
                         Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(Theme.blue)
                     }
@@ -420,7 +426,6 @@ struct BudgetWidget: View {
                 } else {
                     Button {
                         digits = MoneyMask.digits(for: amount)
-                        masked = MoneyMask.format(digits)
                         typing = true
                         focused = true
                     } label: {
