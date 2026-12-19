@@ -13,6 +13,8 @@ final class PushCenter {
 
     /// A tapped notification waiting for the trips list to open it.
     var route: PushRoute?
+    /// Unread notifications in the inbox, for the bell on the trips list.
+    var unread = 0
     private(set) var token: String? = UserDefaults.standard.string(forKey: "apnsToken")
     @ObservationIgnored private var service: (any TravelService)?
     @ObservationIgnored private var sent: String?

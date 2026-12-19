@@ -358,6 +358,13 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs {
         try await write("PUT", "/api/me/proactive", ["weather": .bool(prefs.weather), "gaps": .bool(prefs.gaps), "morning": .bool(prefs.morning)], as: ProactivePrefs.self)
     }
+    struct InboxBox: Decodable { var item: InboxItem }
+    struct Unread: Decodable { var unread: Int }
+    public func inbox() async throws -> InboxList { try await get("/api/inbox", InboxList.self, key: "inbox") }
+    public func inboxItem(_ id: Int) async throws -> InboxItem { try await get("/api/inbox/\(id)", InboxBox.self, key: "inbox-\(id)").item }
+    public func readInbox(_ id: Int) async throws -> Int { try await write("POST", "/api/inbox/\(id)/read", [:], as: Unread.self).unread }
+    public func readAllInbox() async throws -> InboxList { try await write("POST", "/api/inbox/read-all", [:], as: InboxList.self) }
+    public func deleteInbox(_ id: Int) async throws -> Int { try await write("DELETE", "/api/inbox/\(id)", nil, as: Unread.self).unread }
     /// A card id as one path segment.
     static func segment(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_."))) ?? s }
 

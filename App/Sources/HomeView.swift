@@ -22,6 +22,9 @@ struct HomeView: View {
     @State private var invites: [PendingInvite] = []
     @State private var joining = false
     @State private var answering: PendingInvite?
+    @State private var inbox: InboxSheet?
+    /// Where a notification's Open in trip lands in the trip it opens.
+    @State private var openAt: TripDestination?
 
     var ordered: [TripSummary] { Wallet.order(trips) }
     var motion: Animation { reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.5, dampingFraction: 0.84) }
@@ -62,6 +65,14 @@ struct HomeView: View {
                 case .planner:
                     open = nil
                     newTrip = true
+                case .inbox(let id):
+                    // Its details, over the trips list: close a trip that's open first.
+                    let wait = open != nil || pulled != nil
+                    open = nil; pulled = nil
+                    Task {
+                        if wait { try? await Task.sleep(for: .milliseconds(550)) }
+                        inbox = InboxSheet(detail: id)
+                    }
                 }
             }
             .fullScreenCover(isPresented: $newTrip) {
@@ -72,6 +83,15 @@ struct HomeView: View {
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $account) { AccountView(service: service) }
+            .sheet(item: $inbox, onDismiss: { Task { await loadUnread() } }) { sheet in
+                InboxView(service: service, start: sheet.detail) { trip, section in
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        openAt = TripDestination(section: section)
+                        opened(trip, ask: false)
+                    }
+                }
+            }
             .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
             .sheet(item: $answering) { i in
                 InviteSheet(invite: i, service: service) { id in
@@ -86,8 +106,9 @@ struct HomeView: View {
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
-            .fullScreenCover(item: $open) { trip in
-                TripView(model: TripModel(id: trip.id, service: service), summary: trip) { open = nil; pulled = nil; Task { await load() } }
+            // Captured here so the body reads openAt: read only inside the cover, it came through stale (nil, so Today).
+            .fullScreenCover(item: $open) { [openAt] trip in
+                TripView(model: TripModel(id: trip.id, service: service), summary: trip, start: openAt) { open = nil; pulled = nil; self.openAt = nil; Task { await load() } }
                     .navigationTransition(.zoom(sourceID: trip.id, in: zoom))
             }
         }
@@ -181,11 +202,30 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(Wallet.greeting(app.userName)).font(.system(size: 13, weight: .medium)).opacity(0.85)
                     .accessibilityIdentifier("greeting")
-                Text("Your trips").font(.system(size: 24, weight: .heavy)).tracking(-0.5)
+                Text("Your trips").font(.system(size: 24, weight: .heavy)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
             }
             .foregroundStyle(.white)
             Spacer(minLength: 6)
+
+            Button { inbox = InboxSheet() } label: {
+                Image(systemName: "bell.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 38, height: 38)
+                    .glassEffect(.regular.tint(.white.opacity(0.2)).interactive(), in: .circle)
+                    .overlay(alignment: .topTrailing) {
+                        if PushCenter.shared.unread > 0 {
+                            Text(PushCenter.shared.unread > 99 ? "99+" : "\(PushCenter.shared.unread)")
+                                .font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                                .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                                .background(Theme.red, in: .capsule)
+                                .offset(x: 5, y: -4)
+                        }
+                    }
+            }
+            .buttonStyle(.press)
+            .accessibilityLabel("Notifications")
+            .accessibilityValue(PushCenter.shared.unread > 0 ? Text("\(PushCenter.shared.unread) unread") : Text(""))
+            .accessibilityIdentifier("openInbox")
 
             Button { joining = true } label: {
                 Label("Join", systemImage: "key.horizontal").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
@@ -221,12 +261,18 @@ struct HomeView: View {
         }
     }
 
+    /// The bell's count; a failure keeps the last one.
+    func loadUnread() async {
+        if let n = try? await service.inbox().unread { PushCenter.shared.unread = n }
+    }
+
     func load() async {
         do {
             let t = try await service.trips()
             // Invites are extra: a failure here shouldn't hide the trips.
             let inv = (try? await service.pendingInvites()) ?? invites
             withAnimation(Theme.spring) { trips = t; invites = inv; loaded = true }
+            await loadUnread()
         } catch {
             loaded = true
             if let e = error as? APIError, e.isSignedOut { await app.signOut(); return }

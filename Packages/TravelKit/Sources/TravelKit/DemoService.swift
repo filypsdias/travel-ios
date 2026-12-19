@@ -11,6 +11,7 @@ public actor DemoService: TravelService {
     var pushPrefs = PushPrefs()
     var proactivePrefs = ProactivePrefs()
     var demoCards = DemoData.cards
+    var demoInbox: [InboxItem]?
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
     /// Trips deleted in this session.
@@ -441,6 +442,35 @@ public actor DemoService: TravelService {
     }
     public func proactiveSettings() async throws -> ProactivePrefs { proactivePrefs }
     public func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs { proactivePrefs = prefs; return prefs }
+    // Notifications inbox: a few pushes from the last days about the Miami trip, two unread.
+    func inboxItems() -> [InboxItem] {
+        if let demoInbox { return demoInbox }
+        let made = DemoData.inbox(trip: full.trip.id, title: full.trip.title, now: today)
+        demoInbox = made
+        return made
+    }
+    public func inbox() async throws -> InboxList {
+        let items = inboxItems()
+        return InboxList(items: items, unread: items.filter { !$0.read }.count)
+    }
+    public func inboxItem(_ id: Int) async throws -> InboxItem {
+        guard let i = inboxItems().first(where: { $0.id == id }) else { throw APIError(status: 404, message: "This notification has expired or was removed.") }
+        return i
+    }
+    public func readInbox(_ id: Int) async throws -> Int {
+        var items = inboxItems()
+        if let i = items.firstIndex(where: { $0.id == id }) { items[i].read = true }
+        demoInbox = items
+        return items.filter { !$0.read }.count
+    }
+    public func readAllInbox() async throws -> InboxList {
+        demoInbox = inboxItems().map { var i = $0; i.read = true; return i }
+        return try await inbox()
+    }
+    public func deleteInbox(_ id: Int) async throws -> Int {
+        demoInbox = inboxItems().filter { $0.id != id }
+        return demoInbox!.filter { !$0.read }.count
+    }
     public func plannerCreate(draft: PlanDraft) async throws -> Int {
         let id = newId()
         var items: [Item] = []
@@ -599,6 +629,21 @@ public enum DemoData {
                       body: "Nothing is booked for the night of 1 May, before the flight home. Add a hotel when you've picked one.",
                       createdAt: "2027-04-15T09:00:00Z", gaps: .init(nights: ["2027-05-01", "2027-05-02"], missing: "hotel", daysToGo: 98)),
     ]
+
+    /// The demo's notifications: rain on a beach day an hour ago, a join yesterday, a countdown three days ago.
+    static func inbox(trip: Int, title: String, now: Date) -> [InboxItem] {
+        let iso = ISO8601DateFormatter()
+        func at(_ hours: Double) -> (String, String) { (iso.string(from: now.addingTimeInterval(-hours * 3600)), iso.string(from: now.addingTimeInterval((168 - hours) * 3600))) }
+        let (a, ae) = at(1), (b, be) = at(26), (c, ce) = at(74)
+        return [
+            InboxItem(id: 3, type: "proactive", title: "Rain likely on Sunday", body: "Showers most of the day in Key Biscayne (80%). Swap the beach for something indoors?",
+                      tripId: trip, tripTitle: title, section: "days", arg: "2027-04-25", data: ["kind": "weather"], createdAt: a, expiresAt: ae),
+            InboxItem(id: 2, type: "joined", title: "Marina joined \(title)", body: "Marina can now see the plan, bookings and budget.",
+                      tripId: trip, tripTitle: title, section: "people", createdAt: b, expiresAt: be),
+            InboxItem(id: 1, type: "countdown", title: "\(title) in 30 days", body: "Passports are ready. 2 checklist items left.",
+                      tripId: trip, tripTitle: title, section: "documents", createdAt: c, expiresAt: ce, read: true),
+        ]
+    }
 
     /// Five more trips for the -manyTrips UI test: four ahead, one past. Invented titles and dates.
     static let extraTrips: [TripSummary] = [

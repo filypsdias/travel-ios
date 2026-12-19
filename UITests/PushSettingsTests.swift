@@ -60,4 +60,31 @@ final class PushSettingsTests: XCTestCase {
 
     func testEnglish() { flow("en", "en_US") }
     func testPortugueseBrazil() { flow("pt-BR", "pt_BR") }
+
+    /// The bell on the trips list: the demo's notifications, one opened (it's read now), then Open in trip.
+    func inbox(_ language: String, _ locale: String) {
+        lang = language
+        app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips list")
+        Thread.sleep(forTimeInterval: 1); shot("inbox-bell")
+        XCTAssertTrue(tapWhenReady(app.buttons["openInbox"]), "Bell")
+        XCTAssertTrue(app.buttons["inboxReadAll"].waitForExistence(timeout: 5), "Unread ones to mark read")
+        Thread.sleep(forTimeInterval: 0.8); shot("inbox-list")
+        XCTAssertTrue(tapWhenReady(app.buttons.matching(identifier: "inboxRow").firstMatch), "A notification")
+        XCTAssertTrue(app.buttons["inboxOpenTrip"].waitForExistence(timeout: 5), "Its details")
+        Thread.sleep(forTimeInterval: 0.8); shot("inbox-detail")
+        app.buttons["inboxOpenTrip"].tap()
+        // The trip's own bar (Ask about this trip) shows once it has loaded; then it moves to the Plan tab.
+        XCTAssertTrue(app.buttons["askAccessory"].waitForExistence(timeout: 20), "The trip opens")
+        let plan = app.tabBars.buttons.element(boundBy: 1)
+        _ = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: plan)], timeout: 5)
+        XCTAssertTrue(plan.isSelected, "Open day plan lands on the Plan tab")
+        Thread.sleep(forTimeInterval: 0.8)
+        shot("inbox-opened-trip")
+        app.terminate()
+    }
+
+    func testInboxEnglish() { inbox("en", "en_US") }
+    func testInboxPortugueseBrazil() { inbox("pt-BR", "pt_BR") }
 }
