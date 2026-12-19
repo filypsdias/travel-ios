@@ -528,7 +528,6 @@ struct PairView: View {
             } else {
                 way(String(localized: "A code"), symbol: "qrcode", tint: Theme.blue, id: "useCode") { app.authMode = .code }
             }
-            way(String(localized: "The demo"), symbol: "sparkles", tint: Theme.orange, id: "tryDemo") { withAnimation { app.startDemo() } }
         }
     }
 
