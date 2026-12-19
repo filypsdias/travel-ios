@@ -99,7 +99,7 @@ final class StoreScreensTests: XCTestCase {
         tab(0); pause(1.5)
         let w = app.windows.firstMatch
         // Slow, and held before letting go: no momentum, so every language scrolls the same distance.
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38)),
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.26)),
                                                                               withVelocity: .slow, thenHoldForDuration: 0.4)
         pause(1.5); shot("04-today-weather")
         app.terminate()
