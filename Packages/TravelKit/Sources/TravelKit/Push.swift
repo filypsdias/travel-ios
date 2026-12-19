@@ -29,6 +29,8 @@ public enum PushRoute: Hashable, Sendable {
     case trip(Int)
     /// "X invited you": not on the trip yet, so the invites waiting on the trips list.
     case invites
+    /// "Your trip draft is ready": the planner, which picks its saved conversation back up.
+    case planner
     /// A push the server kept in the notifications inbox: its details, with Open in trip.
     case inbox(Int)
 
@@ -36,6 +38,7 @@ public enum PushRoute: Hashable, Sendable {
     /// Trip cards (type weather, gaps or morning, with `card_id`) open the trip too; its Today shows the card.
     public init?(userInfo: [AnyHashable: Any]) {
         if userInfo["type"] as? String == "invited" { self = .invites; return }
+        if userInfo["type"] as? String == "planner" { self = .planner; return }
         if let n = Self.int(userInfo["inbox_id"]) { self = .inbox(n); return }
         guard let n = Self.int(userInfo["trip_id"] ?? userInfo["tripId"]) else { return nil }
         self = .trip(n)

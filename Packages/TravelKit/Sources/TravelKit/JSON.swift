@@ -30,6 +30,7 @@ public enum JSON: Codable, Sendable, Hashable {
     public var string: String? { if case .string(let s) = self { s } else { nil } }
     public var number: Double? { if case .number(let n) = self { n } else { nil } }
     public var object: [String: JSON]? { if case .object(let o) = self { o } else { nil } }
+    public var array: [JSON]? { if case .array(let a) = self { a } else { nil } }
 }
 
 extension JSON: ExpressibleByStringLiteral, ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral, ExpressibleByBooleanLiteral, ExpressibleByDictionaryLiteral, ExpressibleByNilLiteral {

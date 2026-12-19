@@ -206,6 +206,19 @@ public struct PlanBrief: Codable, Sendable, Hashable {
     }
 
     public func encode(to encoder: Encoder) throws { try raw.encode(to: encoder) }
+
+    /// A list that doesn't fit a chip, like the server's: "Shopping +2".
+    public static func short(_ list: [String]) -> String {
+        list.joined(separator: ", ").count <= 24 || list.count < 2 ? list.joined(separator: ", ") : "\(list[0]) +\(list.count - 1)"
+    }
+
+    /// The brief with an answer just sent shown as known (✓) before the server says so; only what's drawn changes,
+    /// `raw` still goes back untouched. A topic the brief doesn't have is left out.
+    public func marking(_ topic: String, label: String) -> PlanBrief {
+        var b = self
+        if let i = b.items.firstIndex(where: { $0.topic == topic }) { b.items[i].state = "known"; b.items[i].label = label }
+        return b
+    }
 }
 
 /// A widget the planner asks with (the server fills its data). Unknown kinds don't decode, so the chips show instead.
@@ -213,18 +226,37 @@ public enum PlanUI: Codable, Sendable, Hashable {
     case who(Who)
     case when(When)
     case budget(Budget)
+    case compare(Compare)
+    case tiles(Tiles)
 
-    /// W6: adults, kids (2–17, one age each) and babies.
+    /// A tick box or tile the server names: its id goes back, its label (in the app's language) is shown.
+    public struct Option: Codable, Sendable, Hashable, Identifiable {
+        public var id: String
+        public var label: String
+        public init(id: String, label: String) { self.id = id; self.label = label }
+    }
+
+    /// W6: adults, kids (2–17, one age each) and babies, and what the plan should allow for (naps, a stroller…).
     public struct Who: Codable, Sendable, Hashable {
         public var adults: Int
         public var kids: Int
         public var babies: Int
         public var ages: [Int]
-        public init(adults: Int = 2, kids: Int = 0, babies: Int = 0, ages: [Int] = []) { self.adults = adults; self.kids = kids; self.babies = babies; self.ages = ages }
+        /// The ids ticked so far.
+        public var needs: [String]
+        public var needsTitle: String?
+        public var needOptions: [Option]
+        public init(adults: Int = 2, kids: Int = 0, babies: Int = 0, ages: [Int] = [], needs: [String] = [], needsTitle: String? = nil, needOptions: [Option] = []) {
+            self.adults = adults; self.kids = kids; self.babies = babies; self.ages = ages
+            self.needs = needs; self.needsTitle = needsTitle; self.needOptions = needOptions
+        }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             adults = PlanUI.int(c, .adults) ?? 2; kids = PlanUI.int(c, .kids) ?? 0; babies = PlanUI.int(c, .babies) ?? 0
             ages = (try? c.decodeIfPresent([Int].self, forKey: .ages)) ?? []
+            needs = (try? c.decodeIfPresent([String].self, forKey: .needs)) ?? []
+            needsTitle = (try? c.decodeIfPresent(String.self, forKey: .needsTitle)) ?? nil
+            needOptions = ((try? c.decodeIfPresent([Option].self, forKey: .needOptions)) ?? nil)?.filter { !$0.id.isEmpty && !$0.label.isEmpty } ?? []
         }
     }
 
@@ -234,18 +266,25 @@ public enum PlanUI: Codable, Sendable, Hashable {
             public init(value: String, label: String) { self.value = value; self.label = label } }
         public var months: [Month]
         public var month: String?
+        /// Months already picked when several can be (`multi`); the AI compares them before drafting.
+        public var selected: [String]
+        public var multi: Bool
         public var nights: Int
         public var min: Int
         public var max: Int
         /// month, flexible or dates.
         public var mode: String
-        public init(months: [Month], month: String? = nil, nights: Int = 5, min: Int = 1, max: Int = 30, mode: String = "month") {
-            self.months = months; self.month = month; self.nights = nights; self.min = min; self.max = max; self.mode = mode
+        /// The most months that can be picked at once.
+        public static let maxPicks = 6
+        public init(months: [Month], month: String? = nil, selected: [String] = [], multi: Bool = false, nights: Int = 5, min: Int = 1, max: Int = 30, mode: String = "month") {
+            self.months = months; self.month = month; self.selected = selected; self.multi = multi; self.nights = nights; self.min = min; self.max = max; self.mode = mode
         }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             months = (try? c.decodeIfPresent([Month].self, forKey: .months)) ?? []
             month = (try? c.decodeIfPresent(String.self, forKey: .month)) ?? nil
+            selected = (try? c.decodeIfPresent([String].self, forKey: .selected)) ?? []
+            multi = (try? c.decodeIfPresent(Bool.self, forKey: .multi)) ?? false
             min = Swift.max(1, PlanUI.int(c, .min) ?? 1)
             max = Swift.max(min, PlanUI.int(c, .max) ?? 30)
             nights = Swift.min(max, Swift.max(min, PlanUI.int(c, .nights) ?? 5))
@@ -271,9 +310,14 @@ public enum PlanUI: Codable, Sendable, Hashable {
         public var levels: Levels?
         /// The AI's estimate of what such a trip usually costs; nil when there is none.
         public var typical: Range?
-        public init(currency: String, scope: String = "trip", amount: Double, min: Double, max: Double, step: Double, travellers: Int, nights: Int, levels: Levels? = nil, typical: Range? = nil) {
+        /// Currencies the switcher offers (the expense-splitting list) and roughly how many of each make one US dollar.
+        public var currencies: [String]
+        public var rates: [String: Double]
+        public init(currency: String, scope: String = "trip", amount: Double, min: Double, max: Double, step: Double, travellers: Int, nights: Int, levels: Levels? = nil, typical: Range? = nil,
+                    currencies: [String] = [], rates: [String: Double] = [:]) {
             self.currency = currency; self.scope = scope; self.amount = amount; self.min = min; self.max = max; self.step = step
             self.travellers = travellers; self.nights = nights; self.levels = levels; self.typical = typical
+            self.currencies = currencies; self.rates = rates
         }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -288,6 +332,91 @@ public enum PlanUI: Codable, Sendable, Hashable {
             nights = PlanUI.int(c, .nights) ?? 5
             levels = (try? c.decodeIfPresent(Levels.self, forKey: .levels)) ?? nil
             typical = (try? c.decodeIfPresent(Range.self, forKey: .typical)) ?? nil
+            let rates = ((try? c.decodeIfPresent([String: Double].self, forKey: .rates)) ?? nil)?.filter { $0.value > 0 && $0.value.isFinite } ?? [:]
+            // Only currencies it can convert to (the one in use always stays).
+            let list = ((try? c.decodeIfPresent([String].self, forKey: .currencies)) ?? nil) ?? []
+            let current = currency
+            self.rates = rates
+            currencies = list.filter { $0 == current || rates[$0] != nil }
+        }
+
+        /// Whether the switcher can turn amounts into `other`.
+        public func canConvert(to other: String) -> Bool { rates[currency] != nil && rates[other] != nil }
+
+        /// The same widget in another currency: every amount converted with the rough rates and rounded to nice numbers.
+        public func converted(to other: String) -> Budget {
+            guard other != currency, let from = rates[currency], let to = rates[other] else { return self }
+            let k = to / from
+            func r(_ v: Double) -> Double { BudgetScale.nice(v * k) }
+            var b = self
+            b.currency = other
+            b.min = r(min); b.max = Swift.max(r(max), r(min) + 1); b.amount = Swift.min(b.max, Swift.max(b.min, r(amount)))
+            b.step = Swift.max(1, BudgetScale.step(for: b.amount))
+            b.levels = levels.map { Levels(budget: r($0.budget), comfortable: r($0.comfortable), premium: r($0.premium)) }
+            b.typical = typical.map { Range(low: r($0.low), high: r($0.high)) }
+            return b
+        }
+    }
+
+    /// Several months side by side (estimates) before one is confirmed: weather, crowds and prices, one suggested.
+    public struct Compare: Codable, Sendable, Hashable {
+        public struct Row: Codable, Sendable, Hashable, Identifiable {
+            public var value: String
+            public var label: String
+            public var weather: String?
+            public var crowds: String?
+            public var price: String?
+            public var suggested: Bool
+            public var id: String { value }
+            public init(value: String, label: String, weather: String? = nil, crowds: String? = nil, price: String? = nil, suggested: Bool = false) {
+                self.value = value; self.label = label; self.weather = weather; self.crowds = crowds; self.price = price; self.suggested = suggested
+            }
+            public init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                value = try c.decode(String.self, forKey: .value)
+                label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? value
+                weather = (try? c.decodeIfPresent(String.self, forKey: .weather)) ?? nil
+                crowds = (try? c.decodeIfPresent(String.self, forKey: .crowds)) ?? nil
+                price = (try? c.decodeIfPresent(String.self, forKey: .price)) ?? nil
+                suggested = (try? c.decodeIfPresent(Bool.self, forKey: .suggested)) ?? false
+            }
+        }
+        public var rows: [Row]
+        public var nights: Int
+        /// Always true from the server: everything here is an estimate, and says so.
+        public var estimates: Bool
+        public var title: String
+        public init(rows: [Row], nights: Int = 5, estimates: Bool = true, title: String = "") { self.rows = rows; self.nights = nights; self.estimates = estimates; self.title = title }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            rows = ((try? c.decodeIfPresent([FailableRow].self, forKey: .rows)) ?? nil)?.compactMap(\.row) ?? []
+            nights = PlanUI.int(c, .nights) ?? 5
+            estimates = (try? c.decodeIfPresent(Bool.self, forKey: .estimates)) ?? true
+            title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        }
+        struct FailableRow: Decodable { var row: Row?; init(from decoder: Decoder) throws { row = try? Row(from: decoder) } }
+    }
+
+    /// Icon tiles to tick (the trip's vibe, or what to do there), with "You choose" and, for the vibe, "Inspire me".
+    public struct Tiles: Codable, Sendable, Hashable {
+        /// vibe or interests.
+        public var topic: String
+        public var options: [Option]
+        public var selected: [String]
+        public var multi: Bool
+        public var choose: String?
+        public var inspire: String?
+        public init(topic: String, options: [Option], selected: [String] = [], multi: Bool = true, choose: String? = nil, inspire: String? = nil) {
+            self.topic = topic; self.options = options; self.selected = selected; self.multi = multi; self.choose = choose; self.inspire = inspire
+        }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            topic = (try? c.decodeIfPresent(String.self, forKey: .topic)) ?? "interests"
+            options = ((try? c.decodeIfPresent([Option].self, forKey: .options)) ?? nil)?.filter { !$0.id.isEmpty && !$0.label.isEmpty } ?? []
+            selected = (try? c.decodeIfPresent([String].self, forKey: .selected)) ?? []
+            multi = (try? c.decodeIfPresent(Bool.self, forKey: .multi)) ?? true
+            choose = (try? c.decodeIfPresent(String.self, forKey: .choose)) ?? nil
+            inspire = (try? c.decodeIfPresent(String.self, forKey: .inspire)) ?? nil
         }
     }
 
@@ -302,6 +431,14 @@ public enum PlanUI: Codable, Sendable, Hashable {
             guard !w.months.isEmpty else { throw DecodingError.dataCorruptedError(forKey: .props, in: c, debugDescription: "no months") }
             self = .when(w)
         case "budget": self = .budget(try c.decode(Budget.self, forKey: .props))
+        case "compare":
+            let p = try c.decode(Compare.self, forKey: .props)
+            guard !p.rows.isEmpty else { throw DecodingError.dataCorruptedError(forKey: .props, in: c, debugDescription: "no months to compare") }
+            self = .compare(p)
+        case "tiles":
+            let p = try c.decode(Tiles.self, forKey: .props)
+            guard !p.options.isEmpty else { throw DecodingError.dataCorruptedError(forKey: .props, in: c, debugDescription: "no tiles") }
+            self = .tiles(p)
         default: throw DecodingError.dataCorruptedError(forKey: .type, in: c, debugDescription: "unknown widget")
         }
     }
@@ -312,11 +449,13 @@ public enum PlanUI: Codable, Sendable, Hashable {
         case .who(let p): try c.encode("who", forKey: .type); try c.encode(p, forKey: .props)
         case .when(let p): try c.encode("when", forKey: .type); try c.encode(p, forKey: .props)
         case .budget(let p): try c.encode("budget", forKey: .type); try c.encode(p, forKey: .props)
+        case .compare(let p): try c.encode("compare", forKey: .type); try c.encode(p, forKey: .props)
+        case .tiles(let p): try c.encode("tiles", forKey: .type); try c.encode(p, forKey: .props)
         }
     }
 
     public var topic: String {
-        switch self { case .who: "who"; case .when: "when"; case .budget: "budget" }
+        switch self { case .who: "who"; case .when, .compare: "when"; case .budget: "budget"; case .tiles(let t): t.topic }
     }
 
     /// A whole number, whether the JSON wrote 2 or 2.0.
@@ -335,15 +474,25 @@ public struct PlanAnswer: Sendable, Hashable {
 
     /// "I don't know" (or "Skip, suggest one"): an answer with no value.
     public static func dontKnow(_ topic: String) -> PlanAnswer { PlanAnswer(topic: topic, fields: ["dontknow": true]) }
-    public static func who(adults: Int, kids: Int, babies: Int, ages: [Int]) -> PlanAnswer {
+    public static func who(adults: Int, kids: Int, babies: Int, ages: [Int], needs: [String] = []) -> PlanAnswer {
         PlanAnswer(topic: "who", fields: ["adults": .number(Double(adults)), "kids": .number(Double(kids)), "babies": .number(Double(babies)),
-                                          "ages": .array(ages.prefix(kids).map { .number(Double($0)) })])
+                                          "ages": .array(ages.prefix(kids).map { .number(Double($0)) }), "needs": .array(needs.map { .string($0) })])
     }
     public static func month(_ ym: String, nights: Int) -> PlanAnswer { PlanAnswer(topic: "when", fields: ["month": .string(ym), "nights": .number(Double(nights))]) }
+    /// Several months: the AI compares them and asks which one before drafting. One month is a plain month answer.
+    public static func months(_ list: [String], nights: Int) -> PlanAnswer {
+        let picks = Array(list.sorted().prefix(PlanUI.When.maxPicks))
+        if picks.count == 1 { return month(picks[0], nights: nights) }
+        return PlanAnswer(topic: "when", fields: ["months": .array(picks.map { .string($0) }), "nights": .number(Double(nights))])
+    }
+    /// Tiles ticked: their ids go back (the server keeps the labels in the person's language).
+    public static func tiles(_ topic: String, ids: [String]) -> PlanAnswer { PlanAnswer(topic: topic, fields: ["ids": .array(ids.map { .string($0) })]) }
     public static func flexible(nights: Int) -> PlanAnswer { PlanAnswer(topic: "when", fields: ["flexible": true, "nights": .number(Double(nights))]) }
     public static func dates(start: String, end: String) -> PlanAnswer { PlanAnswer(topic: "when", fields: ["start_date": .string(start), "end_date": .string(end)]) }
-    public static func budget(amount: Double, perPerson: Bool) -> PlanAnswer {
-        PlanAnswer(topic: "budget", fields: ["amount": .number(amount.rounded()), "scope": .string(perPerson ? "person" : "trip")])
+    public static func budget(amount: Double, perPerson: Bool, currency: String? = nil) -> PlanAnswer {
+        var f: [String: JSON] = ["amount": .number(amount.rounded()), "scope": .string(perPerson ? "person" : "trip")]
+        if let currency, !currency.isEmpty { f["currency"] = .string(currency) }
+        return PlanAnswer(topic: "budget", fields: f)
     }
 
     public var json: JSON { .object(fields.merging(["topic": .string(topic)]) { $1 }) }
