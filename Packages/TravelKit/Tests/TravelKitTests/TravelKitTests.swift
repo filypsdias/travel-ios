@@ -683,6 +683,21 @@ final class TravelKitTests: XCTestCase {
         XCTAssertNil(j.memberRole)
     }
 
+    func testMonthTripKeepsPlansByDayNumber() throws {
+        let json = #"""
+        {"trip":{"id":13,"title":"Pirenópolis","month":"2027-10"},"members":[],"photos":[],"travellers":[],"tasks":[],
+         "items":[{"id":1,"kind":"activity","status":"idea","title":"Rua do Lazer","start_time":"19:00","day":2},
+                  {"id":2,"kind":"activity","status":"idea","title":"Igreja Matriz","start_time":"16:00","day":2},
+                  {"id":3,"kind":"activity","status":"idea","title":"Véu de Noiva","start_time":"09:30","day":1},
+                  {"id":4,"kind":"activity","status":"idea","title":"Someday"}]}
+        """#
+        let f = try Coders.decoder.decode(TripFull.self, from: Data(json.utf8))
+        XCTAssertEqual(f.days, [])
+        XCTAssertEqual(f.planDays, ["#1", "#2"])
+        XCTAssertEqual(f.items(on: "#1").map(\.title), ["Véu de Noiva"])
+        XCTAssertEqual(f.items(on: "#2").map(\.title), ["Igreja Matriz", "Rua do Lazer"], "by time")
+    }
+
     func testDecodesWalletPass() throws {
         let json = #"""
         {"trips":[{"id":4,"title":"Lisbon & Porto","destinations":"Lisbon, Porto","role":"owner","members":["Ana","Rui"],"booked_count":3,"todo_open":2,

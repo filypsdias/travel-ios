@@ -36,19 +36,19 @@ struct TripView: View {
             if model.full != nil {
                 TabView(selection: $tab) {
                     Tab(String(localized: "tab.today", defaultValue: "Today", comment: "Trip tab bar"), systemImage: "sun.max.fill", value: TripTab.today) {
-                        NavigationStack { TodayView(go: go, askOpen: $askOpen, close: close) }
+                        NavigationStack { TodayView(go: go, askOpen: $askOpen, close: close).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.plan", defaultValue: "Plan", comment: "Trip tab bar: the days and the bookings"), systemImage: "map.fill", value: TripTab.plan) {
-                        NavigationStack { PlanView(part: $planPart) }
+                        NavigationStack { PlanView(part: $planPart).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.money", defaultValue: "Money", comment: "Trip tab bar: the budget and expenses"), systemImage: "banknote.fill", value: TripTab.money) {
-                        NavigationStack { BudgetView() }
+                        NavigationStack { BudgetView().keepsTabBar() }
                     }
                     Tab(String(localized: "tab.lists", defaultValue: "Lists", comment: "Trip tab bar: checklist, packing and shopping"), systemImage: "checklist", value: TripTab.lists) {
-                        NavigationStack { ListsView(part: $listPart) }
+                        NavigationStack { ListsView(part: $listPart).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.trip", defaultValue: "Trip", comment: "Trip tab bar: people, documents, photos, notes, settings"), systemImage: "suitcase.rolling.fill", value: TripTab.trip) {
-                        NavigationStack(path: $tripPath) { TripHomeView(path: $tripPath, close: close) }
+                        NavigationStack(path: $tripPath) { TripHomeView(path: $tripPath, close: close).keepsTabBar() }
                     }
                     .badge(model.full?.warningCount ?? 0)
                 }
@@ -127,4 +127,10 @@ struct TripView: View {
         .padding(16)
         .screenBackground()
     }
+}
+
+extension View {
+    /// Each tab's first screen asks for the tab bar. Minimised on scroll it may shrink, but on iOS 26 it could stay fully
+    /// hidden after a full-screen viewer or a pushed page closed; asking again on every tab root brings it back.
+    func keepsTabBar() -> some View { toolbarVisibility(.visible, for: .tabBar) }
 }

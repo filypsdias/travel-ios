@@ -17,6 +17,8 @@ struct HomeView: View {
     @State private var sharing: TripSummary?
     @State private var codeVersion = 0
     @State private var newTrip = false
+    /// The planner opens with last time's chat only from a finished-draft notification; the + starts a new one.
+    @State private var resumePlanner = false
     @State private var manualTrip = false
     @State private var account = false
     @State private var invites: [PendingInvite] = []
@@ -64,6 +66,7 @@ struct HomeView: View {
                     }
                 case .planner:
                     open = nil
+                    resumePlanner = true
                     newTrip = true
                 case .inbox(let id):
                     // Its details, over the trips list: close a trip that's open first.
@@ -75,8 +78,8 @@ struct HomeView: View {
                     }
                 }
             }
-            .fullScreenCover(isPresented: $newTrip) {
-                PlannerView(service: service) { id in opened(id) }
+            .fullScreenCover(isPresented: $newTrip, onDismiss: { resumePlanner = false }) {
+                PlannerView(service: service, resume: resumePlanner) { id in opened(id) }
             }
             .sheet(isPresented: $manualTrip) {
                 NewTripView(service: service) { id in opened(id) }
