@@ -313,6 +313,21 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Planner2.xcresult --output-path artifacts/planner2-screenshots || true
           exit $STATUS
 
+      - name: Wallet tap and tab bar (screenshots)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Wallet.xcresult \
+            -only-testing:TravelUITests/WalletTapTests > wallet.log 2>&1
+          STATUS=$?
+          grep -E "error:|XCTAssert|failed" wallet.log | head -40
+          tail -60 wallet.log
+          xcrun xcresulttool export attachments --path artifacts/Wallet.xcresult --output-path artifacts/wallet-screenshots || true
+          exit $STATUS
+
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
@@ -334,6 +349,8 @@ jobs:
             fixes.log
             artifacts/planner2-screenshots
             planner2.log
+            artifacts/wallet-screenshots
+            wallet.log
             artifacts/screenshots
             artifacts/concierge.mov
             artifacts/concierge-screenshots

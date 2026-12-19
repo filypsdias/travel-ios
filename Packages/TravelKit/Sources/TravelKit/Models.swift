@@ -217,6 +217,8 @@ public struct Item: Codable, Sendable, Hashable, Identifiable {
     public var endDate: String?
     public var endTime: String?
     public var endTz: String?
+    /// Day number (1 = the trip's first day) for a plan made before the trip had dates; nil once it has a date.
+    public var day: Int?
     public var location: String?
     public var address: String?
     public var confirmation: String?

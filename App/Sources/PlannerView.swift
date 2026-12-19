@@ -52,9 +52,10 @@ final class PlannerModel {
     /// The demo never keeps its chat, so every demo run (and UI test) starts fresh.
     private var storeKey: String? { service.isDemo ? nil : "planner" }
 
-    init(service: any TravelService) {
+    /// `resume` reopens the chat kept from last time (a finished-draft notification); otherwise it starts from scratch.
+    init(service: any TravelService, resume: Bool = false) {
         self.service = service
-        if let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
+        if resume, let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
             messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
             brief = s.brief; ui = s.ui; assumed = s.assumed ?? []
             // A draft still running when the app was closed: keep waiting for it (`resume()` picks it up).
@@ -322,9 +323,9 @@ struct PlannerView: View {
         }
     }
 
-    init(service: any TravelService, created: @escaping (Int) -> Void) {
+    init(service: any TravelService, resume: Bool = false, created: @escaping (Int) -> Void) {
         self.service = service; self.created = created
-        _model = State(initialValue: PlannerModel(service: service))
+        _model = State(initialValue: PlannerModel(service: service, resume: resume))
     }
 
     let ideas: [(icon: String, text: String, tint: Color)] = [

@@ -15,7 +15,7 @@ struct DaysView: View {
 
     var body: some View {
         if let full = model.full {
-            let days = full.days
+            let days = full.planDays
             VStack(spacing: 0) {
                 map(full)
                     .frame(height: 300)
@@ -39,7 +39,7 @@ struct DaysView: View {
                 .tabViewStyle(.page(indexDisplayMode: .never))
             }
             .screenBackground()
-            .navigationTitle(day.isEmpty ? String(localized: "Days") : Fmt.longDate(day))
+            .navigationTitle(day.isEmpty ? String(localized: "Days") : day.hasPrefix("#") ? String(localized: "Day \(dayIndex(full, day))") : Fmt.longDate(day))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if model.canEdit {
@@ -48,13 +48,16 @@ struct DaysView: View {
                     }
                 }
             }
-            .onAppear { if day.isEmpty { day = full.currentDay() ?? "" } }
+            .onAppear { if day.isEmpty { day = full.currentDay() ?? full.planDays.first ?? "" } }
             .task(id: day) { await flyRoute(full) }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: day).environment(model) }
             .sensoryFeedback(.selection, trigger: day)
         }
     }
+
+    /// 1 for the trip's first day.
+    func dayIndex(_ full: TripFull, _ d: String) -> Int { (full.planDays.firstIndex(of: d) ?? 0) + 1 }
 
     func stops(_ full: TripFull) -> [Item] {
         full.items(on: day).filter { $0.lat != nil && $0.lng != nil }
@@ -138,7 +141,7 @@ struct DaysView: View {
 
     func dayPage(_ full: TripFull, _ d: String) -> some View {
         let items = full.items(on: d)
-        let index = (full.days.firstIndex(of: d) ?? 0) + 1
+        let index = dayIndex(full, d)
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
@@ -151,7 +154,7 @@ struct DaysView: View {
                     EmptyState(symbol: "sun.horizon.fill", title: "A free day", text: "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.")
                 }
                 ForEach(items) { item in
-                    Button { openItem = item } label: { PlanRow(item: item, day: d) }
+                    Button { openItem = item } label: { PlanRow(item: item, day: d.hasPrefix("#") ? nil : d) }
                         .buttonStyle(.press)
                         .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
                 }

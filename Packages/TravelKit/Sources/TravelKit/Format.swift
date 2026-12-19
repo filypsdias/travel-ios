@@ -133,9 +133,21 @@ public enum Fmt {
 public extension TripFull {
     var days: [String] { Fmt.days(from: trip.startDate, to: trip.endDate) }
 
-    /// Plans on a day, by time. Stays and car rentals also show on the days they span.
+    /// "#1", "#2"… for a trip that only has a month: the planner's plans keep their day number until the trip has dates.
+    var numberedDays: [String] {
+        guard days.isEmpty, let last = items.compactMap(\.day).max(), last >= 1 else { return [] }
+        return (1...last).map { "#\($0)" }
+    }
+
+    /// The dates of the trip, or its numbered days while it has none.
+    var planDays: [String] { days.isEmpty ? numberedDays : days }
+
+    /// Plans on a day, by time. Stays and car rentals also show on the days they span. A numbered day ("#2") has the plans kept by that number.
     func items(on day: String) -> [Item] {
-        items.filter { i in
+        if day.hasPrefix("#"), let n = Int(day.dropFirst()) {
+            return items.filter { $0.status != .cancelled && $0.startDate == nil && $0.day == n }.sorted { ($0.startTime ?? "99") < ($1.startTime ?? "99") }
+        }
+        return items.filter { i in
             guard i.status != .cancelled, let s = i.startDate else { return false }
             if s == day { return true }
             if (i.kind == .hotel || i.kind == .car), let e = i.endDate { return s < day && day <= e }

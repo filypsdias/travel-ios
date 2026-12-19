@@ -509,6 +509,9 @@ struct BoardingPassScreen: View {
     /// The pass the pager rests on; follows `trip`, and a swipe moves it first.
     @State private var visible: Int?
     @State private var paging = false
+    /// False until the pager has been moved to the tapped pass. Its first layout reports the first pass as visible
+    /// (a starting scroll position isn't applied before layout), which must not switch the open trip.
+    @State private var placed = false
 
     init(trip: TripSummary, ordered: [TripSummary], service: any TravelService, ns: Namespace.ID, matched: Bool, codeVersion: Int,
          back: @escaping () -> Void, open: @escaping () -> Void, share: @escaping () -> Void, switchTo: @escaping (TripSummary) -> Void) {
@@ -585,6 +588,7 @@ struct BoardingPassScreen: View {
 
     /// Every pass side by side in wallet order; the open one in the middle, its neighbours peeking at the edges.
     var pager: some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Self.pageSpacing) {
                 ForEach(ordered) { t in
@@ -628,11 +632,18 @@ struct BoardingPassScreen: View {
             }
         }
         .accessibilityIdentifier("passPager")
+        .onAppear {
+            // Start on the pass that was tapped, not the first one.
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { proxy.scrollTo(trip.id, anchor: .center); visible = trip.id }
+            Task { try? await Task.sleep(for: .milliseconds(400)); placed = true }
+        }
+        }
     }
 
     /// The pager came to rest on another pass: that trip is now the open one.
     func settle() {
-        guard let visible, visible != trip.id, let t = ordered.first(where: { $0.id == visible }) else { return }
+        guard placed, let visible, visible != trip.id, let t = ordered.first(where: { $0.id == visible }) else { return }
         switchTo(t)
     }
 
