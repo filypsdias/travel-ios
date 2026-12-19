@@ -602,7 +602,7 @@ struct EditProfileView: View {
         busy = true; error = nil
         defer { busy = false }
         if (month == 0) != (day == 0) { withAnimation { error = String(localized: "Pick both a day and a month, or neither.") }; return }
-        let body: Body = [
+        let body: [String: JSON] = [
             "name": .string(name.trimmingCharacters(in: .whitespacesAndNewlines)),
             "home_city": .text(city.trimmingCharacters(in: .whitespacesAndNewlines)),
             "home_airport": .text(airport),
