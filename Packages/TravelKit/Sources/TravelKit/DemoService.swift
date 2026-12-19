@@ -57,27 +57,27 @@ public actor DemoService: TravelService {
             DemoData.wallet(TripSummary(id: p.trip.id, title: p.trip.title, destinations: p.trip.destinations, startDate: p.trip.startDate, endDate: p.trip.endDate, travelers: p.trip.travelers,
                         role: .owner, itemCount: p.items.count, photoCount: 0, memberCount: 1, cover: nil, docWarnings: nil, suggestions: 0), p, me: user)
         }
-        return (made + [DemoData.wallet(TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
+        return DemoStrings.apply((made + [DemoData.wallet(TripSummary(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, travelers: 4, role: .owner,
                             itemCount: full.items.count, photoCount: full.photos.count, memberCount: full.members.count, cover: t.cover,
                             docWarnings: DocWarnings(bad: 0, warn: full.warningCount), suggestions: 0, headerMode: t.headerMode, headerCredit: t.headerCredit), full, me: user),
                 DemoData.pastTrip]
             + extras
             + (left ? [] : [DemoData.summary(shared, me: user)])
             + joined.map { DemoData.summary(DemoData.joinedTrip($0, me: user), me: user) }
-        ).filter { !removed.contains($0.id) }
+        ).filter { !removed.contains($0.id) })
     }
     public func trip(_ id: Int) async throws -> TripFull {
-        if id == shared.trip.id && !left { return shared }
-        if let j = joined.first(where: { $0.trip.id == id }) { return DemoData.joinedTrip(j, me: user) }
+        if id == shared.trip.id && !left { return DemoStrings.apply(shared) }
+        if let j = joined.first(where: { $0.trip.id == id }) { return DemoStrings.apply(DemoData.joinedTrip(j, me: user)) }
         if let p = planned[id] {
             for g in p.goals ?? [] where g.status == .working { try advance(g.id) }
-            return planned[id] ?? p
+            return DemoStrings.apply(planned[id] ?? p)
         }
         for g in full.goals ?? [] where g.status == .working { try advance(g.id) }
         // Dismissed suggestions are kept for Undo but, as on the server, not listed.
         var f = full
         f.shopping = visibleShopping; f.tasks = visibleTasks
-        return f
+        return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws {
@@ -143,7 +143,7 @@ public actor DemoService: TravelService {
     }
     public func deleteItem(_ id: Int) async throws { full.items.removeAll { $0.id == id } }
 
-    public func budget(trip: Int) async throws -> BudgetData { budgetData }
+    public func budget(trip: Int) async throws -> BudgetData { DemoStrings.apply(budgetData) }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData {
         let amount = body["amount"]?.number ?? 0, cur = body["currency"]?.string ?? "BRL"
         let brl = cur == "USD" ? amount * (full.fx?.rate ?? 5.4) * 1.035 : amount
@@ -390,7 +390,7 @@ public actor DemoService: TravelService {
             plannerNeeds = DemoPlanner.needs.filter { ids.contains($0.id) }.map(\.label)
         }
         r.brief = DemoPlanner.brief(r.draft ?? current, needs: plannerNeeds)
-        return r
+        return DemoStrings.apply(r)
     }
     /// What the family needs (stroller, naps…), kept for the brief's Who like the server's brief does.
     var plannerNeeds: [String] = []
@@ -422,7 +422,7 @@ public actor DemoService: TravelService {
     // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
     public func cards(trip: Int) async throws -> [ProactiveCard] {
         guard trip == full.trip.id else { return [] }
-        return demoCards.filter { $0.status != "dismissed" }
+        return DemoStrings.apply(demoCards.filter { $0.status != "dismissed" })
     }
     public func applyCard(trip: Int, card: String) async throws -> ProactiveCard {
         guard let i = demoCards.firstIndex(where: { $0.id == card }), demoCards[i].canApply, let a = demoCards[i].action else {
@@ -451,11 +451,11 @@ public actor DemoService: TravelService {
     }
     public func inbox() async throws -> InboxList {
         let items = inboxItems()
-        return InboxList(items: items, unread: items.filter { !$0.read }.count)
+        return DemoStrings.apply(InboxList(items: items, unread: items.filter { !$0.read }.count))
     }
     public func inboxItem(_ id: Int) async throws -> InboxItem {
         guard let i = inboxItems().first(where: { $0.id == id }) else { throw APIError(status: 404, message: "This notification has expired or was removed.") }
-        return i
+        return DemoStrings.apply(i)
     }
     public func readInbox(_ id: Int) async throws -> Int {
         var items = inboxItems()

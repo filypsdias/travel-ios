@@ -47,6 +47,8 @@ final class StoreScreensTests: XCTestCase {
 
     func launch(_ language: String, _ locale: String) {
         app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        // The demo trip's own texts in this language too (StoreDemoStrings), not only the app's.
+        app.launchEnvironment["TRIPOLA_DEMO_STRINGS"] = StoreDemoStrings.json(language)
         app.launch()
     }
 
