@@ -61,12 +61,14 @@ final class WalletTapTests: XCTestCase {
         for _ in 0..<4 { app.swipeUp(velocity: .fast); pause(0.6) }
         shot("w10-today-scrolled-down")
         XCTAssertTrue(bar.exists, "The tab bar is still there, minimised at most")
-        // Scroll back up gently: a fast swipe at the top pulls the trip closed (that's the wallet's pull-down).
+        // Scroll back up a little at a time: at the very top, a pull down closes the trip (the zoom transition's swipe to dismiss).
         let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-        for _ in 0..<6 {
-            if bar.exists, bar.buttons.count >= tabs, bar.buttons.element(boundBy: 0).isHittable { break }
-            mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)))
+        for step in 0..<4 {
+            if bar.exists, bar.buttons.count >= tabs { break }
+            mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.53)))
             pause(0.8)
+            shot(String(format: "w10-%d-up", step + 1))
+            if app.buttons["openTrip"].exists { break }
         }
         XCTAssertFalse(app.buttons["openTrip"].exists, "Still inside the trip, not back in the wallet")
         pause(1)
