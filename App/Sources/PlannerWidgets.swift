@@ -273,6 +273,9 @@ struct BudgetWidget: View {
     @State private var perPerson: Bool
     @State private var typing = false
     @State private var digits = ""
+    /// What the field shows: `digits` masked as money. Kept as its own state and rewritten on every change,
+    /// because a field reformatted only through its binding keeps showing the raw keystrokes ("780000").
+    @State private var masked = ""
     @FocusState private var focused: Bool
 
     init(props: PlanUI.Budget, send: @escaping (String, PlanAnswer) -> Void) {
@@ -395,7 +398,12 @@ struct BudgetWidget: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 currencyMenu
                 if typing {
-                    TextField("0", text: Binding(get: { MoneyMask.format(digits) }, set: { digits = MoneyMask.digits($0) }))
+                    TextField("0", text: $masked)
+                        .onChange(of: masked) { _, text in
+                            digits = MoneyMask.digits(text)
+                            let shown = MoneyMask.format(digits)
+                            if shown != text { masked = shown }
+                        }
                         .keyboardType(.numberPad)
                         .focused($focused)
                         .onAppear { focused = true }
@@ -412,6 +420,7 @@ struct BudgetWidget: View {
                 } else {
                     Button {
                         digits = MoneyMask.digits(for: amount)
+                        masked = MoneyMask.format(digits)
                         typing = true
                         focused = true
                     } label: {
