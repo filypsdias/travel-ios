@@ -86,7 +86,7 @@ struct HomeView: View {
                 NewTripView(service: service) { id in opened(id) }
                     .presentationDetents([.large])
             }
-            .sheet(isPresented: $account) { AccountView(service: service) }
+            .sheet(isPresented: $account, onDismiss: { app.rebuildForLanguage() }) { AccountView(service: service) }
             .sheet(isPresented: $profile) { ProfileView(service: service) }
             .sheet(item: $inbox, onDismiss: { Task { await loadUnread() } }) { sheet in
                 InboxView(service: service, start: sheet.detail) { trip, section in

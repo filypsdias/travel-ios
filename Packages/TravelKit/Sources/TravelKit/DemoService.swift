@@ -554,6 +554,24 @@ public actor DemoService: TravelService {
     }
     public func forgotPassword(email: String) async throws {}
     public func sendVerifyEmail() async throws -> VerifySend { .sent }
+    public func setLanguage(_ code: String) async throws { user.lang = code }
+
+    /// Made-up photos, ratings and links, the same for a place every time (the demo never asks a real service).
+    public func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo {
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        let covers = ["asset:cover-orlando", "asset:cover-miami", "asset:cover-lisbon"]
+        return PlacesInfo(source: "demo", places: places.prefix(20).map { q in
+            let seed = q.name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+            let slug = q.name.lowercased().filter { $0.isLetter || $0.isNumber }
+            return PlaceInfo(name: q.name, area: q.area, photo: covers[seed % covers.count], photoCredit: "Tripola demo",
+                             rating: 4.1 + Double(seed % 8) / 10, reviews: 120 + seed % 4800, priceLevel: 1 + seed % 3,
+                             website: "https://example.com/\(slug)", phone: "+1 407 555 01\(10 + seed % 89)", address: q.area.isEmpty ? destination : q.area,
+                             lat: q.lat, lng: q.lng, googleMapsUrl: nil, wikiUrl: "https://en.wikipedia.org/wiki/\(q.name.replacingOccurrences(of: " ", with: "_"))",
+                             summary: Fmt.text("A favourite with families: easy to reach, with space for a stroller."),
+                             openHours: ["Mon–Fri 9:00 – 18:00", "Sat–Sun 10:00 – 17:00"])
+        })
+    }
+
     public func setAIConsent(_ on: Bool) async throws -> User { var u = user; u.aiConsent = on; return u }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult { PairResult(token: "demo", user: user) }
 
@@ -888,7 +906,9 @@ public enum DemoData {
 /// in the same order, and drafts made-up but real-world places. Costs are invented estimates.
 public enum DemoPlanner {
     static func place(_ name: String, _ kind: String, _ area: String, _ time: String, _ min: Int, _ why: String, _ cost: Double, _ lat: Double, _ lng: Double) -> PlanPlace {
-        PlanPlace(name: name, kind: kind, area: area, time: time, durationMin: min, why: why, estCostBrl: cost, lat: lat, lng: lng)
+        // Food places say which meal they're for, as the server's drafts do since TestFlight round 1.
+        let meal = kind == "food" ? (time < "11:00" ? "breakfast" : time < "16:00" ? "lunch" : "dinner") : nil
+        return PlanPlace(name: name, kind: kind, area: area, time: time, durationMin: min, why: why, estCostBrl: cost, lat: lat, lng: lng, meal: meal)
     }
 
     static let alternates = [

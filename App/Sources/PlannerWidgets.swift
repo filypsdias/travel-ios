@@ -171,8 +171,10 @@ struct WhenWidget: View {
         // Exact dates start in the chosen month (or the first one offered), as long as the chosen nights.
         let first = Fmt.date(String((props.month ?? props.months.first?.value ?? "").prefix(7)) + "-01")
             ?? Calendar.current.date(byAdding: .month, value: 1, to: Date()) ?? Date()
-        _start = State(initialValue: first)
-        _end = State(initialValue: Calendar.current.date(byAdding: .day, value: props.nights, to: first) ?? first)
+        // An answer being edited brings its own dates back.
+        let from = Fmt.date(props.start) ?? first
+        _start = State(initialValue: from)
+        _end = State(initialValue: Fmt.date(props.end).map { max($0, from) } ?? Calendar.current.date(byAdding: .day, value: props.nights, to: from) ?? from)
     }
 
     var line: String {

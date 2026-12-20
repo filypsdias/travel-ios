@@ -149,7 +149,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
 
     /// The app's language, so what the server writes (review summaries, AI replies, errors) comes back in it.
-    static var language: String { Bundle.main.preferredLocalizations.first.map { $0 == "Base" ? "en" : $0 } ?? "en" }
+    /// The language picked in the app (AppLanguage) wins over the iPhone's.
+    static var language: String { AppLanguage.chosen ?? Bundle.main.preferredLocalizations.first.map { $0 == "Base" ? "en" : $0 } ?? "en" }
 
     struct Trips: Decodable { var trips: [TripSummary] }
     struct Tasks: Decodable { var tasks: [TripTask] }
@@ -427,6 +428,19 @@ public final class LiveService: TravelService, @unchecked Sendable {
             throw APIError.offline
         }
     }
+    public func setLanguage(_ code: String) async throws {
+        try await write("PATCH", "/api/me", ["lang": .string(code)])
+    }
+
+    public func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo {
+        let list = JSON.array(places.prefix(20).map { p in
+            var o: [String: JSON] = ["name": .string(p.name), "area": .string(p.area)]
+            if let lat = p.lat, let lng = p.lng { o["lat"] = .number(lat); o["lng"] = .number(lng) }
+            return .object(o)
+        })
+        return try await write("POST", "/api/places/info", ["destination": .string(destination), "lang": .string(Self.language), "places": list], as: PlacesInfo.self)
+    }
+
     public func setAIConsent(_ on: Bool) async throws -> User {
         struct Box: Decodable { var user: User }
         return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", nil, as: Box.self).user

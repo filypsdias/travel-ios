@@ -13,7 +13,12 @@ final class PlannerModel {
         var messages: [ChatMessage]; var draft: PlanDraft?; var chips: [String]; var multi: Bool?
         var brief: PlanBrief?; var ui: PlanUI?; var assumed: [String]?; var job: String?
         var mustLabels: MustLabels?
+        var answered: [String: Answered]?
     }
+
+    /// The question a widget tap answered and the answer, by the id of the chat line it became: "Edit answer"
+    /// shows that widget again, filled in.
+    struct Answered: Codable { var ui: PlanUI; var answer: PlanAnswer }
 
     /// A turn to send again from the Try again chip.
     struct Retry { var text: String; var answer: PlanAnswer?; var edit: String? }
@@ -32,6 +37,9 @@ final class PlannerModel {
     var assumed: [String] = []
     /// The must-see widgets' last labels, for the 📌 Yours / ♥ Liked badges on the draft.
     var mustLabels = MustLabels()
+    var answered: [String: Answered] = [:]
+    /// Photos, stars and opening hours for the draft's places, by `key` (POST /api/places/info).
+    var info: [String: PlaceInfo] = [:]
     var thinking = false
     /// The server's turn being waited for (travel #120): asked about every 1.5 s, also after coming back to the app.
     var job: String?
@@ -52,6 +60,13 @@ final class PlannerModel {
     /// The question as it was before the running turn, so a failed turn can put it back.
     @ObservationIgnored private var before: (chips: [String], multi: Bool, ui: PlanUI?, brief: PlanBrief?)?
     @ObservationIgnored private var asked: Retry?
+    /// An answer being edited: its line and answer before, to put back if the turn fails.
+    @ObservationIgnored private var undoEdit: (id: UUID, content: String, answered: Answered?)?
+    @ObservationIgnored private var infoAsked: Set<String> = []
+    /// An edited answer while a question was still open: the reply (usually that question again) takes its place.
+    @ObservationIgnored private var swapReply = false
+    /// The chat before a typed line was edited, put back if the new turn fails.
+    @ObservationIgnored private var undoText: (messages: [ChatMessage], answered: [String: Answered])?
     /// The demo never keeps its chat, so every demo run (and UI test) starts fresh.
     private var storeKey: String? { service.isDemo ? nil : "planner" }
 
@@ -61,6 +76,7 @@ final class PlannerModel {
         if resume, let k = storeKey, let data = UserDefaults.standard.data(forKey: k), let s = try? JSONDecoder().decode(Saved.self, from: data) {
             messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
             brief = s.brief; ui = s.ui; assumed = s.assumed ?? []; mustLabels = s.mustLabels ?? MustLabels()
+            answered = s.answered ?? [:]
             // A draft still running when the app was closed: keep waiting for it (`resume()` picks it up).
             if let j = s.job { job = j; thinking = true }
         }
@@ -72,12 +88,13 @@ final class PlannerModel {
         guard let k = storeKey else { return }
         if messages.isEmpty && draft == nil { UserDefaults.standard.removeObject(forKey: k); return }
         if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi,
-                                                                brief: brief, ui: ui, assumed: assumed, job: job, mustLabels: mustLabels)) { UserDefaults.standard.set(data, forKey: k) }
+                                                                brief: brief, ui: ui, assumed: assumed, job: job, mustLabels: mustLabels, answered: answered)) { UserDefaults.standard.set(data, forKey: k) }
     }
 
     func reset() {
         poller?.cancel(); poller = nil
         messages = []; draft = nil; chips = []; multi = false; brief = nil; ui = nil; assumed = []; error = nil; tried = []; mustLabels = MustLabels()
+        answered = [:]; info = [:]; infoAsked = []
         job = nil; progress = nil; retry = nil; thinking = false
         save()
     }
@@ -91,8 +108,11 @@ final class PlannerModel {
         // Kept so a failed turn puts the question back as it was.
         before = (chips: chips, multi: multi, ui: ui, brief: brief)
         asked = Retry(text: q, answer: answer, edit: edit)
+        undoEdit = nil
         withAnimation(Theme.spring) {
-            messages.append(ChatMessage(role: "user", content: q))
+            let m = ChatMessage(role: "user", content: q)
+            messages.append(m)
+            if let answer, let ui, ui.topic == answer.topic { answered[m.id.uuidString] = Answered(ui: ui, answer: answer) }
             if let answer, let b = brief, let mark = Self.mark(answer, line: q, ui: ui) { brief = b.marking(answer.topic, label: mark) }
             chips = []; multi = false; ui = nil; assumed = []; error = nil; retry = nil; progress = nil; thinking = true
         }
@@ -106,6 +126,43 @@ final class PlannerModel {
             fail(error, again: false)
             return false
         }
+    }
+
+    /// "Edit answer" on a widget line: the line changes in place, later answers stay, and the new answer goes to
+    /// the server, which applies it and drafts the days again (as the web does, web/src/components/Planner.tsx).
+    func editAnswer(_ id: UUID, line: String, answer: PlanAnswer, ui answeredUI: PlanUI) async {
+        let q = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !thinking, let i = messages.firstIndex(where: { $0.id == id }) else { return }
+        before = (chips: chips, multi: multi, ui: ui, brief: brief)
+        asked = nil
+        undoEdit = (id: id, content: messages[i].content, answered: answered[id.uuidString])
+        swapReply = messages.last?.role == "assistant" && ui != nil
+        withAnimation(Theme.spring) {
+            messages[i].content = q
+            answered[id.uuidString] = Answered(ui: answeredUI, answer: answer)
+            if let b = brief, let mark = Self.mark(answer, line: q, ui: answeredUI) { brief = b.marking(answer.topic, label: mark) }
+            chips = []; multi = false; ui = nil; assumed = []; error = nil; retry = nil; progress = nil; thinking = true
+        }
+        do {
+            let j = try await service.plannerStart(messages: messages, draft: draft, brief: brief, answer: answer, edit: nil)
+            job = j.job
+            save()
+            handle(j)
+        } catch {
+            fail(error, again: false)
+        }
+    }
+
+    /// "Edit" on a typed line: it and everything after it go, and the planner carries on from the new words.
+    func editText(_ id: UUID, to text: String) async {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, !thinking, let i = messages.firstIndex(where: { $0.id == id }) else { return }
+        undoText = (messages, answered)
+        withAnimation(Theme.spring) {
+            for m in messages[i...] { answered[m.id.uuidString] = nil }
+            messages.removeSubrange(i...)
+        }
+        _ = await send(q)
     }
 
     /// The brief chip's label for picks just sent, so interests (and needs under Who) show ✓ at once (travel #121);
@@ -181,8 +238,11 @@ final class PlannerModel {
     }
 
     private func finish(_ r: PlanReply) {
-        job = nil; poller = nil; before = nil
+        job = nil; poller = nil; before = nil; undoEdit = nil; undoText = nil
+        let swap = swapReply
+        swapReply = false
         withAnimation(Theme.spring) {
+            if swap, messages.last?.role == "assistant" { messages.removeLast() }
             messages.append(ChatMessage(role: "assistant", content: r.reply))
             chips = r.chips ?? []
             multi = r.multi ?? false
@@ -196,7 +256,30 @@ final class PlannerModel {
             thinking = false
         }
         save()
-        Task { await locate() }
+        Task { await locate(); await loadInfo() }
+    }
+
+    /// Photos, stars, prices and hours for the draft's places, 20 at a time, each place asked once.
+    /// Kept for this chat only; a failure just leaves the cards plain.
+    func loadInfo() async {
+        guard let d = draft else { return }
+        var seen = Set<String>()
+        let want = d.days.flatMap(\.places).filter { p in
+            let k = Self.key(p)
+            return !infoAsked.contains(k) && seen.insert(k).inserted
+        }.map { PlaceQuery(name: $0.name, area: $0.area, lat: $0.lat, lng: $0.lng) }
+        guard !want.isEmpty else { return }
+        for q in want { infoAsked.insert(q.key) }
+        let destination = d.destination
+        for start in stride(from: 0, to: want.count, by: 20) {
+            let batch = Array(want[start..<min(start + 20, want.count)])
+            guard let r = try? await service.placesInfo(destination: destination, places: batch) else {
+                for q in batch { infoAsked.remove(q.key) }
+                continue
+            }
+            let got = r.byKey(batch)
+            withAnimation(.smooth) { info.merge(got) { _, new in new } }
+        }
     }
 
     /// The turn failed: its message comes out, the question goes back, and (when it got going) Try again resends it.
@@ -204,9 +287,17 @@ final class PlannerModel {
         if let e = error as? APIError, e.isSignedOut { signedOut = true }
         job = nil; poller = nil
         // After reopening the app the turn isn't in memory any more: its message is the last one.
-        let redo = again ? asked ?? messages.last.flatMap { $0.role == "user" ? Retry(text: $0.content) : nil } : nil
+        let redo = undoEdit != nil || undoText != nil ? nil : again ? asked ?? messages.last.flatMap { $0.role == "user" ? Retry(text: $0.content) : nil } : nil
         withAnimation {
-            if messages.last?.role == "user" { messages.removeLast() }
+            if let u = undoEdit, let i = messages.firstIndex(where: { $0.id == u.id }) {
+                // An edited answer that didn't go through: the line and answer go back as they were.
+                messages[i].content = u.content
+                answered[u.id.uuidString] = u.answered
+                if let b = before { chips = b.chips; multi = b.multi; ui = b.ui; brief = b.brief }
+            } else if let u = undoText {
+                // An edited typed line that didn't go through: the chat as it was before the edit.
+                messages = u.messages; answered = u.answered
+            } else if messages.last?.role == "user" { messages.removeLast() }
             self.error = error.localizedDescription
             if let b = before, asked?.answer != nil || asked?.edit != nil { chips = b.chips; multi = b.multi; ui = b.ui }
             if let b = before, asked?.answer != nil { brief = b.brief }
@@ -215,6 +306,8 @@ final class PlannerModel {
             thinking = false
         }
         before = nil
+        undoEdit = nil; undoText = nil
+        swapReply = false
         save()
     }
 
@@ -319,6 +412,12 @@ struct PlannerView: View {
     /// Bumped when the must-see cards open their recap (local, no new message): the chat scrolls to its last button.
     @State private var recapOpened = 0
     @State private var camera: MapCameraPosition = .automatic
+    /// Your own line tapped (shows "Edit answer"), the one being edited, and the new words for a typed line.
+    @State private var tapped: UUID?
+    @State private var editing: UUID?
+    @State private var editWords = ""
+    /// The place card opened in the detail sheet.
+    @State private var opened: PlaceSheet?
     @FocusState private var focused: Bool
 
     enum Tab: String, CaseIterable {
@@ -384,13 +483,17 @@ struct PlannerView: View {
                 NewTripView(service: service) { id in dismiss(); created(id) }
                     .presentationDetents([.large])
             }
+            .sheet(item: $opened) { o in
+                PlaceDetailSheet(sheet: PlaceSheet(id: o.id, place: o.place, info: model.info[PlannerModel.key(o.place)] ?? o.info), service: service, currency: model.draft?.currency)
+                    .presentationDetents([.medium, .large])
+            }
             .onChange(of: model.hasDays) { _, has in
                 if has { withAnimation(Theme.spring) { tab = .plan } }
             }
             .onChange(of: model.signedOut) { _, out in
                 if out { dismiss(); Task { await app.signOut() } }
             }
-            .task { model.resume(); await model.locate() }
+            .task { model.resume(); await model.locate(); await model.loadInfo() }
             // Backgrounded: stop asking about the draft (no "offline"); back: pick it up again.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { model.resume() } else if phase == .background { model.pause() }
@@ -406,7 +509,13 @@ struct PlannerView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if model.messages.isEmpty { hero }
-                    ForEach(model.messages) { m in bubble(m).id(m.id) }
+                    ForEach(Array(model.messages.enumerated()), id: \.element.id) { n, m in
+                        VStack(alignment: .trailing, spacing: 8) {
+                            bubble(m, n)
+                            if m.role == "user" { editor(m) }
+                        }
+                        .id(m.id)
+                    }
                     if model.thinking { drafting }
                     if let e = model.error {
                         Label(e, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
@@ -424,7 +533,7 @@ struct PlannerView: View {
                     }
                     // The widget for the question replaces its chips; the chips stay for a widget this app can't draw.
                     if let ui = model.ui, !model.thinking {
-                        widget(ui)
+                        widget(ui) { line, a in reply(line, answer: a) }
                             .id("widget-\(model.messages.count)")
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
                     } else if model.multi && !model.chips.isEmpty && !model.thinking {
@@ -621,17 +730,108 @@ struct PlannerView: View {
         .padding(.vertical, 4)
     }
 
-    func bubble(_ m: ChatMessage) -> some View {
+    @ViewBuilder
+    func bubble(_ m: ChatMessage, _ n: Int) -> some View {
         let mine = m.role == "user"
-        return Text(LocalizedStringKey(m.content))
+        let text = Text(LocalizedStringKey(m.content))
             .font(Theme.body)
             .foregroundStyle(mine ? .white : Theme.ink)
             .padding(.horizontal, 14).padding(.vertical, 10)
             .background(mine ? Theme.blue : .white, in: .rect(cornerRadius: 18))
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
-            .padding(mine ? .leading : .trailing, 40)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+        if mine {
+            // Your own line: a tap shows "Edit answer" under it, a long press offers it in a menu.
+            text
+                .opacity(editing == m.id ? 0.55 : 1)
+                .contentShape(.rect(cornerRadius: 18))
+                .onTapGesture { guard !model.thinking, editing == nil else { return }; withAnimation(Theme.spring) { tapped = tapped == m.id ? nil : m.id } }
+                .contextMenu {
+                    Button("Edit answer", systemImage: "pencil") { startEdit(m) }.disabled(model.thinking)
+                    Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = m.content }
+                }
+                .accessibilityIdentifier("myBubble-\(n)")
+                .accessibilityAction(named: Text("Edit answer")) { startEdit(m) }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, 40)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else {
+            text
+                .textSelection(.enabled)
+                .accessibilityIdentifier("bubble-\(n)")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, 40)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    func startEdit(_ m: ChatMessage) {
+        guard !model.thinking else { return }
+        withAnimation(Theme.spring) { tapped = nil; editing = m.id; editWords = m.content }
+    }
+
+    func stopEdit() { withAnimation(Theme.spring) { editing = nil; editWords = "" } }
+
+    /// Under your own line: the "Edit answer" button after a tap, then the editor. A widget answer shows the same
+    /// widget again, filled in with what you picked; a typed line becomes a text field.
+    @ViewBuilder
+    func editor(_ m: ChatMessage) -> some View {
+        if editing == m.id {
+            if let a = model.answered[m.id.uuidString] {
+                VStack(alignment: .leading, spacing: 8) {
+                    widget(a.ui.prefilled(with: a.answer)) { line, answer in
+                        stopEdit()
+                        if let answer {
+                            Task { await model.editAnswer(m.id, line: line, answer: answer, ui: a.ui) }
+                        } else {
+                            Task { await model.editText(m.id, to: line) }
+                        }
+                    }
+                    .id("edit-\(m.id)")
+                    cancelEdit
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("answerEditor")
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    TextField("Your message", text: $editWords, axis: .vertical)
+                        .lineLimit(1...5)
+                        .padding(12)
+                        .background(.white, in: .rect(cornerRadius: 14))
+                        .accessibilityIdentifier("editText")
+                    if model.messages.last?.id != m.id {
+                        Label("Messages after this one are removed and the planner picks up from here.", systemImage: "exclamationmark.triangle")
+                            .font(Theme.small).foregroundStyle(Theme.orange)
+                    }
+                    HStack {
+                        cancelEdit
+                        Spacer()
+                        Button("Save") {
+                            let words = editWords
+                            stopEdit()
+                            Task { await model.editText(m.id, to: words) }
+                        }
+                        .buttonStyle(.glassProminent)
+                        .disabled(editWords.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || editWords == m.content)
+                        .accessibilityIdentifier("editSave")
+                    }
+                }
+                .padding(.leading, 40)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        } else if tapped == m.id {
+            Button { startEdit(m) } label: {
+                Label("Edit answer", systemImage: "pencil").font(.system(size: 14, weight: .semibold))
+            }
+            .buttonStyle(.glass)
+            .accessibilityIdentifier("editAnswer")
+            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .topTrailing)))
+        }
+    }
+
+    var cancelEdit: some View {
+        Button("Cancel", role: .cancel) { stopEdit() }
+            .font(.system(size: 15, weight: .medium))
+            .accessibilityIdentifier("editCancel")
     }
 
     var inputBar: some View {
@@ -763,16 +963,16 @@ struct PlannerView: View {
     }
 
     @ViewBuilder
-    func widget(_ ui: PlanUI) -> some View {
+    func widget(_ ui: PlanUI, done: @escaping (String, PlanAnswer?) -> Void) -> some View {
         switch ui {
-        case .who(let p): WhoWidget(props: p) { line, a in reply(line, answer: a) }
-        case .when(let p): WhenWidget(props: p) { line, a in reply(line, answer: a) }
-        case .budget(let p): BudgetWidget(props: p) { line, a in reply(line, answer: a) }
-        case .compare(let p): CompareWidget(props: p) { line, a in reply(line, answer: a) }
-        case .tiles(let p): TilesWidget(props: p) { line, a in reply(line, answer: a) }
+        case .who(let p): WhoWidget(props: p) { done($0, $1) }
+        case .when(let p): WhenWidget(props: p) { done($0, $1) }
+        case .budget(let p): BudgetWidget(props: p) { done($0, $1) }
+        case .compare(let p): CompareWidget(props: p) { done($0, $1) }
+        case .tiles(let p): TilesWidget(props: p) { done($0, $1) }
         case .mustPick(let p):
-            MustPickWidget(props: p, search: { q in (try? await service.plannerMustSeeSearch(destination: p.destination, query: q)) ?? [] }) { line, a in reply(line, answer: a) }
-        case .mustCards(let p): MustCardsWidget(props: p, onRecap: { recapOpened += 1 }) { line, a in reply(line, answer: a) }
+            MustPickWidget(props: p, search: { q in (try? await service.plannerMustSeeSearch(destination: p.destination, query: q)) ?? [] }) { done($0, $1) }
+        case .mustCards(let p): MustCardsWidget(props: p, onRecap: { recapOpened += 1 }) { done($0, $1) }
         }
     }
 
@@ -948,15 +1148,30 @@ struct PlannerView: View {
     }
 
     func placeRow(_ di: Int, _ pi: Int, _ p: PlanPlace) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            KindIcon(kind: ItemKind(rawValue: p.kind) ?? .activity, size: 40)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(p.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                if let m = p.must { mustBadge(m) }
-                let meta = [p.time.map { Fmt.time($0) }, p.area.isEmpty ? nil : p.area, p.durationMin.map(duration)].compactMap { $0 }
-                if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(Theme.small).foregroundStyle(Theme.muted) }
-                if !p.why.isEmpty { Text(p.why).font(.system(size: 14)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+        let info = model.info[PlannerModel.key(p)]
+        return HStack(alignment: .top, spacing: 12) {
+            // The photo (or the kind's icon) and the name open the place card: photo, stars, hours and links.
+            let open = { opened = PlaceSheet(id: "\(di)-\(pi)", place: p, info: info) }
+            HStack(alignment: .top, spacing: 12) {
+                    Button(action: open) { PlaceThumb(place: p, info: info, service: service) }
+                        .buttonStyle(.press)
+                        .accessibilityLabel(Text("Details for \(p.name)"))
+                        .accessibilityIdentifier("placeCard-\(di + 1)-\(pi + 1)")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(p.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
+                        HStack(spacing: 6) {
+                            MealLabel.pill(p.meal)
+                            if let m = p.must { mustBadge(m) }
+                        }
+                        RatingLine(info: info)
+                        let meta = [p.time.map { Fmt.time($0) }, p.area.isEmpty ? nil : p.area, p.durationMin.map(duration)].compactMap { $0 }
+                        if !meta.isEmpty { Text(meta.joined(separator: " · ")).font(Theme.small).foregroundStyle(Theme.muted) }
+                        if !p.why.isEmpty { Text(p.why).font(.system(size: 14)).foregroundStyle(Theme.muted).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true) }
+                    }
             }
+            .contentShape(.rect)
+            .onTapGesture(perform: open)
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 8) {
                 if let c = p.estCostBrl { Text(c == 0 ? String(localized: "Free") : Fmt.money(c, model.draft?.currency)).font(.system(size: 14, weight: .semibold)).foregroundStyle(c == 0 ? Theme.green : Theme.ink) }
@@ -989,6 +1204,7 @@ struct PlannerView: View {
 
     @ViewBuilder
     func placeActions(_ di: Int, _ pi: Int, _ p: PlanPlace) -> some View {
+        Button("Details", systemImage: "info.circle") { opened = PlaceSheet(id: "\(di)-\(pi)", place: p, info: model.info[PlannerModel.key(p)]) }
         Button("Swap for something else", systemImage: "arrow.triangle.2.circlepath") {
             withAnimation(Theme.spring) { tab = .chat }
             send(String(localized: "Swap \(p.name) on day \(di + 1) for something else."))
