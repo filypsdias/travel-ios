@@ -130,7 +130,7 @@ struct PlaceDetailSheet: View {
                 }
                 .padding(20)
             }
-            .background(Theme.bg)
+            .background(Theme.paper)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.accessibilityIdentifier("placeDetailDone")
