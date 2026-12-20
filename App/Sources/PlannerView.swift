@@ -589,6 +589,8 @@ struct PlannerView: View {
                 if now { withAnimation(Theme.spring) { briefOpen = false } }
                 scroll(proxy)
             }
+            // A widget is the answer: put the keyboard away so it doesn't cover the widget's button.
+            .onChange(of: model.ui != nil) { _, shown in if shown { focused = false } }
             .onChange(of: recapOpened) {
                 Task { @MainActor in
                     await Task.yield()

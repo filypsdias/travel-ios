@@ -55,7 +55,11 @@ final class TestFlightRound1Tests: XCTestCase {
         XCTAssertTrue(heading.waitForExistence(timeout: 15), "Choose your language comes first")
         XCTAssertEqual(heading.label, title)
         XCTAssertTrue(app.buttons["language-\(language)"].isSelected, "The phone's language is ticked")
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'language-'")).count, 10, "Ten languages")
+        // The list is lazy: the last of the ten shows after a swipe.
+        let last = app.buttons["language-zh-Hans"]
+        if !last.exists { app.swipeUp(); pause(0.6) }
+        XCTAssertTrue(last.waitForExistence(timeout: 3), "Ten languages, down to 简体中文")
+        if !app.buttons["language-\(language)"].isHittable { app.swipeDown(); pause(0.6) }
         pause(); shot("01-choose-language")
         XCTAssertTrue(tapWhenReady(app.buttons["language-\(other)"]), "Pick \(other)")
         pause(1.2)

@@ -114,7 +114,10 @@ struct LanguageSettingsView: View {
                 Text("Tripola switches right away. Emails, notifications and the AI's replies use this language too.")
             }
         }
-        .navigationTitle("App language")
+        // Read through the swapped bundle and keyed to the language, so this page itself switches at once.
+        .navigationTitle(String(localized: "App language"))
         .navigationBarTitleDisplayMode(.inline)
+        .environment(\.locale, Locale(identifier: app.language))
+        .id(app.language)
     }
 }
