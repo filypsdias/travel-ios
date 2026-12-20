@@ -44,6 +44,16 @@ public struct User: Codable, Sendable, Hashable, Identifiable {
     /// AI features are on (the person agreed to send trip details to the AI provider). Older servers leave it out.
     public var aiConsent: Bool?
     public var aiConsentAt: String?
+    /// Profile (server 287b577+): when the account was made, where home is, the currency new trips start in,
+    /// a birthday as "MM-DD" and what to draw for the person. Older servers leave them out.
+    public var createdAt: String? = nil
+    public var homeCity: String? = nil
+    public var homeAirport: String? = nil
+    /// The city of `homeAirport` ("Brasília"), on GET /api/me/profile.
+    public var homeAirportCity: String? = nil
+    public var currency: String? = nil
+    public var birthday: String? = nil
+    public var picture: Picture? = nil
 }
 
 public struct Me: Codable, Sendable { public var user: User; public var timezone: String? }
@@ -79,6 +89,8 @@ public struct TripSummary: Codable, Sendable, Hashable, Identifiable {
     public var reviewStatus: String?
     /// "2027-05" for a trip planned for a month whose dates aren't set yet.
     public var month: String? = nil
+    /// The first four people on the trip with their pictures (server 287b577+).
+    public var people: [Person]? = nil
 }
 
 /// The trip's route on its pass: the first flight's airports, else home to the first destination.
@@ -203,6 +215,7 @@ public struct Member: Codable, Sendable, Hashable, Identifiable {
     public var role: Role
     public var addedAt: String?
     public var hasPassword: Bool?
+    public var picture: Picture? = nil
 }
 
 public struct Item: Codable, Sendable, Hashable, Identifiable {

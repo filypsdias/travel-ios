@@ -94,6 +94,8 @@ final class AppModel {
 
     var service: (any TravelService)?
     var userName: String = ""
+    /// The signed-in person's picture (photo, avatar or initials), shown on the account button.
+    var userPicture: Picture?
     var server: String = UserDefaults.standard.string(forKey: "server") ?? AppModel.defaultServer
     /// The four-page intro shows once before the first sign-in; the account menu can replay it.
     var introSeen: Bool = UserDefaults.standard.bool(forKey: "introSeen") { didSet { UserDefaults.standard.set(introSeen, forKey: "introSeen") } }
@@ -214,6 +216,7 @@ final class AppModel {
         Keychain.delete("device-token")
         Reminders.clearAll()
         FlightNotifications.clear()
+        userPicture = nil
         service = nil
     }
 

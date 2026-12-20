@@ -91,7 +91,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
         struct Refused: Decodable { var error: String?; var reason: String?; var code: String? }
         let r = try? JSONDecoder().decode(Refused.self, from: data)
         // AI features answer 403 { code: "ai_consent_required" } until the person agrees.
-        let reason = r?.reason ?? (r?.code == "ai_consent_required" ? r?.code : nil)
+        // Profile checks answer 400 { code: "bad_airport" } and the like.
+        let reason = r?.reason ?? r?.code
         throw APIError(status: res.statusCode, message: r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason)
     }
 
@@ -433,6 +434,18 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
         try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)
     }
+
+    // MARK: profile (src/profile.mjs)
+
+    public func profile() async throws -> ProfileInfo { try await get("/api/me/profile", ProfileInfo.self, key: "profile") }
+    public func saveProfile(_ body: Body) async throws -> ProfileInfo { try await write("PATCH", "/api/me/profile", body, as: ProfileInfo.self) }
+    public func uploadPicture(jpeg: Data) async throws -> ProfileInfo {
+        try Coders.decoder.decode(ProfileInfo.self, from: try await raw(request("PUT", "/api/me/picture", body: jpeg, contentType: "image/jpeg")))
+    }
+    public func pickAvatar(_ avatar: String, bg: String) async throws -> ProfileInfo {
+        try await write("PUT", "/api/me/picture", ["kind": "avatar", "avatar": .string(avatar), "bg": .string(bg)], as: ProfileInfo.self)
+    }
+    public func useInitials() async throws -> ProfileInfo { try await write("DELETE", "/api/me/picture", nil, as: ProfileInfo.self) }
 }
 
 /// Whether the last request reached the server.

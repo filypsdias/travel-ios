@@ -85,7 +85,7 @@ struct TripHomeView: View {
         HStack(spacing: 12) {
             NavigationLink(value: TripPage.people) {
                 HStack(spacing: 12) {
-                    Avatars(names: full.members.map(\.name))
+                    Avatars(members: full.members)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(full.members.count) people").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
                         Text(verbatim: full.members.map(\.name).joined(separator: ", "))

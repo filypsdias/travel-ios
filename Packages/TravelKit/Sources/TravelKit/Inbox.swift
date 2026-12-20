@@ -20,11 +20,14 @@ public struct InboxItem: Codable, Sendable, Hashable, Identifiable {
     public var createdAt: String
     public var expiresAt: String
     public var read: Bool
+    /// Who did it (a change, a join), shown with their picture; nil for alerts and reminders nobody made.
+    public var actor: Person?
 
     public init(id: Int, type: String, title: String, body: String, tripId: Int? = nil, tripTitle: String? = nil, section: String? = nil,
-                arg: String? = nil, data: [String: JSON]? = nil, createdAt: String, expiresAt: String, read: Bool = false) {
+                arg: String? = nil, data: [String: JSON]? = nil, createdAt: String, expiresAt: String, read: Bool = false, actor: Person? = nil) {
         self.id = id; self.type = type; self.title = title; self.body = body; self.tripId = tripId; self.tripTitle = tripTitle
         self.section = section; self.arg = arg; self.data = data; self.createdAt = createdAt; self.expiresAt = expiresAt; self.read = read
+        self.actor = actor
     }
 
     /// For proactive pushes: weather, gaps or morning.

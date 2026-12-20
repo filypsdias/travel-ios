@@ -89,7 +89,7 @@ struct TodayView: View {
                 .font(Theme.small).foregroundStyle(Theme.ink)
             Divider().padding(.vertical, 8)
             HStack(spacing: 12) {
-                Avatars(names: full.members.map(\.name))
+                Avatars(members: full.members)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Planned by \(owner?.name ?? String(localized: "you"))").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                     Text("\(full.members.count) people · \(full.items.count) plans").font(Theme.small).foregroundStyle(Theme.muted)
@@ -208,15 +208,22 @@ struct CalendarTile: View {
 }
 
 struct Avatars: View {
-    var names: [String]
+    var people: [Person]
+    init(names: [String]) { people = names.enumerated().map { Person(id: -1 - $0.offset, name: $0.element) } }
+    init(members: [Member]) { people = members.map { Person(id: $0.id, name: $0.name, picture: $0.picture) } }
     var body: some View {
         HStack(spacing: -10) {
-            ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { i, n in
-                Text(String(n.prefix(1)).uppercased())
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Covers.gradient(seed: i + n.count), in: .circle)
-                    .overlay(Circle().stroke(.white, lineWidth: 2))
+            ForEach(Array(people.prefix(3).enumerated()), id: \.offset) { i, p in
+                if p.picture != nil {
+                    PersonAvatar(picture: p.picture, name: p.name, size: 36)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                } else {
+                    Text(String(p.name.prefix(1)).uppercased())
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Covers.gradient(seed: i + p.name.count), in: .circle)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                }
             }
         }
     }
