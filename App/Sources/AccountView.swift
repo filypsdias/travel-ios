@@ -21,6 +21,16 @@ struct AccountView: View {
                     }
                 }
                 Section {
+                    NavigationLink { LanguageSettingsView() } label: {
+                        LabeledContent {
+                            Text(verbatim: app.chosenLanguage.flatMap { c in AppLanguage.all.first { $0.code == c }?.name } ?? String(localized: "Automatic"))
+                        } label: {
+                            Label("App language", systemImage: "globe")
+                        }
+                    }
+                    .accessibilityIdentifier("openAppLanguage")
+                }
+                Section {
                     NavigationLink { NotificationsView(service: service) } label: {
                         Label("Notifications", systemImage: "bell.badge")
                     }

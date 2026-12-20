@@ -5,12 +5,14 @@ import TravelKit
 @main
 struct TravelApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var app = AppModel()
+    @State private var app: AppModel
 
     init() {
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         // Dates and amounts follow the app's language (and the phone's region); Fmt's own words come from Localizable.
-        Fmt.locale = Locale.current
+        // Before the model, which reads the language picked in the app.
+        AppModel.startLanguage()
+        _app = State(initialValue: AppModel())
         Fmt.text = { NSLocalizedString($0, comment: "") }
         AIConsentPrompt.install()
     }
@@ -42,6 +44,9 @@ struct RootView: View {
             if let service = app.service {
                 HomeView(service: service)
                     .transition(.opacity.combined(with: .scale(scale: 1.02)))
+            } else if app.languageShown {
+                LanguageChoiceView()
+                    .transition(.opacity)
             } else if !app.introSeen {
                 OnboardingView()
                     .transition(.opacity)
@@ -52,6 +57,11 @@ struct RootView: View {
         }
         .animation(.smooth(duration: 0.45), value: app.service == nil)
         .animation(.smooth(duration: 0.45), value: app.introSeen)
+        .animation(.smooth(duration: 0.45), value: app.languageShown)
+        // The language picked in the app: Text and dates follow it at once; `.id` rebuilds the screens
+        // whose words were read once (String(localized:) in a `let`) when the Account sheet closes.
+        .environment(\.locale, Locale(identifier: app.language))
+        .id(app.languageEpoch)
         // Face ID lock on top of everything (AppLock), and email links that open the app instead of Safari.
         .overlay { if lockShown { LockScreen().transition(.opacity) } }
         .animation(.smooth(duration: 0.25), value: lockShown)
@@ -100,6 +110,15 @@ final class AppModel {
     /// The four-page intro shows once before the first sign-in; the account menu can replay it.
     var introSeen: Bool = UserDefaults.standard.bool(forKey: "introSeen") { didSet { UserDefaults.standard.set(introSeen, forKey: "introSeen") } }
     var replayIntro = false
+    /// The language picked in the app (nil: Automatic, the iPhone's), what's in use now, and a counter that
+    /// rebuilds the screens after a change. `languageSeen`: the first-launch "Choose your language" was answered.
+    var chosenLanguage: String? = AppLanguage.chosen
+    var language: String = AppModel.resolvedLanguage
+    var languageEpoch = 0
+    private var languageChanged = false
+    var languageSeen: Bool = UserDefaults.standard.bool(forKey: "languageSeen") { didSet { UserDefaults.standard.set(languageSeen, forKey: "languageSeen") } }
+    /// First launch only, before the intro; UI tests skip it unless they pass -chooseLanguage.
+    var languageShown: Bool { !languageSeen && (Self.forceLanguageChoice || (!introSeen && !Self.uiTest)) }
     /// Which form the sign-in screen opens on, picked at the end of the intro.
     var authMode: AuthMode = .register
     /// An email link (confirm the address, choose a new password) waiting to be shown.
@@ -120,6 +139,7 @@ final class AppModel {
 
     init() {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("-chooseLanguage") { languageSeen = false }
         if args.contains("-mockAuth") {
             UITestServer.install()
             // UI tests: open an email link as if it was tapped (-openLink https://console.tripola.app/verify?token=…).
@@ -202,12 +222,21 @@ final class AppModel {
 
     private func finish(_ result: PairResult, _ s: String, _ url: URL) {
         introSeen = true
+        languageSeen = true
         Keychain.save("device-token", result.token)
         UserDefaults.standard.set(s, forKey: "server")
         UserDefaults.standard.set(result.user.name, forKey: "userName")
         self.server = s
         userName = result.user.name
-        service = LiveService(server: url, token: result.token, cache: .standard())
+        let live = LiveService(server: url, token: result.token, cache: .standard())
+        service = live
+        // One language for the account: a pick on this iPhone goes to the server, otherwise the account's is used here.
+        if let chosen = chosenLanguage {
+            if result.user.lang != chosen { Task { try? await live.setLanguage(chosen) } }
+        } else if let lang = result.user.lang, AppLanguage.codes.contains(lang), lang != language {
+            apply(lang)
+            languageEpoch += 1
+        }
     }
 
     func signOut() async {
@@ -236,6 +265,72 @@ final class AppModel {
     /// Signed out, so this goes straight to the server address on the sign-in screen.
     func forgotPassword(server: String, email: String) async throws {
         try await LiveService.forgotPassword(server: try Self.serverURL(server).1, email: email)
+    }
+}
+
+extension AppModel {
+    static var uiTest: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-demo") || args.contains("-intro") || args.contains("-mockAuth")
+    }
+    static var forceLanguageChoice: Bool { ProcessInfo.processInfo.arguments.contains("-chooseLanguage") }
+
+    /// The iPhone's own languages, remembered while Automatic is on: once a language is picked,
+    /// AppleLanguages holds just that one, so Locale.preferredLanguages no longer says what the phone uses.
+    static var deviceLanguages: [String] {
+        UserDefaults.standard.stringArray(forKey: "deviceLanguages") ?? Locale.preferredLanguages
+    }
+    static var resolvedLanguage: String { AppLanguage.chosen ?? AppLanguage.match(deviceLanguages) }
+
+    /// At launch, before any screen: UI tests start on Automatic (their -AppleLanguages decides) unless they pass
+    /// -keepLanguage; then strings, dates and amounts follow the saved pick.
+    static func startLanguage() {
+        let args = ProcessInfo.processInfo.arguments
+        if uiTest && !args.contains("-keepLanguage") {
+            AppLanguage.chosen = nil
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        }
+        if AppLanguage.chosen == nil { UserDefaults.standard.set(Locale.preferredLanguages, forKey: "deviceLanguages") }
+        LanguageBundle.use(AppLanguage.chosen)
+        Fmt.locale = AppLanguage.chosen.map { Locale(identifier: $0) } ?? Locale.current
+    }
+
+    /// Strings, dates and amounts in `code` from now on, and on the next launch too (AppleLanguages).
+    fileprivate func apply(_ code: String?) {
+        AppLanguage.chosen = code
+        chosenLanguage = code
+        if let code { UserDefaults.standard.set([code], forKey: "AppleLanguages") } else { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+        LanguageBundle.use(code)
+        Fmt.locale = code.map { Locale(identifier: $0) } ?? Locale(identifier: AppLanguage.match(Self.deviceLanguages))
+        language = Self.resolvedLanguage
+    }
+
+    /// Account → App language. Text switches at once; the rest when the sheet closes. Saved on the account too,
+    /// so emails, notifications and the AI answer in it.
+    func setLanguage(_ code: String?) {
+        guard code != chosenLanguage else { return }
+        apply(code)
+        languageChanged = true
+        if let service { Task { try? await service.setLanguage(code ?? "") } }
+    }
+
+    func rebuildForLanguage() {
+        guard languageChanged else { return }
+        languageChanged = false
+        languageEpoch += 1
+    }
+
+    /// First launch: tapping a language shows the screen in it right away, before Continue.
+    func preview(language code: String) {
+        LanguageBundle.use(code)
+        language = code
+    }
+
+    /// Continue on the first-launch screen. Keeping the iPhone's language leaves it on Automatic.
+    func chooseFirstLanguage(_ code: String) {
+        apply(code == AppLanguage.match(Self.deviceLanguages) ? nil : code)
+        languageSeen = true
+        languageEpoch += 1
     }
 }
 

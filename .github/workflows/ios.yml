@@ -121,7 +121,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests -skip-testing:TravelUITests/TestFlightRound1Tests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -299,6 +299,21 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Fixes.xcresult --output-path artifacts/fixes-screenshots || true
           exit $STATUS
 
+      - name: Language picker, edit answers and place cards (screenshots)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Round1.xcresult \
+            -only-testing:TravelUITests/TestFlightRound1Tests > round1.log 2>&1
+          STATUS=$?
+          grep -E "error:|XCTAssert|failed" round1.log | head -40
+          tail -60 round1.log
+          xcrun xcresulttool export attachments --path artifacts/Round1.xcresult --output-path artifacts/round1-screenshots || true
+          exit $STATUS
+
       - name: Planner widgets and drafting (screenshots)
         if: always()
         run: |
@@ -380,6 +395,7 @@ jobs:
             artifacts/nav-screenshots
             nav.log
             artifacts/fixes-screenshots
+            artifacts/round1-screenshots
             fixes.log
             artifacts/planner2-screenshots
             planner2.log

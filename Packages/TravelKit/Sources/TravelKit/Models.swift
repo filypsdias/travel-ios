@@ -54,6 +54,8 @@ public struct User: Codable, Sendable, Hashable, Identifiable {
     public var currency: String? = nil
     public var birthday: String? = nil
     public var picture: Picture? = nil
+    /// The language picked in the app ("" or nil: follow the phone). The server writes emails, notifications and AI replies in it.
+    public var lang: String? = nil
 }
 
 public struct Me: Codable, Sendable { public var user: User; public var timezone: String? }

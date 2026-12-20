@@ -5,6 +5,7 @@ import UIKit
 /// the join code boxes have no placeholder text; a pulled-out pass swipes sideways to the next trip, the tops of up to three
 /// other trips stick out of the wallet pocket below it as tabs, and tapping the pocket shows the whole wallet (eight trips with
 /// -manyTrips); the "Wallet" back button puts it back even after scrolling, and the Lists and Plan → Bookings tabs show their title.
+/// Directions on the day map asks whether to open Apple Maps or Google Maps (20 Dec 2026).
 final class UIFixesTests: XCTestCase {
     var app: XCUIApplication!
     var lang = ""
@@ -144,6 +145,18 @@ final class UIFixesTests: XCTestCase {
         app.segmentedControls["planPart"].buttons.element(boundBy: 1).tap(); pause(1.5)
         XCTAssertTrue(app.navigationBars[bookingsTitle].waitForExistence(timeout: 3), "Bookings has its title")
         shot("09-plan-bookings")
+
+        // 4. Directions asks which maps app to open: Apple Maps or Google Maps.
+        app.segmentedControls["planPart"].buttons.element(boundBy: 0).tap(); pause(1.5)
+        XCTAssertTrue(tapWhenReady(app.buttons["directions"], timeout: 5), "Directions on the day map")
+        XCTAssertTrue(app.buttons["openInAppleMaps"].waitForExistence(timeout: 5), "Open in Apple Maps")
+        XCTAssertTrue(app.buttons["openInGoogleMaps"].exists, "Open in Google Maps")
+        pause(0.8); shot("09b-directions-choice")
+        if app.buttons["mapsCancel"].exists { app.buttons["mapsCancel"].tap() }
+        else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
+        pause(1)
+        XCTAssertFalse(app.buttons["openInGoogleMaps"].exists, "The choice closes without opening a maps app")
+
         app.tabBars.buttons[tabs[2]].tap(); pause(1.5)
         shot("10-money")
         app.terminate()

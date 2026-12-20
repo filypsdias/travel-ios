@@ -14,12 +14,17 @@ public struct PlanPlace: Codable, Sendable, Hashable {
     public var address: String?
     /// A must-see the person picked (board 5): "pin" (searched for) or "like" (♥ on a suggestion); nil for the AI's own.
     public var must: String?
+    /// Which meal a food place is for: breakfast, lunch, dinner or snack (servers from TestFlight round 1 on).
+    public var meal: String?
 
     public init(name: String, kind: String = "activity", area: String = "", time: String? = nil, durationMin: Int? = nil, why: String = "",
-                estCostBrl: Double? = nil, lat: Double? = nil, lng: Double? = nil, address: String? = nil, must: String? = nil) {
+                estCostBrl: Double? = nil, lat: Double? = nil, lng: Double? = nil, address: String? = nil, must: String? = nil, meal: String? = nil) {
         self.name = name; self.kind = kind; self.area = area; self.time = time; self.durationMin = durationMin; self.why = why
-        self.estCostBrl = estCostBrl; self.lat = lat; self.lng = lng; self.address = address; self.must = must
+        self.estCostBrl = estCostBrl; self.lat = lat; self.lng = lng; self.address = address; self.must = must; self.meal = meal
     }
+
+    /// The meals a place can be for; anything else from the server is left out.
+    public static let meals = ["breakfast", "lunch", "dinner", "snack"]
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -34,6 +39,7 @@ public struct PlanPlace: Codable, Sendable, Hashable {
         lng = try c.decodeIfPresent(Double.self, forKey: .lng)
         address = try c.decodeIfPresent(String.self, forKey: .address)
         must = ((try? c.decodeIfPresent(String.self, forKey: .must)) ?? nil).flatMap { ["pin", "like"].contains($0) ? $0 : nil }
+        meal = ((try? c.decodeIfPresent(String.self, forKey: .meal)) ?? nil).flatMap { Self.meals.contains($0) ? $0 : nil }
     }
 }
 
@@ -284,10 +290,15 @@ public enum PlanUI: Codable, Sendable, Hashable {
         public var max: Int
         /// month, flexible or dates.
         public var mode: String
+        /// Exact dates already given ("YYYY-MM-DD"), when the widget opens again to change them.
+        public var start: String?
+        public var end: String?
         /// The most months that can be picked at once.
         public static let maxPicks = 6
-        public init(months: [Month], month: String? = nil, selected: [String] = [], multi: Bool = false, nights: Int = 5, min: Int = 1, max: Int = 30, mode: String = "month") {
+        public init(months: [Month], month: String? = nil, selected: [String] = [], multi: Bool = false, nights: Int = 5, min: Int = 1, max: Int = 30, mode: String = "month",
+                    start: String? = nil, end: String? = nil) {
             self.months = months; self.month = month; self.selected = selected; self.multi = multi; self.nights = nights; self.min = min; self.max = max; self.mode = mode
+            self.start = start; self.end = end
         }
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -299,6 +310,8 @@ public enum PlanUI: Codable, Sendable, Hashable {
             max = Swift.max(min, PlanUI.int(c, .max) ?? 30)
             nights = Swift.min(max, Swift.max(min, PlanUI.int(c, .nights) ?? 5))
             mode = (try? c.decodeIfPresent(String.self, forKey: .mode)) ?? "month"
+            start = (try? c.decodeIfPresent(String.self, forKey: .start)) ?? nil
+            end = (try? c.decodeIfPresent(String.self, forKey: .end)) ?? nil
         }
     }
 
@@ -517,10 +530,12 @@ public enum PlanUI: Codable, Sendable, Hashable {
 }
 
 /// The structured value of a widget tap, sent with its readable line as the user message.
-public struct PlanAnswer: Sendable, Hashable {
+public struct PlanAnswer: Codable, Sendable, Hashable {
     public var topic: String
     public var fields: [String: JSON]
-    public init(topic: String, fields: [String: JSON] = [:]) { self.topic = topic; self.fields = fields }
+    /// The must-see places picked (W12a), kept on the phone only so the widget can show them again when the answer is edited.
+    public var picked: [MustPlace]?
+    public init(topic: String, fields: [String: JSON] = [:], picked: [MustPlace]? = nil) { self.topic = topic; self.fields = fields; self.picked = picked }
 
     /// "I don't know" (or "Skip, suggest one"): an answer with no value.
     public static func dontKnow(_ topic: String) -> PlanAnswer { PlanAnswer(topic: topic, fields: ["dontknow": true]) }
@@ -547,7 +562,7 @@ public struct PlanAnswer: Sendable, Hashable {
 
     /// W12a: the places picked from the search (`key`) and wishes in the person's words (`text`).
     public static func mustPins(_ pins: [MustPlace]) -> PlanAnswer {
-        PlanAnswer(topic: "mustsee", fields: ["pins": .array(pins.map { p -> JSON in p.wish && !p.key.hasPrefix("wish:") ? ["text": .string(p.name)] : ["key": .string(p.key)] })])
+        PlanAnswer(topic: "mustsee", fields: ["pins": .array(pins.map { p -> JSON in p.wish && !p.key.hasPrefix("wish:") ? ["text": .string(p.name)] : ["key": .string(p.key)] })], picked: pins)
     }
     /// W12a: "Nothing in mind yet", straight to the suggestions.
     public static let mustNone = PlanAnswer(topic: "mustsee", fields: ["none": true])
@@ -618,5 +633,52 @@ public struct MustLabels: Codable, Sendable, Hashable {
     /// The label with its placeholders filled: `text("draftN", ["n": "3"])`.
     public func text(_ key: String, _ vars: [String: String] = [:]) -> String {
         vars.reduce(self[key]) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
+    }
+}
+
+// MARK: Editing an earlier answer
+
+public extension PlanUI {
+    /// The widget as it was answered, so tapping that answer in the chat opens it again with the answer filled in.
+    /// "I don't know" (and anything the widget can't show) opens it as it was first asked.
+    func prefilled(with a: PlanAnswer) -> PlanUI {
+        guard a.topic == topic, a.fields["dontknow"] == nil else { return self }
+        func int(_ k: String) -> Int? { a.fields[k]?.number.map { Int($0.rounded()) } }
+        func list(_ k: String) -> [String]? { a.fields[k]?.array?.compactMap(\.string) }
+        switch self {
+        case .who(var p):
+            if let n = int("adults") { p.adults = n }
+            if let n = int("kids") { p.kids = n }
+            if let n = int("babies") { p.babies = n }
+            if let ages = a.fields["ages"]?.array?.compactMap({ $0.number.map { Int($0.rounded()) } }) { p.ages = ages }
+            if let needs = list("needs") { p.needs = needs }
+            return .who(p)
+        case .when(var p):
+            if let n = int("nights") { p.nights = Swift.min(p.max, Swift.max(p.min, n)) }
+            if let m = a.fields["month"]?.string { p.mode = "month"; p.month = m; p.selected = p.multi ? [m] : [] }
+            if let ms = list("months"), !ms.isEmpty { p.mode = "month"; p.month = ms.first; p.selected = p.multi ? ms : [] }
+            if a.fields["flexible"] != nil { p.mode = "flexible" }
+            if let s = a.fields["start_date"]?.string, let e = a.fields["end_date"]?.string { p.mode = "dates"; p.start = s; p.end = e }
+            return .when(p)
+        case .budget(var p):
+            if let s = a.fields["scope"]?.string { p.scope = s }
+            if let n = a.fields["amount"]?.number, (a.fields["currency"]?.string ?? p.currency) == p.currency { p.amount = n }
+            return .budget(p)
+        case .tiles(var p):
+            if let ids = list("ids") { p.selected = ids }
+            return .tiles(p)
+        case .mustPick(var p):
+            if let picked = a.picked { p.pins = picked }
+            return .mustPick(p)
+        case .mustCards(var p):
+            let all = p.liked + p.skipped + p.cards
+            let liked = Set(list("liked") ?? []), skipped = Set(list("skipped") ?? [])
+            p.liked = all.filter { liked.contains($0.key) }
+            p.skipped = all.filter { skipped.contains($0.key) && !liked.contains($0.key) }
+            p.cards = all.filter { !liked.contains($0.key) && !skipped.contains($0.key) }
+            return .mustCards(p)
+        case .compare:
+            return self
+        }
     }
 }

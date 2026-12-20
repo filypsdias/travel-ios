@@ -11,6 +11,7 @@ struct DaysView: View {
     @State private var progress: Double = 0
     @State private var openItem: Item?
     @State private var newPlan = false
+    @State private var choosingMaps = false
     @Namespace private var chipNS
 
     var body: some View {
@@ -22,11 +23,12 @@ struct DaysView: View {
                     .overlay(alignment: .bottom) { chips(days) }
                     .overlay(alignment: .topTrailing) {
                         if stops(full).count >= 1 {
-                            Button { openDirections(full) } label: {
+                            Button { choosingMaps = true } label: {
                                 Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                                     .font(.system(size: 14, weight: .semibold))
                             }
                             .buttonStyle(.glass)
+                            .mapsChooser(String(localized: "Directions"), isPresented: $choosingMaps) { openDirections(full, in: $0) }
                             .padding(12)
                             .accessibilityIdentifier("directions")
                         }
@@ -216,12 +218,7 @@ struct DaysView: View {
         return atan2(-(b.latitude - a.latitude), b.longitude - a.longitude)
     }
 
-    func openDirections(_ full: TripFull) {
-        let items = stops(full).map { i -> MKMapItem in
-            let m = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: i.lat!, longitude: i.lng!)))
-            m.name = i.title
-            return m
-        }
-        MKMapItem.openMaps(with: items, launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+    func openDirections(_ full: TripFull, in app: MapsApp) {
+        MapsOpener.directions(to: stops(full).map { MapStop(name: $0.title, lat: $0.lat, lng: $0.lng) }, in: app)
     }
 }
