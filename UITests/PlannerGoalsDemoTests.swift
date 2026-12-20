@@ -36,7 +36,7 @@ final class PlannerGoalsDemoTests: XCTestCase {
     }
 
     func type(_ text: String) {
-        let field = app.textFields["plannerField"].exists ? app.textFields["plannerField"] : app.textViews["plannerField"]
+        let field = app.descendants(matching: .any).matching(identifier: "plannerField").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Planner field")
         field.tap()
         pause(0.4)

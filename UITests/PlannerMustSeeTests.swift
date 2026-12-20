@@ -39,7 +39,7 @@ final class PlannerMustSeeTests: XCTestCase {
     func startTrip(_ text: String) {
         app.launch()
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "New trip")
-        let field = app.textFields["plannerField"].exists ? app.textFields["plannerField"] : app.textViews["plannerField"]
+        let field = app.descendants(matching: .any).matching(identifier: "plannerField").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Planner field")
         field.tap(); pause(0.4)
         field.typeText(text)
