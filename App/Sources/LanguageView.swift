@@ -19,6 +19,12 @@ final class LanguageBundle: Bundle {
             (Bundle.main.path(forResource: c, ofType: "lproj") ?? (c == "en" ? Bundle.main.path(forResource: "Base", ofType: "lproj") : nil)).flatMap(Bundle.init(path:))
         }
     }
+
+    /// `key` in `code`, read straight from that language's .lproj: String(localized:) can miss the swap above.
+    static func string(_ key: String, in code: String) -> String {
+        let path = Bundle.main.path(forResource: code, ofType: "lproj") ?? (code == "en" ? Bundle.main.path(forResource: "Base", ofType: "lproj") : nil)
+        return path.flatMap(Bundle.init(path:))?.localizedString(forKey: key, value: key, table: nil) ?? key
+    }
 }
 
 /// One row per language, written in itself, with a tick on the one in use.
@@ -115,7 +121,7 @@ struct LanguageSettingsView: View {
             }
         }
         // Read through the swapped bundle and keyed to the language, so this page itself switches at once.
-        .navigationTitle(String(localized: "App language"))
+        .navigationTitle(LanguageBundle.string("App language", in: app.language))
         .navigationBarTitleDisplayMode(.inline)
         .environment(\.locale, Locale(identifier: app.language))
         .id(app.language)
