@@ -12,11 +12,13 @@ public struct PlanPlace: Codable, Sendable, Hashable {
     public var lat: Double?
     public var lng: Double?
     public var address: String?
+    /// A must-see the person picked (board 5): "pin" (searched for) or "like" (♥ on a suggestion); nil for the AI's own.
+    public var must: String?
 
     public init(name: String, kind: String = "activity", area: String = "", time: String? = nil, durationMin: Int? = nil, why: String = "",
-                estCostBrl: Double? = nil, lat: Double? = nil, lng: Double? = nil, address: String? = nil) {
+                estCostBrl: Double? = nil, lat: Double? = nil, lng: Double? = nil, address: String? = nil, must: String? = nil) {
         self.name = name; self.kind = kind; self.area = area; self.time = time; self.durationMin = durationMin; self.why = why
-        self.estCostBrl = estCostBrl; self.lat = lat; self.lng = lng; self.address = address
+        self.estCostBrl = estCostBrl; self.lat = lat; self.lng = lng; self.address = address; self.must = must
     }
 
     public init(from decoder: Decoder) throws {
@@ -31,6 +33,7 @@ public struct PlanPlace: Codable, Sendable, Hashable {
         lat = try c.decodeIfPresent(Double.self, forKey: .lat)
         lng = try c.decodeIfPresent(Double.self, forKey: .lng)
         address = try c.decodeIfPresent(String.self, forKey: .address)
+        must = ((try? c.decodeIfPresent(String.self, forKey: .must)) ?? nil).flatMap { ["pin", "like"].contains($0) ? $0 : nil }
     }
 }
 
@@ -88,6 +91,8 @@ public struct PlanDraft: Codable, Sendable, Hashable {
     /// What the AI Concierge will search for once the trip is created.
     public var goals: [PlanGoal]
     public var days: [PlanDay]
+    /// The currency the days' costs are in (the trip's, chosen by the server); nil from older servers, which priced in R$.
+    public var currency: String?
 
     public init(title: String = "", destination: String = "", startDate: String? = nil, endDate: String? = nil, travelers: Int? = nil, kids: String = "",
                 budgetBrl: Double? = nil, pace: String? = nil, interests: [String] = [], goals: [PlanGoal] = [], days: [PlanDay] = [], month: String? = nil, nights: Int? = nil) {
@@ -111,13 +116,14 @@ public struct PlanDraft: Codable, Sendable, Hashable {
         interests = try c.decodeIfPresent([String].self, forKey: .interests) ?? []
         goals = (try? c.decodeIfPresent([PlanGoal].self, forKey: .goals)) ?? []
         days = try c.decodeIfPresent([PlanDay].self, forKey: .days) ?? []
+        currency = (try? c.decodeIfPresent(String.self, forKey: .currency)) ?? nil
     }
 
     /// "22 Apr – 2 May", or "May 2027 · dates to set" when only the month is known.
     public var dates: String { Fmt.tripDates(startDate, endDate, month: month) }
 
     public var placeCount: Int { days.reduce(0) { $0 + $1.places.count } }
-    /// The AI's estimated cost of every place, in R$.
+    /// The AI's estimated cost of every place, in `currency`.
     public var estimatedTotal: Double { days.flatMap(\.places).reduce(0) { $0 + ($1.estCostBrl ?? 0) } }
 
     /// The draft as the server expects it (snake_case keys).
@@ -228,6 +234,10 @@ public enum PlanUI: Codable, Sendable, Hashable {
     case budget(Budget)
     case compare(Compare)
     case tiles(Tiles)
+    /// W12a: places the person already wants to see (search box, 📌 pills, free-text wishes).
+    case mustPick(MustPick)
+    /// W12b: about five suggested places, one card at a time (Skip / ♥ Interested), then the recap.
+    case mustCards(MustCards)
 
     /// A tick box or tile the server names: its id goes back, its label (in the app's language) is shown.
     public struct Option: Codable, Sendable, Hashable, Identifiable {
@@ -420,6 +430,42 @@ public enum PlanUI: Codable, Sendable, Hashable {
         }
     }
 
+    /// W12a's props: the pins so far and every label, already in the person's language.
+    public struct MustPick: Codable, Sendable, Hashable {
+        public var destination: String
+        public var pins: [MustPlace]
+        public var labels: MustLabels
+        public init(destination: String, pins: [MustPlace] = [], labels: MustLabels) { self.destination = destination; self.pins = pins; self.labels = labels }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            destination = (try? c.decodeIfPresent(String.self, forKey: .destination)) ?? ""
+            pins = MustPlace.list(c, .pins)
+            labels = (try? c.decodeIfPresent(MustLabels.self, forKey: .labels)) ?? MustLabels()
+        }
+    }
+
+    /// W12b's props: this round's cards, and the pins, likes and skips so far (for the recap).
+    public struct MustCards: Codable, Sendable, Hashable {
+        public var destination: String
+        public var days: Int
+        public var cards: [MustPlace]
+        public var pins: [MustPlace]
+        public var liked: [MustPlace]
+        public var skipped: [MustPlace]
+        public var labels: MustLabels
+        public init(destination: String, days: Int, cards: [MustPlace], pins: [MustPlace] = [], liked: [MustPlace] = [], skipped: [MustPlace] = [], labels: MustLabels) {
+            self.destination = destination; self.days = days; self.cards = cards; self.pins = pins; self.liked = liked; self.skipped = skipped; self.labels = labels
+        }
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            destination = (try? c.decodeIfPresent(String.self, forKey: .destination)) ?? ""
+            days = Swift.max(1, PlanUI.int(c, .days) ?? 1)
+            cards = MustPlace.list(c, .cards); pins = MustPlace.list(c, .pins)
+            liked = MustPlace.list(c, .liked); skipped = MustPlace.list(c, .skipped)
+            labels = (try? c.decodeIfPresent(MustLabels.self, forKey: .labels)) ?? MustLabels()
+        }
+    }
+
     enum Keys: String, CodingKey { case type, props }
 
     public init(from decoder: Decoder) throws {
@@ -439,6 +485,8 @@ public enum PlanUI: Codable, Sendable, Hashable {
             let p = try c.decode(Tiles.self, forKey: .props)
             guard !p.options.isEmpty else { throw DecodingError.dataCorruptedError(forKey: .props, in: c, debugDescription: "no tiles") }
             self = .tiles(p)
+        case "mustsee_pick": self = .mustPick(try c.decode(MustPick.self, forKey: .props))
+        case "mustsee_cards": self = .mustCards(try c.decode(MustCards.self, forKey: .props))
         default: throw DecodingError.dataCorruptedError(forKey: .type, in: c, debugDescription: "unknown widget")
         }
     }
@@ -451,11 +499,13 @@ public enum PlanUI: Codable, Sendable, Hashable {
         case .budget(let p): try c.encode("budget", forKey: .type); try c.encode(p, forKey: .props)
         case .compare(let p): try c.encode("compare", forKey: .type); try c.encode(p, forKey: .props)
         case .tiles(let p): try c.encode("tiles", forKey: .type); try c.encode(p, forKey: .props)
+        case .mustPick(let p): try c.encode("mustsee_pick", forKey: .type); try c.encode(p, forKey: .props)
+        case .mustCards(let p): try c.encode("mustsee_cards", forKey: .type); try c.encode(p, forKey: .props)
         }
     }
 
     public var topic: String {
-        switch self { case .who: "who"; case .when, .compare: "when"; case .budget: "budget"; case .tiles(let t): t.topic }
+        switch self { case .who: "who"; case .when, .compare: "when"; case .budget: "budget"; case .tiles(let t): t.topic; case .mustPick, .mustCards: "mustsee" }
     }
 
     /// A whole number, whether the JSON wrote 2 or 2.0.
@@ -495,5 +545,78 @@ public struct PlanAnswer: Sendable, Hashable {
         return PlanAnswer(topic: "budget", fields: f)
     }
 
+    /// W12a: the places picked from the search (`key`) and wishes in the person's words (`text`).
+    public static func mustPins(_ pins: [MustPlace]) -> PlanAnswer {
+        PlanAnswer(topic: "mustsee", fields: ["pins": .array(pins.map { p -> JSON in p.wish && !p.key.hasPrefix("wish:") ? ["text": .string(p.name)] : ["key": .string(p.key)] })])
+    }
+    /// W12a: "Nothing in mind yet", straight to the suggestions.
+    public static let mustNone = PlanAnswer(topic: "mustsee", fields: ["none": true])
+    /// W12b: every card answered so far; `more` asks for five more instead of drafting.
+    public static func mustCards(liked: [String], skipped: [String], more: Bool) -> PlanAnswer {
+        PlanAnswer(topic: "mustsee", fields: ["liked": .array(liked.map { .string($0) }), "skipped": .array(skipped.map { .string($0) }),
+                                              more ? "more" : "done": true])
+    }
+
     public var json: JSON { .object(fields.merging(["topic": .string(topic)]) { $1 }) }
+}
+
+/// A must-see place (board 5): a real Wikipedia article checked by the server (inside the destination, with a Commons
+/// photo whose credit is shown), or a wish in the person's own words. Cards add the "why it fits" tag and three bullets.
+public struct MustPlace: Codable, Sendable, Hashable, Identifiable {
+    /// "en:Statue of Liberty", or "wish:…" for a wish.
+    public var key: String
+    public var name: String
+    public var wish: Bool
+    public var desc: String?
+    public var photo: String?
+    public var credit: String?
+    public var license: String?
+    public var url: String?
+    public var tag: String?
+    public var bullets: [String]
+    public var id: String { key }
+
+    public init(key: String, name: String, wish: Bool = false, desc: String? = nil, photo: String? = nil, credit: String? = nil, license: String? = nil,
+                url: String? = nil, tag: String? = nil, bullets: [String] = []) {
+        self.key = key; self.name = name; self.wish = wish; self.desc = desc; self.photo = photo; self.credit = credit; self.license = license
+        self.url = url; self.tag = tag; self.bullets = bullets
+    }
+
+    /// A wish typed by the person ("a Broadway show"); the server turns it into a real place in the days.
+    public static func wish(_ text: String) -> MustPlace { MustPlace(key: "new-wish:" + text.lowercased(), name: text, wish: true) }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(String.self, forKey: .key)
+        name = try c.decode(String.self, forKey: .name)
+        guard !key.isEmpty, !name.isEmpty else { throw DecodingError.dataCorruptedError(forKey: .key, in: c, debugDescription: "no key or name") }
+        wish = (try? c.decodeIfPresent(Bool.self, forKey: .wish)) ?? false
+        func s(_ k: CodingKeys) -> String? { ((try? c.decodeIfPresent(String.self, forKey: k)) ?? nil).flatMap { $0.isEmpty ? nil : $0 } }
+        desc = s(.desc); photo = s(.photo); credit = s(.credit); license = s(.license); url = s(.url); tag = s(.tag)
+        bullets = ((try? c.decodeIfPresent([String].self, forKey: .bullets)) ?? nil)?.filter { !$0.isEmpty } ?? []
+    }
+
+    /// A list of places where a broken one is left out instead of failing the widget.
+    static func list<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ k: K) -> [MustPlace] {
+        ((try? c.decodeIfPresent([FailableMustPlace].self, forKey: k)) ?? nil)?.compactMap(\.p) ?? []
+    }
+}
+
+/// One place of a list that decodes to nil instead of throwing.
+struct FailableMustPlace: Decodable {
+    var p: MustPlace?
+    init(from decoder: Decoder) throws { p = try? MustPlace(from: decoder) }
+}
+
+/// The must-see widgets' words, in the person's language, from the server. `{n}`, `{name}`… are filled in by `text`.
+public struct MustLabels: Codable, Sendable, Hashable {
+    public var all: [String: String]
+    public init(_ all: [String: String] = [:]) { self.all = all }
+    public init(from decoder: Decoder) throws { all = (try? [String: String](from: decoder)) ?? [:] }
+    public func encode(to encoder: Encoder) throws { try all.encode(to: encoder) }
+    public subscript(_ key: String) -> String { all[key] ?? "" }
+    /// The label with its placeholders filled: `text("draftN", ["n": "3"])`.
+    public func text(_ key: String, _ vars: [String: String] = [:]) -> String {
+        vars.reduce(self[key]) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
+    }
 }

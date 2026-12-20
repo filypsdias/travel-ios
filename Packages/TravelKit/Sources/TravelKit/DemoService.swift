@@ -382,18 +382,35 @@ public actor DemoService: TravelService {
         try? await Task.sleep(nanoseconds: slow ? 6_000_000_000 : 1_100_000_000)
         let current = draft ?? PlanDraft()
         var r: PlanReply
-        if let edit { r = DemoPlanner.edit(edit, draft: current, today: today) }
-        else if let answer { r = DemoPlanner.answer(answer, line: messages.last?.content ?? "", draft: current) }
+        if edit == "mustsee" { plannerMust = .init(); r = DemoPlanner.mustAsk(&plannerMust, draft: current) }
+        else if let edit { r = DemoPlanner.edit(edit, draft: current, today: today) }
+        else if let answer, answer.topic == "mustsee" { r = DemoPlanner.mustAnswer(answer, &plannerMust, draft: current, today: today) }
+        else if let answer {
+            r = DemoPlanner.answer(answer, line: messages.last?.content ?? "", draft: current)
+            // Like the server: once interests are in, the must-see step comes next (only before a plan exists).
+            if answer.topic == "interests", plannerMust.stage == "new", current.days.isEmpty, answer.fields["dontknow"] == nil {
+                r = DemoPlanner.mustAsk(&plannerMust, draft: r.draft ?? current)
+            }
+        }
         else { r = DemoPlanner.turn(messages.last?.content ?? "", draft: current, today: today) }
         if let answer, answer.topic == "who", answer.fields["dontknow"] == nil {
             let ids = answer.fields["needs"]?.array?.compactMap(\.string) ?? []
             plannerNeeds = DemoPlanner.needs.filter { ids.contains($0.id) }.map(\.label)
         }
-        r.brief = DemoPlanner.brief(r.draft ?? current, needs: plannerNeeds)
+        r.brief = DemoPlanner.brief(r.draft ?? current, needs: plannerNeeds, must: plannerMust)
         return DemoStrings.apply(r)
     }
     /// What the family needs (stroller, naps…), kept for the brief's Who like the server's brief does.
     var plannerNeeds: [String] = []
+    /// The must-see step so far (board 5), kept like the server keeps it in the brief.
+    var plannerMust = DemoPlanner.Must()
+
+    public func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] {
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        let q = query.lowercased().trimmingCharacters(in: .whitespaces)
+        guard q.count >= 2 else { return [] }
+        return DemoPlanner.mustCatalog.map(\.place).filter { $0.name.lowercased().contains(q) || ($0.desc ?? "").lowercased().contains(q) }
+    }
 
     /// Planner turns as jobs, like the server's: typed turns count days while they draft.
     var plannerJobs: [String: (task: Task<PlanReply, Error>, started: Date, total: Int, draft: PlanDraft?)] = [:]
@@ -416,7 +433,7 @@ public actor DemoService: TravelService {
         }
         // Like the server: the brief as it stands while the days are drafted.
         return PlanJob(job: id, status: "running", progress: .init(done: min(Swift.max(0, j.total - 1), done), total: j.total),
-                       brief: j.total > 0 ? DemoPlanner.brief(j.draft ?? PlanDraft(), needs: plannerNeeds) : nil)
+                       brief: j.total > 0 ? DemoPlanner.brief(j.draft ?? PlanDraft(), needs: plannerNeeds, must: plannerMust) : nil)
     }
 
     // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
@@ -1032,8 +1049,152 @@ public enum DemoPlanner {
         return PlanReply(reply: "Updated: \(line). Anything else to change?", chips: d.days.isEmpty ? [] : ["Looks good"], draft: d)
     }
 
+    // MARK: Must-see places (board 5)
+
+    /// The must-see step as the server keeps it: new → ask → cards → done.
+    public struct Must: Sendable {
+        public var stage = "new"
+        public var pins: [MustPlace] = []
+        public var liked: [MustPlace] = []
+        public var skipped: [MustPlace] = []
+        public init() {}
+    }
+
+    static var pt: Bool { Fmt.locale.language.languageCode?.identifier == "pt" }
+
+    /// The server's labels (src/mustsee.mjs) in English and Brazilian Portuguese.
+    static func mustLabels(_ dest: String) -> MustLabels {
+        let en = ["none": "Nothing in mind yet", "done": "Done · show me ideas", "search": "Search places in \(dest)", "title": "Your must-sees",
+                  "addText": "Add “{text}”", "add": "Add {name}", "remove": "Remove {name}", "skip": "Skip", "interested": "Interested", "more": "Show 5 more spots",
+                  "draft": "Draft my trip", "draftN": "Draft with {n} must-sees", "recap": "Great picks! Here's what I'll build your {n} days around:", "yours": "Yours",
+                  "liked": "Liked", "skippedN": "{n} skipped", "undo": "undo", "moreIdeas": "+ I'll add a few more ideas around these.", "photo": "Photo",
+                  "estimates": "Times and prices are estimates.", "searching": "Searching…", "noResults": "No places found.", "ofN": "{i} / {n}"]
+        let ptBR = ["none": "Nada em mente ainda", "done": "Pronto · me dê ideias", "search": "Buscar lugares em \(dest)", "title": "Seus imperdíveis",
+                    "addText": "Adicionar “{text}”", "add": "Adicionar {name}", "remove": "Remover {name}", "skip": "Pular", "interested": "Tenho interesse", "more": "Mostrar mais 5",
+                    "draft": "Montar minha viagem", "draftN": "Montar com {n} imperdíveis", "recap": "Ótimas escolhas! Vou montar seus {n} dias em torno destes:", "yours": "Seu",
+                    "liked": "Curtido", "skippedN": "{n} pulados", "undo": "desfazer", "moreIdeas": "+ Vou incluir mais algumas ideias em volta deles.", "photo": "Foto",
+                    "estimates": "Horários e preços são estimativas.", "searching": "Buscando…", "noResults": "Nenhum lugar encontrado.", "ofN": "{i} / {n}"]
+        return MustLabels(pt ? ptBR : en)
+    }
+
+    /// Real New York places with their real Commons photos and credits (as the server's Wikipedia check returns them),
+    /// where the demo puts each one in the days, and the card's tag and bullets. Times and costs are made-up estimates.
+    struct MustEntry { var place: MustPlace; var day: Int; var plan: PlanPlace }
+    static func commons(_ path: String) -> String { "https://upload.wikimedia.org/wikipedia/commons/thumb/\(path)" }
+    static var mustCatalog: [MustEntry] {
+        func card(_ name: String, _ desc: String, _ photo: String, _ credit: String, _ license: String, tag: (String, String), bullets: ([String], [String])) -> MustPlace {
+            MustPlace(key: "en:" + name, name: name, desc: desc, photo: commons(photo), credit: credit + " / Wikimedia Commons", license: license,
+                      url: "https://en.wikipedia.org/wiki/" + name.replacingOccurrences(of: " ", with: "_"), tag: pt ? tag.1 : tag.0, bullets: pt ? bullets.1 : bullets.0)
+        }
+        return [
+            MustEntry(place: card("Statue of Liberty", pt ? "Escultura colossal no porto de Nova York" : "Colossal sculpture in New York Harbor",
+                                  "8/89/Front_view_of_Statue_of_Liberty_%28cropped%29.jpg/960px-Front_view_of_Statue_of_Liberty_%28cropped%29.jpg", "AskALotl", "CC0",
+                                  tag: ("First visit", "Primeira visita"), bullets: (["🗽 Ferry to Liberty Island", "🛥️ Short ride, stroller-friendly", "⏱️ ~3 h · ~R$ 700 (estimate)"],
+                                                                                    ["🗽 Balsa até a Liberty Island", "🛥️ Trajeto curto, dá para levar carrinho", "⏱️ ~3 h · ~R$ 700 (estimativa)"])),
+                      day: 3, plan: place("Statue of Liberty", "activity", "Liberty Island", "09:00", 180, "Ferry from Battery Park; back by nap time", 700, 40.6892, -74.0445)),
+            MustEntry(place: card("Central Park Zoo", pt ? "Zoológico em Manhattan, Nova York" : "Zoo in Manhattan, New York",
+                                  "1/15/Central_Park_Zoo_area.jpg/960px-Central_Park_Zoo_area.jpg", "Tim Rodenberg", "CC BY 2.0",
+                                  tag: ("Toddlers · animals", "Crianças · bichos"), bullets: (["🦭 Sea lions and penguins", "👶 Small and easy with a stroller", "⏱️ ~2 h · ~R$ 290 (estimate)"],
+                                                                                           ["🦭 Leões-marinhos e pinguins", "👶 Pequeno e fácil com carrinho", "⏱️ ~2 h · ~R$ 290 (estimativa)"])),
+                      day: 0, plan: place("Central Park Zoo", "activity", "Central Park", "09:30", 120, "Small zoo, perfect for little legs", 290, 40.7678, -73.9718)),
+            MustEntry(place: card("American Museum of Natural History", pt ? "Museu de história natural em Manhattan" : "Natural history museum in Manhattan, New York",
+                                  "e/ec/USA-NYC-American_Museum_of_Natural_History.JPG/960px-USA-NYC-American_Museum_of_Natural_History.JPG", "Ingfbruno", "CC BY-SA 3.0",
+                                  tag: ("Rainy-day pick", "Para dia de chuva"), bullets: (["🦕 Dinosaurs and the blue whale", "🚼 Lifts and changing rooms", "⏱️ ~2.5 h · ~R$ 620 (estimate)"],
+                                                                                         ["🦕 Dinossauros e a baleia-azul", "🚼 Elevadores e fraldários", "⏱️ ~2,5 h · ~R$ 620 (estimativa)"])),
+                      day: 1, plan: place("American Museum of Natural History", "activity", "Upper West Side", "10:00", 150, "Dinosaurs and the blue whale", 620, 40.7813, -73.9740)),
+            MustEntry(place: card("Brooklyn Bridge", pt ? "Ponte em Nova York" : "Bridge in New York City",
+                                  "f/f0/Brooklyn_Bridge_and_the_Lower_Manhattan_skyline_from_Pebble_Beach%2C_New_York.jpg/960px-Brooklyn_Bridge_and_the_Lower_Manhattan_skyline_from_Pebble_Beach%2C_New_York.jpg",
+                                  "Christian David", "CC BY-SA 4.0",
+                                  tag: ("Iconic views", "Vista icônica"), bullets: (["🌉 Walk over to DUMBO", "🚶 Long walk, busy at midday", "⏱️ ~1.5 h · free"],
+                                                                                    ["🌉 Travessia a pé até DUMBO", "🚶 Caminhada longa, cheia ao meio-dia", "⏱️ ~1,5 h · grátis"])),
+                      day: 3, plan: place("Brooklyn Bridge", "activity", "DUMBO", "10:30", 90, "Walk over the bridge", 0, 40.7061, -73.9969)),
+            MustEntry(place: card("Bryant Park", pt ? "Parque público em Manhattan" : "Public park in Manhattan, New York",
+                                  "a/a6/New-York_-_Bryant_Park.jpg/960px-New-York_-_Bryant_Park.jpg", "Jean-Christophe BENOIST", "CC BY 3.0",
+                                  tag: ("Easy break", "Pausa fácil"), bullets: (["🎠 Carousel and open lawn", "🧸 Shade and snacks for little ones", "⏱️ ~1 h · ~R$ 60 (estimate)"],
+                                                                               ["🎠 Carrossel e gramado aberto", "🧸 Sombra e lanches para os pequenos", "⏱️ ~1 h · ~R$ 60 (estimativa)"])),
+                      day: 2, plan: place("Bryant Park", "activity", "Midtown", "09:30", 60, "Carousel and open lawn", 60, 40.7536, -73.9832)),
+            MustEntry(place: card("Empire State Building", pt ? "Arranha-céu em Manhattan" : "Office skyscraper in Manhattan, New York",
+                                  "1/10/Empire_State_Building_%28aerial_view%29.jpg/960px-Empire_State_Building_%28aerial_view%29.jpg", "Sam Valadi", "Public domain",
+                                  tag: ("City views", "Vista da cidade"), bullets: (["🏙️ The 86th-floor deck", "⏳ Queues; go early", "⏱️ ~1.5 h · ~R$ 900 (estimate)"],
+                                                                                  ["🏙️ O mirante do 86º andar", "⏳ Filas; vá cedo", "⏱️ ~1,5 h · ~R$ 900 (estimativa)"])),
+                      day: 2, plan: place("Empire State Building", "activity", "Midtown", "10:00", 90, "Views from the 86th floor", 900, 40.7484, -73.9857)),
+        ]
+    }
+
+    /// W12a: "Anything you already want to see?"
+    static func mustAsk(_ m: inout Must, draft d: PlanDraft) -> PlanReply {
+        m.stage = "ask"
+        let dest = d.destination.isEmpty ? "New York" : d.destination
+        let l = mustLabels(dest)
+        return PlanReply(reply: pt ? "Tem algo em \(dest) que você já sabe que quer ver? Eu garanto que vai estar no roteiro."
+                                   : "Is there anything in \(dest) you already know you want to see? I'll make sure it's in the plan.",
+                         chips: [l["done"], l["none"]], draft: d, ask: "mustsee", ui: .mustPick(.init(destination: dest, pins: m.pins, labels: l)))
+    }
+
+    /// A tap in W12a (pins or "Nothing in mind") shows the cards; one in W12b drafts the days (or has no more cards).
+    static func mustAnswer(_ a: PlanAnswer, _ m: inout Must, draft current: PlanDraft, today: Date) -> PlanReply {
+        var d = current
+        let dest = d.destination.isEmpty ? "New York" : d.destination
+        let l = mustLabels(dest)
+        let catalog = mustCatalog
+        let days = max(1, d.nights ?? 4)
+        if m.stage == "ask" || m.stage == "new" {
+            m.pins = a.fields["none"] != nil ? [] : (a.fields["pins"]?.array ?? []).compactMap { p -> MustPlace? in
+                if let k = p["key"]?.string { return catalog.first { $0.place.key == k }.map { stripCard($0.place) } ?? m.pins.first { $0.key == k } }
+                return p["text"]?.string.map { MustPlace(key: "wish:" + $0.lowercased(), name: $0, wish: true) }
+            }
+            m.stage = "cards"
+            let cards = catalog.map(\.place).filter { c in !m.pins.contains { $0.key == c.key } }.prefix(5)
+            return PlanReply(reply: pt ? "Estes são os lugares mais legais para a sua viagem. Tem interesse?" : "These are the hottest spots for your trip. Interested?",
+                             chips: [l["draft"], l["more"]], draft: d, ask: "mustsee",
+                             ui: .mustCards(.init(destination: dest, days: days, cards: Array(cards), pins: m.pins, liked: m.liked, skipped: m.skipped, labels: l)))
+        }
+        let liked = Set(a.fields["liked"]?.array?.compactMap(\.string) ?? []), skipped = Set(a.fields["skipped"]?.array?.compactMap(\.string) ?? [])
+        m.liked = catalog.map(\.place).filter { liked.contains($0.key) }
+        m.skipped = catalog.map(\.place).filter { skipped.contains($0.key) }
+        if a.fields["more"] != nil {
+            // The demo has no more places it can check: the recap straight away, as the server does then.
+            return PlanReply(reply: pt ? "Não consegui conferir mais lugares agora, então vou planejar em torno das suas escolhas."
+                                       : "I couldn't check any more places just now, so I'll plan around your picks.",
+                             chips: [l["draft"]], draft: d, ask: "mustsee",
+                             ui: .mustCards(.init(destination: dest, days: days, cards: [], pins: m.pins, liked: m.liked, skipped: m.skipped, labels: l)))
+        }
+        m.stage = "done"
+        // The days: pins and likes on their day in the morning (marked 📌 / ♥); skipped places never in them.
+        if d.days.isEmpty { d.days = Self.days(start: Fmt.date(d.startDate) ?? today) }
+        let skipNames = Set(m.skipped.map(\.name))
+        for i in d.days.indices { d.days[i].places.removeAll { skipNames.contains($0.name) } }
+        let musts: [(MustPlace, String)] = m.pins.map { ($0, "pin") } + m.liked.map { ($0, "like") }
+        for (p, kind) in musts {
+            let spots: [(Int, Int)] = d.days.indices.flatMap { di in d.days[di].places.indices.map { (di, $0) } }
+            if let at = spots.first(where: { d.days[$0.0].places[$0.1].name == p.name }) {
+                d.days[at.0].places[at.1].must = kind
+                continue
+            }
+            var plan: PlanPlace, day: Int
+            if p.wish { plan = place("The Lion King on Broadway", "activity", "Theater District", "14:00", 150, "Matinee, so the evening stays calm", 1500, 40.7590, -73.9864); day = min(2, d.days.count - 1) }
+            else if let e = catalog.first(where: { $0.place.key == p.key }) { plan = e.plan; day = min(e.day, d.days.count - 1) }
+            else { continue }
+            plan.must = kind
+            if p.wish { plan.why = (pt ? "Para “\(p.name)”: " : "For “\(p.name)”: ") + plan.why }
+            // The Statue replaces the ferry views it makes pointless.
+            if p.key == "en:Statue of Liberty" { d.days[day].places.removeAll { $0.name == "Statue of Liberty ferry views" } }
+            d.days[day].places.append(plan)
+            d.days[day].places.sort { ($0.time ?? "") < ($1.time ?? "") }
+        }
+        if let i = d.days.firstIndex(where: { $0.title == "Brooklyn Bridge and the waterfront" }), skipNames.contains("Brooklyn Bridge") {
+            d.days[i].title = "The Statue and DUMBO"
+        }
+        let n = m.pins.count + m.liked.count
+        return PlanReply(reply: (pt ? "Aqui está o rascunho, com os seus \(n) imperdíveis nos dias." : "Here's a first draft, with your \(n) must-sees in the days.")
+                         + (pt ? " Troque ou remova o que quiser e crie a viagem." : " Swap or remove anything, then create the trip."),
+                         chips: ["Looks good"], draft: d)
+    }
+
+    static func stripCard(_ p: MustPlace) -> MustPlace { var p = p; p.tag = nil; p.bullets = []; return p }
+
     /// The trip brief the server would keep, made from the draft.
-    public static func brief(_ d: PlanDraft, needs: [String] = []) -> PlanBrief {
+    public static func brief(_ d: PlanDraft, needs: [String] = [], must: Must = Must()) -> PlanBrief {
         func item(_ topic: String, _ title: String, _ label: String?) -> JSON {
             ["topic": .string(topic), "title": .string(title), "state": .string(label == nil ? "unknown" : "known"), "label": .string(label ?? "")]
         }
@@ -1047,8 +1208,21 @@ public enum DemoPlanner {
             item("budget", "Budget", d.budgetBrl.map { Fmt.wholeMoney($0, "BRL") }),
             item("pace", "Pace", d.pace?.capitalized),
             item("interests", "Interests", d.interests.isEmpty ? nil : PlanBrief.short(d.interests.map { $0.capitalized })),
+            mustItem(must),
         ]
         return PlanBrief(raw: ["v": 1, "items": .array(items)])
+    }
+
+    /// The brief's 📍 chip: ? until asked, "2 + picking…" during the cards, "✓ 5 must-sees" once drafted.
+    static func mustItem(_ m: Must) -> JSON {
+        let n = m.pins.count + m.liked.count
+        let (state, label): (String, String) = switch m.stage {
+        case "cards": ("picking", pt ? "\(n) + escolhendo…" : "\(n) + picking…")
+        case "done" where n > 0: ("known", pt ? "\(n) imperdíveis" : "\(n) must-sees")
+        case "done": ("skipped", "–")
+        default: ("unknown", "")
+        }
+        return ["topic": "mustsee", "title": .string(pt ? "Imperdíveis" : "Must-see"), "state": .string(state), "label": .string(label)]
     }
 
     static func find(_ q: String, in d: PlanDraft) -> (Int, Int)? {

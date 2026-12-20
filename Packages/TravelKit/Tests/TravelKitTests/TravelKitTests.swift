@@ -111,13 +111,16 @@ final class TravelKitTests: XCTestCase {
     }
 
     func testPlannerDraftRoundTrip() throws {
-        let json = #"{"reply":"Here you go","chips":["Looks good"],"draft":{"title":"NYC","destination":"New York","start_date":"2027-05-10","end_date":"2027-05-13","travelers":3,"kids":"a toddler","budget_brl":8000,"pace":"relaxed","interests":["parks"],"days":[{"date":"2027-05-10","title":"Park day","places":[{"name":"Central Park Zoo","kind":"activity","area":"Central Park","time":"09:30","duration_min":120.0,"why":"Easy","est_cost_brl":290}]}]},"provider":"builtin"}"#
+        let json = #"{"reply":"Here you go","chips":["Looks good"],"draft":{"title":"NYC","destination":"New York","start_date":"2027-05-10","end_date":"2027-05-13","travelers":3,"kids":"a toddler","budget_brl":8000,"pace":"relaxed","interests":["parks"],"days":[{"date":"2027-05-10","title":"Park day","places":[{"name":"Central Park Zoo","kind":"activity","area":"Central Park","time":"09:30","duration_min":120.0,"why":"Easy","est_cost_brl":290}]}],"currency":"EUR"},"provider":"builtin"}"#
         let r = try Coders.decoder.decode(PlanReply.self, from: Data(json.utf8))
         let d = try XCTUnwrap(r.draft)
         XCTAssertEqual(d.travelers, 3)
         XCTAssertEqual(d.budgetBrl, 8000)
         XCTAssertEqual(d.days[0].places[0].durationMin, 120)
         XCTAssertEqual(d.estimatedTotal, 290)
+        // The costs' currency comes from the server and goes back with the draft (the trip is made in it).
+        XCTAssertEqual(d.currency, "EUR")
+        XCTAssertEqual(d.json["currency"]?.string, "EUR")
         // sent back to the server in snake_case
         XCTAssertEqual(d.json["start_date"]?.string, "2027-05-10")
         XCTAssertEqual(d.json["days"].flatMap { if case .array(let a) = $0 { a.first } else { nil } }?["places"].flatMap { if case .array(let a) = $0 { a.first } else { nil } }?["est_cost_brl"]?.number, 290)
@@ -125,6 +128,7 @@ final class TravelKitTests: XCTestCase {
         let thin = try Coders.decoder.decode(PlanDraft.self, from: Data(#"{"destination":"Lisbon","days":[{"places":[{"name":"Belém"}]}]}"#.utf8))
         XCTAssertEqual(thin.placeCount, 1)
         XCTAssertNil(thin.travelers)
+        XCTAssertNil(thin.currency, "older servers: no currency, shown as R$")
     }
 
     func testDemoPlannerAsksThenDrafts() async throws {
