@@ -453,6 +453,7 @@ struct PlaceCard: View {
     var rank: Int
     var selected: Bool
     var onSchedule: () -> Void
+    @State private var choosingMaps = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -478,7 +479,11 @@ struct PlaceCard: View {
                 Text(a).font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.leading, 42)
             }
             HStack(spacing: 12) {
-                if let url = mapsURL { Link(destination: url) { Label("Map", systemImage: "map") } }
+                Button { choosingMaps = true } label: { Label("Map", systemImage: "map") }
+                    .accessibilityIdentifier("map-\(place.id)")
+                    .mapsChooser(place.name, isPresented: $choosingMaps) {
+                        MapsOpener.place(MapStop(name: place.name, lat: place.lat, lng: place.lng, address: place.address), in: $0)
+                    }
                 if let w = place.website, let url = URL(string: w), !w.isEmpty { Link(destination: url) { Label("Website", systemImage: "safari") } }
                 Spacer()
                 if model.canEdit {
@@ -520,11 +525,6 @@ struct PlaceCard: View {
          place.hours.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Hours to confirm")].compactMap { $0 }.joined(separator: " · ")
     }
 
-    var mapsURL: URL? {
-        var c = URLComponents(string: "https://maps.apple.com/")
-        c?.queryItems = [URLQueryItem(name: "q", value: place.name), URLQueryItem(name: "ll", value: "\(place.lat),\(place.lng)")]
-        return c?.url
-    }
 
     var scheduledDay: String? {
         guard let id = place.itemId else { return nil }

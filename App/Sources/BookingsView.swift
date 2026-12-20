@@ -131,6 +131,7 @@ struct BookingDetail: View {
     var item: Item
     @State private var editing = false
     @State private var confirmDelete = false
+    @State private var choosingMaps = false
 
     var current: Item { model.full?.items.first { $0.id == item.id } ?? item }
 
@@ -218,10 +219,14 @@ struct BookingDetail: View {
             }
             Spacer()
             if item.lat != nil || !(item.address ?? item.location ?? "").isEmpty {
-                Button { directions(item) } label: {
+                Button { choosingMaps = true } label: {
                     Text("Directions").font(.system(size: 16, weight: .semibold)).padding(.horizontal, 8).padding(.vertical, 4)
                 }
                 .buttonStyle(.glassProminent)
+                .accessibilityIdentifier("directions")
+                .mapsChooser(String(localized: "Directions"), isPresented: $choosingMaps) {
+                    MapsOpener.directions(to: [MapStop(name: item.title, lat: item.lat, lng: item.lng, address: item.address ?? item.location)], in: $0)
+                }
             } else if model.canEdit {
                 Button { editing = true } label: { Text("Edit").font(.system(size: 16, weight: .semibold)).padding(.horizontal, 8).padding(.vertical, 4) }
                     .buttonStyle(.glassProminent)
@@ -233,16 +238,6 @@ struct BookingDetail: View {
         .padding(.bottom, 4)
     }
 
-    func directions(_ item: Item) {
-        if let lat = item.lat, let lng = item.lng {
-            let m = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng)))
-            m.name = item.title
-            m.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
-        } else if let q = (item.address ?? item.location)?.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                  let url = URL(string: "maps://?daddr=\(q)") {
-            UIApplication.shared.open(url)
-        }
-    }
 
     @ViewBuilder
     func row(_ symbol: String, _ label: String, _ value: String, mono: Bool = false, copy: Bool = false) -> some View {
