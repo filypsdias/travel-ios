@@ -206,7 +206,7 @@ struct DocForm: View {
                 TextField("Name (optional), e.g. US visa", text: $label)
                 Picker("Status", selection: $status) { ForEach(DocStatus.allCases, id: \.self) { Text($0.label).tag($0) } }.pickerStyle(.segmented)
                 Toggle("Has an expiry date", isOn: $hasExpiry.animation())
-                if hasExpiry { DatePicker("Expires", selection: $expires, displayedComponents: .date) }
+                if hasExpiry { DatePicker("Expires", selection: $expires, displayedComponents: .date).id("expires-\(Fmt.ymd(expires))").environment(\.timeZone, Fmt.tz) }
                 TextField("Notes", text: $notes, axis: .vertical)
                 if edit.doc != nil {
                     Button("Delete document", role: .destructive) {

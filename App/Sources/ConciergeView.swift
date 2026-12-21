@@ -801,7 +801,7 @@ struct GoalForm: View {
 
     func save() {
         saving = true
-        let budgetBrl = Double(budget.filter(\.isNumber)).map { JSON.number($0) } ?? .null
+        let budgetBrl = Amount.parse(budget).map { JSON.number($0) } ?? .null
         let prefs: JSON = .object(["budget_brl": budgetBrl, "radius_km": .number(radius), "kid_friendly": .bool(kidFriendly),
                            "stores": .string(stores), "must_haves": .string(mustHaves), "bags": .number(Double(kind == .shopping ? bags : 0))])
         Task {

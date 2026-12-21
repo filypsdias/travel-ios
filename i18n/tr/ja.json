@@ -721,5 +721,6 @@
  "Continue with Google": "Googleで続ける",
  "Sign up with Google": "Googleで登録",
  "Sign in with Google didn't work. Try again.": "Googleでサインインできませんでした。もう一度お試しください。",
- "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Googleがこのアカウントのメールアドレスを確認していません。Googleで確認するか、メールアドレスとパスワードで登録してください。"
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Googleがこのアカウントのメールアドレスを確認していません。Googleで確認するか、メールアドレスとパスワードで登録してください。",
+ "Enter an amount like 1850.50 or 1,850.50.": "1850.50 や 1,850.50 のように金額を入力してください。"
 }

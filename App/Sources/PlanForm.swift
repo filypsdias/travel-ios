@@ -33,24 +33,26 @@ struct PlanForm: View {
                     TextField("Title", text: $title).accessibilityIdentifier("planTitle")
                     Picker("Status", selection: $status) { ForEach(ItemStatus.allCases, id: \.self) { Text($0.label).tag($0) } }
                 }
+                Section("Booking") {
+                    HStack {
+                        TextField("Price", text: $price).keyboardType(.decimalPad).accessibilityIdentifier("planPrice")
+                        Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
+                    }
+                    if badPrice { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("priceInvalid") }
+                    TextField("Confirmation code", text: $confirmation).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                }
                 Section("When") {
-                    DatePicker("Date", selection: $start, displayedComponents: .date)
+                    // QA F-70: a new id after each pick closes the calendar popover.
+                    DatePicker("Date", selection: $start, displayedComponents: .date).id("date-\(Fmt.ymd(start))")
                     Toggle("Set a time", isOn: $hasTime.animation())
                     if hasTime { DatePicker("Time", selection: $start, displayedComponents: .hourAndMinute) }
                     Toggle(kind == .hotel ? "Check-out" : kind == .car ? "Return" : "Ends", isOn: $hasEnd.animation())
-                    if hasEnd { DatePicker("End", selection: $end, in: start..., displayedComponents: hasTime ? [.date, .hourAndMinute] : .date) }
+                    if hasEnd { DatePicker("End", selection: $end, in: start..., displayedComponents: hasTime ? [.date, .hourAndMinute] : .date).id("end-\(Fmt.ymd(end))") }
                 }
                 .environment(\.timeZone, Fmt.tz)
                 Section("Where") {
                     TextField("Place", text: $location)
                     TextField("Address", text: $address)
-                }
-                Section("Booking") {
-                    TextField("Confirmation code", text: $confirmation).textInputAutocapitalization(.characters).autocorrectionDisabled()
-                    HStack {
-                        TextField("Price", text: $price).keyboardType(.decimalPad)
-                        Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
-                    }
                 }
                 Section("Notes") { TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...8) }
             }
@@ -60,7 +62,7 @@ struct PlanForm: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { busy = true; if await model.save(item: item?.id, payload) { dismiss() }; busy = false } }
-                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || busy || badPrice)
                         .accessibilityIdentifier("savePlan")
                 }
             }
@@ -68,12 +70,16 @@ struct PlanForm: View {
         }
     }
 
+    /// QA B4: "1,850.50" is 1850.50, not 1.85 or nothing. Anything that isn't an amount is an error, never a silent blank.
+    var amount: Double? { Amount.parse(price) }
+    var badPrice: Bool { !price.trimmingCharacters(in: .whitespaces).isEmpty && amount == nil }
+
     var payload: Fields {
         var b: Fields = ["kind": .string(kind.rawValue), "status": .string(status.rawValue), "title": .string(title),
                        "start_date": .string(Fmt.ymd(start)), "start_time": hasTime ? .string(Self.hm.string(from: start)) : .null,
                        "end_date": hasEnd ? .string(Fmt.ymd(end)) : .null, "end_time": hasEnd && hasTime ? .string(Self.hm.string(from: end)) : .null,
                        "location": .text(location), "address": .text(address), "confirmation": .text(confirmation),
-                       "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "notes": .text(notes)]
+                       "price": .num(amount), "notes": .text(notes)]
         b["currency"] = price.isEmpty ? .null : .string(currency)
         return b
     }
@@ -85,7 +91,7 @@ struct PlanForm: View {
         }
         kind = i.kind; status = i.status; title = i.title
         location = i.location ?? ""; address = i.address ?? ""; confirmation = i.confirmation ?? ""; notes = i.notes ?? ""
-        price = i.price.map { String(format: "%.2f", $0) } ?? ""; currency = i.currency ?? "BRL"
+        price = Amount.input(i.price); currency = i.currency ?? "BRL"
         let dt = DateFormatter(); dt.timeZone = Fmt.tz; dt.locale = Locale(identifier: "en_US_POSIX"); dt.dateFormat = "yyyy-MM-dd HH:mm"
         if let s = i.startDate { start = dt.date(from: "\(s) \(Fmt.time(i.startTime).isEmpty ? "09:00" : Fmt.time(i.startTime))") ?? start }
         hasTime = i.startTime != nil

@@ -51,7 +51,10 @@ struct DaysView: View {
                 }
             }
             .onAppear { if day.isEmpty { day = full.currentDay() ?? full.planDays.first ?? "" } }
-            .task(id: day) { await flyRoute(full) }
+            // QA F-71: run again when a plan's pin arrives (the server places it a few seconds after saving).
+            .task(id: pins(full)) {
+                if let f = model.full { await flyRoute(f) }
+            }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: day).environment(model) }
             .sensoryFeedback(.selection, trigger: day)
@@ -60,6 +63,11 @@ struct DaysView: View {
 
     /// 1 for the trip's first day.
     func dayIndex(_ full: TripFull, _ d: String) -> Int { (full.planDays.firstIndex(of: d) ?? 0) + 1 }
+
+    /// The day and where its pins are: changes when the day changes or a plan's place arrives.
+    func pins(_ full: TripFull) -> String {
+        ([day] + stops(full).map { i in "\(i.id):\(i.lat ?? 0),\(i.lng ?? 0)" }).joined(separator: ";")
+    }
 
     func stops(_ full: TripFull) -> [Item] {
         full.items(on: day).filter { $0.lat != nil && $0.lng != nil }
@@ -169,7 +177,9 @@ struct DaysView: View {
     /// Fits the map to the day's places, then flies the plane from the first stop to the last.
     func flyRoute(_ full: TripFull) async {
         let coords = stops(full).map { CLLocationCoordinate2D(latitude: $0.lat!, longitude: $0.lng!) }
-        withAnimation(.smooth(duration: 0.8)) { camera = region(coords).map { MapCameraPosition.region($0) } ?? MapCameraPosition.automatic }
+        // A day without places shows the trip's places, not the whole continent (QA F-71).
+        let around = coords.isEmpty ? full.items.compactMap { i in i.lat.flatMap { lat in i.lng.map { CLLocationCoordinate2D(latitude: lat, longitude: $0) } } } : coords
+        withAnimation(.smooth(duration: 0.8)) { camera = region(around).map { MapCameraPosition.region($0) } ?? MapCameraPosition.automatic }
         progress = 0
         guard coords.count > 1 else { return }
         try? await Task.sleep(for: .milliseconds(700))

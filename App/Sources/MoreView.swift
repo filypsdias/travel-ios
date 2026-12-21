@@ -315,6 +315,8 @@ struct ShopForm: View {
     @State private var onlyMe = false
     @State var listId: Int?
     @State private var weight = ""
+    /// QA B4: "1,850.50" is 1850.50, not 1.85.
+    var badPrice: Bool { !price.trimmingCharacters(in: .whitespaces).isEmpty && Amount.parse(price) == nil }
 
     var body: some View {
         NavigationStack {
@@ -327,6 +329,7 @@ struct ShopForm: View {
                     TextField("Price", text: $price).keyboardType(.decimalPad)
                     Picker("", selection: $currency) { Text(verbatim: "US$").tag("USD"); Text(verbatim: "R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
                 }
+                if badPrice { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("shopPriceInvalid") }
                 Stepper("Quantity: \(qty)", value: $qty, in: 1...99)
                 if !(model.full?.shopLists ?? []).isEmpty {
                     Picker("List", selection: $listId) {
@@ -356,12 +359,12 @@ struct ShopForm: View {
                     Button("Add") {
                         Task {
                             let ok = await model.addShopping(["title": .string(title), "store": .text(store), "url": .text(url), "who": .text(who),
-                                                              "price": .num(Double(price.replacingOccurrences(of: ",", with: "."))), "currency": .string(currency), "qty": .number(Double(qty)), "private": .bool(!model.canEdit || onlyMe),
-                                                              "list_id": .num(listId.map(Double.init)), "weight_kg": .num(Double(weight.replacingOccurrences(of: ",", with: ".")))])
+                                                              "price": .num(Amount.parse(price)), "currency": .string(currency), "qty": .number(Double(qty)), "private": .bool(!model.canEdit || onlyMe),
+                                                              "list_id": .num(listId.map(Double.init)), "weight_kg": .num(Amount.parse(weight))])
                             if ok { dismiss() }
                         }
                     }
-                    .disabled(title.isEmpty)
+                    .disabled(title.isEmpty || badPrice)
                 }
             }
         }

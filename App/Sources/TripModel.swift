@@ -77,12 +77,28 @@ final class TripModel {
     @discardableResult
     func save(item id: Int?, _ body: Fields) async -> Bool {
         await run {
+            let item: Item
             if let id {
-                let item = try await service.updateItem(id, body)
+                item = try await service.updateItem(id, body)
                 if let i = full?.items.firstIndex(where: { $0.id == id }) { withAnimation(Theme.spring) { full?.items[i] = item } }
             } else {
-                let item = try await service.addItem(trip: self.id, body)
+                item = try await service.addItem(trip: self.id, body)
                 withAnimation(Theme.spring) { full?.items.append(item) }
+            }
+            awaitPin(item)
+        }
+    }
+
+    /// QA F-71: the server finds a plan's place on the map in the background (a second or a few per lookup), so the
+    /// plan comes back without coordinates. Reload a few times until its pin arrives, then the day map shows it.
+    private func awaitPin(_ item: Item) {
+        guard item.lat == nil, !(item.location ?? "").isEmpty || !(item.address ?? "").isEmpty else { return }
+        Task { [weak self] in
+            for wait in [2.0, 4.0, 8.0] {
+                try? await Task.sleep(for: .seconds(wait))
+                guard let self else { return }
+                await self.load()
+                if self.full?.items.first(where: { $0.id == item.id })?.lat != nil { return }
             }
         }
     }

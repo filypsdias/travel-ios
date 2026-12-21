@@ -2873,6 +2873,10 @@
   "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": {
    "source": "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.",
    "note": "Error when Google has no confirmed email for the account"
+  },
+  "Enter an amount like 1850.50 or 1,850.50.": {
+   "source": "Enter an amount like 1850.50 or 1,850.50.",
+   "note": "Error under a price or amount field that isn't a number"
   }
  }
 }
