@@ -937,10 +937,8 @@ struct PlannerView: View {
         }
         .buttonStyle(.plain)
         .background(.bar)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: String(localized: "Trip brief") + ", \(done.count)/\(b.items.count): \(line)"))
         .accessibilityHint("Show the trip brief")
-        .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("plannerBriefFolded")
     }
 
