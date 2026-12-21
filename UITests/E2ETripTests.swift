@@ -52,14 +52,33 @@ final class E2ETripTests: XCTestCase {
 
     func pause(_ s: Double = 1.2) { Thread.sleep(forTimeInterval: s) }
 
+    /// Ready to tap right now: exists, hittable and enabled. Never fails the test.
+    func ready(_ e: XCUIElement) -> Bool { e.exists && e.isHittable && e.isEnabled }
+
+    /// Quiet, opportunistic tap: only if the element is ready. Never raises an XCUITest failure.
+    @discardableResult
+    func tryTap(_ e: XCUIElement) -> Bool {
+        guard ready(e) else { return false }
+        e.tap(); return true
+    }
+
+    /// Waits for the element, scrolls/dismisses what may cover it, and taps only if it's hittable.
     func tapWhenReady(_ e: XCUIElement, timeout: Double = 10) -> Bool {
         guard e.waitForExistence(timeout: timeout) else { return false }
-        if !e.isHittable {
-            // Off screen: scroll a little and retry.
-            for _ in 0..<4 where !e.isHittable { app.swipeUp(); pause(0.5) }
-        }
+        if !e.isHittable { dismissKeyboard(); closePopover() }
+        for _ in 0..<4 where !e.isHittable { app.swipeUp(); pause(0.5) }
+        for _ in 0..<2 where !e.isHittable { app.swipeDown(); pause(0.5) }
         guard e.isHittable else { return false }
         e.tap(); return true
+    }
+
+    /// Same as tapWhenReady but logs a FAIL with a screenshot when the element can't be tapped.
+    @discardableResult
+    func safeTap(_ e: XCUIElement, _ what: String, timeout: Double = 6) -> Bool {
+        if tapWhenReady(e, timeout: timeout) { return true }
+        note("FAIL could not tap \(what) (exists=\(e.exists), hittable=\(e.exists && e.isHittable))")
+        shot("FAIL-tap-\(what.replacingOccurrences(of: " ", with: "_"))")
+        return false
     }
 
     /// Any element whose label contains the text (rows can be buttons or texts).
@@ -70,33 +89,32 @@ final class E2ETripTests: XCTestCase {
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
     func typeIn(_ e: XCUIElement, _ text: String) -> Bool {
-        guard e.waitForExistence(timeout: 8) else { return false }
-        e.tap(); pause(0.4)
+        guard tapWhenReady(e, timeout: 8) else { note("FAIL field not tappable: \(e.identifier)"); return false }
+        pause(0.4)
+        if app.keyboards.count == 0 { tryTap(e); pause(0.6) }
+        guard app.keyboards.count > 0 else { note("FAIL no keyboard for field \(e.identifier)"); shot("FAIL-no-keyboard"); return false }
         e.typeText(text)
         return true
     }
 
     func tab(_ name: String) -> Bool {
         let b = app.tabBars.buttons[name]
-        if b.waitForExistence(timeout: 6) { b.tap(); pause(1.5); return true }
-        let alt = app.buttons[name].firstMatch
-        if alt.exists { alt.tap(); pause(1.5); return true }
+        if b.waitForExistence(timeout: 6), tryTap(b) { pause(1.5); return true }
+        if tryTap(app.buttons[name].firstMatch) { pause(1.5); return true }
+        note("FAIL tab \(name) not tappable"); shot("FAIL-tab-\(name)")
         return false
     }
 
     func back() {
-        let bar = app.navigationBars.firstMatch
-        let b = bar.buttons.element(boundBy: 0)
-        if b.exists && b.isHittable { b.tap() }
+        let b = app.navigationBars.firstMatch.buttons.element(boundBy: 0)
+        tryTap(b)
         pause()
     }
 
     func dismissKeyboard() {
-        if app.keyboards.count > 0 {
-            let done = app.toolbars.buttons["Done"]
-            if done.exists { done.tap() } else { app.swipeDown() }
-            pause(0.5)
-        }
+        guard app.keyboards.count > 0 else { return }
+        if !tryTap(app.toolbars.buttons["Done"]) && !tryTap(app.keyboards.buttons["return"]) { app.swipeDown() }
+        pause(0.5)
     }
 
     /// The AI consent sheet can appear before any AI feature; agree so the AI can be tested.
@@ -105,7 +123,7 @@ final class E2ETripTests: XCTestCase {
         if agree.waitForExistence(timeout: timeout) {
             shot("ai-consent-sheet")
             note("INFO AI consent sheet shown")
-            agree.tap(); pause(1.5)
+            if tryTap(agree) { pause(1.5) } else { note("FAIL AI consent Agree not tappable") }
         }
     }
 
@@ -113,26 +131,42 @@ final class E2ETripTests: XCTestCase {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MMMM d"; return f
     }()
 
+    func popoverOpen() -> Bool { app.buttons["Next Month"].exists || app.buttons["DatePicker.NextMonth"].exists }
+
+    /// Close a compact date picker's calendar popover. Tapping a day does NOT close it on iOS 26.
+    func closePopover() {
+        guard popoverOpen() else { return }
+        let region = app.otherElements["PopoverDismissRegion"]
+        if tryTap(region) { pause(0.8) }
+        let spots = [CGVector(dx: 0.5, dy: 0.93), CGVector(dx: 0.08, dy: 0.75), CGVector(dx: 0.5, dy: 0.12)]
+        for s in spots where popoverOpen() {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: s).tap(); pause(0.8)
+        }
+        if popoverOpen() { note("INFO date popover would not close with outside taps") }
+    }
+
     /// A compact date picker in a Form: open its calendar, page months until the day shows, tap it, close.
+    /// If the picker can't be reached, the default date is kept and logged as INFO.
     func setDate(pickerIndex i: Int, to date: Date) -> Bool {
+        dismissKeyboard(); closePopover()
         let picker = app.datePickers.element(boundBy: i)
-        guard picker.waitForExistence(timeout: 5) else { note("INFO no date picker \(i)"); return false }
+        guard picker.waitForExistence(timeout: 5) else { note("INFO no date picker \(i); keeping default date"); return false }
+        if !picker.isHittable { app.swipeUp(); pause(0.6) }
+        guard picker.isHittable else { note("INFO date picker \(i) not hittable (covered); keeping default date"); return false }
         picker.tap(); pause(1)
         let want = Self.dayLabel.string(from: date)
         let match = NSPredicate(format: "label ENDSWITH %@ OR label CONTAINS %@", want, want + ",")
         var found = false
         for _ in 0..<18 {
-            let day = app.buttons.matching(match).firstMatch
-            if day.exists && day.isHittable { day.tap(); found = true; break }
-            let next = app.buttons["Next Month"]
-            guard next.exists else { break }
-            next.tap(); pause(0.5)
+            if tryTap(app.buttons.matching(match).firstMatch) { found = true; break }
+            if !tryTap(app.buttons["Next Month"]) && !tryTap(app.buttons["DatePicker.NextMonth"]) { break }
+            pause(0.5)
         }
         pause(0.6)
         shot("datepicker-\(i)-\(want.replacingOccurrences(of: " ", with: "_"))")
-        // Close the popover: tap the dimmed area near the top of the screen.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
-        pause(0.8)
+        let stillOpen = popoverOpen()
+        closePopover()
+        note("INFO picker \(i) after pick: popover stayed open=\(stillOpen), value=\(picker.exists ? String(describing: picker.value ?? "") : "?")")
         return found
     }
 
@@ -157,7 +191,7 @@ final class E2ETripTests: XCTestCase {
 
         step("Intro pages") {
             guard app.buttons["introNext"].waitForExistence(timeout: 10) else { return false }
-            for n in 1...3 { pause(1.5); shot("intro-\(n)"); app.buttons["introNext"].tap() }
+            for n in 1...3 { pause(1.5); shot("intro-\(n)"); guard safeTap(app.buttons["introNext"], "intro Next \(n)") else { return false } }
             pause(1.5)
             return tapWhenReady(app.buttons["introCreate"])
         }
@@ -172,12 +206,12 @@ final class E2ETripTests: XCTestCase {
         }
         let signedUp = step("Create account succeeds and shows the trips wallet") {
             guard tapWhenReady(app.buttons["authSubmit"]) else { return false }
-            if el("authError").waitForExistence(timeout: 6) { note("INFO authError: \(el("authError").label)"); return false }
+            if el("authError").waitForExistence(timeout: 6) { note("INFO authError shown: \(el("authError").exists ? el("authError").label : "?")"); return false }
             return app.buttons["newTrip"].waitForExistence(timeout: 25)
         }
         guard signedUp else { note("STOP sign-up failed; nothing else can run"); return }
         pause(2); shot("wallet-empty")
-        note("INFO verify banner visible: \(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'confirm'")).count > 0)")
+        note("INFO verify banner (verifyBanner) visible: \(el("verifyBanner").waitForExistence(timeout: 6)); any 'confirm' text: \(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'confirm'")).count > 0)")
 
         // 2. Manual trip with exact dates
         let manualOK = step("Add a trip yourself (account menu)") {
@@ -225,9 +259,9 @@ final class E2ETripTests: XCTestCase {
                 // Type picker is a menu row in the form.
                 let typeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Type'")).firstMatch
                 if typeRow.waitForExistence(timeout: 3) {
-                    typeRow.tap(); pause(0.8); shot("plan-type-menu")
+                    safeTap(typeRow, "plan Type menu"); pause(0.8); shot("plan-type-menu")
                     let stay = app.buttons["Stay"].firstMatch
-                    if stay.waitForExistence(timeout: 3) { stay.tap() } else { note("INFO no 'Stay' in type menu") }
+                    if !(stay.waitForExistence(timeout: 3) && tryTap(stay)) { note("INFO no tappable 'Stay' in type menu") }
                     pause(0.6)
                 }
                 guard typeIn(app.textFields["planTitle"], "Hotel in Midtown") else { return false }
@@ -235,7 +269,7 @@ final class E2ETripTests: XCTestCase {
                 dismissKeyboard()
                 shot("plan-form-stay-currency")
                 note("INFO plan form currency choices: R$=\(app.buttons["R$"].exists) US$=\(app.buttons["US$"].exists) €=\(app.buttons["€"].exists)")
-                if app.buttons["US$"].exists { app.buttons["US$"].tap() }
+                tryTap(app.buttons["US$"])
                 guard tapWhenReady(app.buttons["savePlan"]) else { return false }
                 return app.buttons["addPlan"].waitForExistence(timeout: 10)
             }
@@ -247,7 +281,7 @@ final class E2ETripTests: XCTestCase {
             pause(1.5); shot("bookings")
             let firstBooking = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'booking-'")).firstMatch
             if firstBooking.waitForExistence(timeout: 4) {
-                firstBooking.tap(); pause(1.5); shot("booking-detail"); app.swipeDown(velocity: .fast); pause()
+                if safeTap(firstBooking, "first booking row") { pause(1.5); shot("booking-detail"); app.swipeDown(velocity: .fast); pause() }
             } else { note("INFO no booking rows in Bookings after adding a stay") }
 
             // Money
@@ -258,7 +292,7 @@ final class E2ETripTests: XCTestCase {
                 guard typeIn(app.textFields["expenseTitle"], "Pizza in Brooklyn") else { return false }
                 guard typeIn(app.textFields["expenseAmount"], "42.50") else { return false }
                 note("INFO expense currency choices: R$=\(app.buttons["R$"].exists) US$=\(app.buttons["US$"].exists) €=\(app.buttons["€"].exists)")
-                if app.buttons["US$"].exists { app.buttons["US$"].tap() }
+                tryTap(app.buttons["US$"])
                 pause(0.8); shot("expense-form")
                 guard tapWhenReady(app.buttons["saveExpense"]) else { return false }
                 return seen("Pizza in Brooklyn")
@@ -277,7 +311,7 @@ final class E2ETripTests: XCTestCase {
             if app.segmentedControls["listPart"].exists {
                 for seg in ["Packing", "Shopping"] {
                     let b = app.segmentedControls["listPart"].buttons[seg]
-                    if b.exists { b.tap(); pause(1.2); shot("lists-\(seg)") }
+                    if tryTap(b) { pause(1.2); shot("lists-\(seg)") }
                 }
             }
 
@@ -314,7 +348,7 @@ final class E2ETripTests: XCTestCase {
                 let apply = app.buttons["applyAction"]
                 let ok = apply.waitForExistence(timeout: 45)
                 shot("ask-ai-answer")
-                if ok { apply.tap(); pause(2) }
+                if ok { safeTap(apply, "Apply AI action"); pause(2) }
                 return ok
             }
             app.swipeDown(velocity: .fast); pause()
@@ -322,7 +356,7 @@ final class E2ETripTests: XCTestCase {
             step("Close trip back to wallet") {
                 _ = tab("Today")
                 guard tapWhenReady(app.buttons["closeTrip"], timeout: 6) else { return false }
-                if app.buttons["walletBack"].waitForExistence(timeout: 2.5) { app.buttons["walletBack"].tap(); pause(0.8) }
+                if app.buttons["walletBack"].waitForExistence(timeout: 2.5) { tryTap(app.buttons["walletBack"]); pause(0.8) }
                 return app.buttons["newTrip"].waitForExistence(timeout: 8)
             }
             pause(1.5); shot("wallet-with-trip")
@@ -359,35 +393,35 @@ final class E2ETripTests: XCTestCase {
                 break
             }
             shot("planner-round-\(rounds)")
-            if app.buttons["seePlan"].exists { note("INFO round \(rounds): seePlan"); app.buttons["seePlan"].tap(); continue }
-            if app.buttons["widgetConfirm"].exists && app.buttons["widgetConfirm"].isEnabled { note("INFO round \(rounds): widgetConfirm"); app.buttons["widgetConfirm"].tap(); continue }
+            if tryTap(app.buttons["seePlan"]) { note("INFO round \(rounds): seePlan"); continue }
+            if tryTap(app.buttons["widgetConfirm"]) { note("INFO round \(rounds): widgetConfirm"); continue }
             let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-'")).firstMatch
             if tile.exists {
                 note("INFO round \(rounds): tiles")
                 let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-'"))
-                for k in 0..<min(2, tiles.count) { tiles.element(boundBy: k).tap(); pause(0.3) }
-                if app.buttons["widgetConfirm"].exists { app.buttons["widgetConfirm"].tap() }
+                for k in 0..<min(2, tiles.count) { tryTap(tiles.element(boundBy: k)); pause(0.3) }
+                tryTap(app.buttons["widgetConfirm"])
                 continue
             }
             if app.buttons["mustLike"].exists {
                 note("INFO round \(rounds): must-see cards")
-                for _ in 0..<5 where app.buttons["mustLike"].exists { app.buttons["mustLike"].tap(); pause(0.8) }
-                if app.buttons["mustToRecap"].exists { app.buttons["mustToRecap"].tap(); pause(1) }
+                for _ in 0..<5 where ready(app.buttons["mustLike"]) { tryTap(app.buttons["mustLike"]); pause(0.8) }
+                if tryTap(app.buttons["mustToRecap"]) { pause(1) }
                 continue
             }
-            if app.buttons["mustDraft"].exists { note("INFO round \(rounds): mustDraft"); app.buttons["mustDraft"].tap(); continue }
-            if app.buttons["mustDone"].exists && app.buttons["mustDone"].isEnabled { app.buttons["mustDone"].tap(); continue }
-            if app.buttons["mustNone"].exists { note("INFO round \(rounds): mustNone"); app.buttons["mustNone"].tap(); continue }
+            if tryTap(app.buttons["mustDraft"]) { note("INFO round \(rounds): mustDraft"); continue }
+            if tryTap(app.buttons["mustDone"]) { note("INFO round \(rounds): mustDone"); continue }
+            if tryTap(app.buttons["mustNone"]) { note("INFO round \(rounds): mustNone"); continue }
             let pick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pick-' AND identifier != 'pick-Other'")).firstMatch
-            if pick.exists {
+            if ready(pick) {
                 note("INFO round \(rounds): picks \(pick.label)")
-                pick.tap(); pause(0.4)
-                if app.buttons["picksContinue"].exists { app.buttons["picksContinue"].tap() }
+                tryTap(pick); pause(0.4)
+                tryTap(app.buttons["picksContinue"])
                 continue
             }
             let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chip-'")).firstMatch
-            if chip.exists && chip.isHittable { note("INFO round \(rounds): chip \(chip.label)"); chip.tap(); continue }
-            if app.buttons["plannerTryAgain"].exists { note("INFO round \(rounds): planner error, try again"); app.buttons["plannerTryAgain"].tap(); continue }
+            if ready(chip) { note("INFO round \(rounds): chip \(chip.label)"); tryTap(chip); continue }
+            if tryTap(app.buttons["plannerTryAgain"]) { note("INFO round \(rounds): planner error, try again"); continue }
             if el("plannerDrafting").exists { note("INFO round \(rounds): drafting…"); pause(8); continue }
         }
         if !created { note("FAIL Planner never offered Create trip within \(rounds) rounds"); shot("FAIL-planner-stuck"); XCTFail("Planner did not reach a draft") }
@@ -398,7 +432,7 @@ final class E2ETripTests: XCTestCase {
                 pause(3); shot("ai-trip-days")
                 for d in [1, 7, 10, 14] {
                     let chip = app.buttons["day-\(d)"]
-                    if chip.waitForExistence(timeout: 2) { chip.tap(); pause(2.5); shot("ai-trip-day-\(d)") }
+                    if chip.waitForExistence(timeout: 2) && tapWhenReady(chip, timeout: 1) { pause(2.5); shot("ai-trip-day-\(d)") }
                     else { note("INFO no day-\(d) chip on the AI trip") }
                 }
             }
@@ -407,21 +441,22 @@ final class E2ETripTests: XCTestCase {
             if tab("Trip") { pause(1.5); shot("ai-trip-trip") }
             _ = tab("Today")
             if tapWhenReady(app.buttons["closeTrip"], timeout: 6) {
-                if app.buttons["walletBack"].waitForExistence(timeout: 2.5) { app.buttons["walletBack"].tap() }
+                if app.buttons["walletBack"].waitForExistence(timeout: 2.5) { tryTap(app.buttons["walletBack"]) }
             }
             pause(2); shot("wallet-two-trips")
-        } else if app.buttons["closePlanner"].exists {
-            app.buttons["closePlanner"].tap(); pause()
+        } else if tryTap(app.buttons["closePlanner"]) {
+            pause()
         }
 
         // 4. Wallet pass, profile, account, sign out
         let pass = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trip-'")).firstMatch
         if pass.waitForExistence(timeout: 5) {
             step("Pull a pass out of the wallet") {
+                guard pass.exists else { return false }
                 pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
                 return app.buttons["openTrip"].waitForExistence(timeout: 5)
             }
-            if app.buttons["walletBack"].exists { app.buttons["walletBack"].tap(); pause() }
+            if tryTap(app.buttons["walletBack"]) { pause() }
         }
         step("Profile from account menu") {
             guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
@@ -430,7 +465,7 @@ final class E2ETripTests: XCTestCase {
         }
         pause(1.5); shot("profile")
         app.swipeUp(); pause(1); shot("profile-scrolled")
-        if app.buttons["closeProfile"].exists { app.buttons["closeProfile"].tap() } else { app.swipeDown(velocity: .fast) }
+        if !tryTap(app.buttons["closeProfile"]) { app.swipeDown(velocity: .fast) }
         pause()
         step("Account and data from account menu") {
             guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
@@ -438,7 +473,7 @@ final class E2ETripTests: XCTestCase {
             return tapWhenReady(app.buttons["openAccount"], timeout: 4) && app.buttons["deleteAccount"].waitForExistence(timeout: 8)
         }
         pause(1); shot("account"); app.swipeUp(); pause(1); shot("account-scrolled")
-        if app.buttons["closeAccount"].exists { app.buttons["closeAccount"].tap() } else { app.swipeDown(velocity: .fast) }
+        if !tryTap(app.buttons["closeAccount"]) { app.swipeDown(velocity: .fast) }
         pause()
         step("Notifications inbox") {
             guard tapWhenReady(app.buttons["openInbox"]) else { return false }
