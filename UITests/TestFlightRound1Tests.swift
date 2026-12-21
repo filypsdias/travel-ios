@@ -87,6 +87,16 @@ final class TestFlightRound1Tests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["language-auto"]), "Back to Automatic")
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "And back")
         app.terminate()
+
+        // Profile → Language opens the same in-app picker, not the iPhone's Settings.
+        launch(["-demo"], language, locale)
+        XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"], timeout: 15), "Account menu")
+        XCTAssertTrue(tapWhenReady(app.buttons["openProfile"]), "Profile")
+        XCTAssertTrue(tapWhenReady(app.buttons["profileLanguage"], timeout: 8), "Profile language row")
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "App language page from the profile")
+        XCTAssertTrue(app.buttons["language-auto"].isSelected, "Automatic")
+        pause(); shot("06-profile-language")
+        app.terminate()
     }
 
     /// 3. Planner: a who answer opens again with what was picked, and a changed answer stays in its place.
