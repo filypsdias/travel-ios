@@ -17,6 +17,7 @@ struct PairView: View {
     @State private var password = ""
     @State private var showPassword = false
     @State private var signupOpen = true
+    @State private var acceptedTerms = false
     @FocusState private var field: Field?
     enum Field { case name, email, password, code }
     @State private var server = ""
@@ -153,6 +154,7 @@ struct PairView: View {
                     segmented
                 }
                 header.padding(.top, app.authMode == .code ? 4 : 20)
+                if app.authMode == .register { termsConsent.padding(.top, 16) }
                 // The quickest way in comes first, so nobody has to scroll to find it.
                 if app.authMode != .code {
                     appleButton.padding(.top, 20)
@@ -184,20 +186,7 @@ struct PairView: View {
 
                 submitButton.padding(.top, 18)
 
-                if app.authMode == .register {
-                    Text("By creating an account you agree to the Terms and Privacy Policy.")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Theme.muted)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 14)
-                    HStack(spacing: 16) {
-                        Link("Terms of Use", destination: Legal.url("terms"))
-                        Link("Privacy policy", destination: Legal.url("privacy"))
-                    }
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4)
-                }
+
             }
             .padding(.horizontal, 22)
             .padding(.top, 48)
@@ -253,6 +242,20 @@ struct PairView: View {
         .background(Self.fill, in: .capsule)
         .frame(maxWidth: 290)
         .animation(.interpolatingSpring(stiffness: 420, damping: 34), value: app.authMode)
+    }
+
+    private var termsConsent: some View {
+        VStack(spacing: 8) {
+            Toggle("I agree to the Terms of Use and Privacy Policy.", isOn: $acceptedTerms)
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("registerTerms")
+            HStack(spacing: 16) {
+                Link("Terms of Use", destination: Legal.url("terms"))
+                Link("Privacy policy", destination: Legal.url("privacy"))
+            }
+            .font(.system(size: 13, weight: .semibold))
+        }
     }
 
     var header: some View {
@@ -475,7 +478,7 @@ struct PairView: View {
         .signInWithAppleButtonStyle(.black)
         .frame(height: 52)
         .clipShape(.capsule)
-        .disabled(busy || done)
+        .disabled(busy || done || (app.authMode == .register && !acceptedTerms))
         .accessibilityIdentifier("signInWithApple")
     }
 
@@ -494,7 +497,7 @@ struct PairView: View {
             .contentShape(.capsule)
         }
         .buttonStyle(PressStyle(scale: 0.97))
-        .disabled(busy || done)
+        .disabled(busy || done || (app.authMode == .register && !acceptedTerms))
         .accessibilityIdentifier("signInWithGoogle")
     }
 
@@ -553,7 +556,7 @@ struct PairView: View {
     var emailOK: Bool { email.contains("@") && email.contains(".") }
     var ready: Bool {
         switch app.authMode {
-        case .register: !name.trimmingCharacters(in: .whitespaces).isEmpty && emailOK && password.count >= Self.minPassword
+        case .register: acceptedTerms && !name.trimmingCharacters(in: .whitespaces).isEmpty && emailOK && password.count >= Self.minPassword
         case .signIn: emailOK && !password.isEmpty
         case .code: code.count == 9
         }
@@ -686,6 +689,7 @@ struct PairView: View {
     }
 
     func submit() async {
+        guard ready else { return }
         busy = true; error = nil; appleError = false
         play([(.fly, 0)])
         defer { busy = false }
