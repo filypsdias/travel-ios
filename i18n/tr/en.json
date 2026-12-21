@@ -107,5 +107,14 @@
  "Add it myself": "Add it myself",
  "Dates, places and bookings by hand": "Dates, places and bookings by hand",
  "More currencies": "More currencies",
- "I agree to the Terms of Use and Privacy Policy.": "I agree to the Terms of Use and Privacy Policy."
+ "I agree to the Terms of Use and Privacy Policy.": "I agree to the Terms of Use and Privacy Policy.",
+ "Suggest with AI": "Suggest with AI",
+ "Suggesting a checklist for this trip…": "Suggesting a checklist for this trip…",
+ "Accept all": "Accept all",
+ "Nothing new to suggest: your checklist already covers this trip.": "Nothing new to suggest: your checklist already covers this trip.",
+ "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.",
+ "Accepted %lld suggestions": {
+  "one": "Accepted %lld suggestion",
+  "other": "Accepted %lld suggestions"
+ }
 }

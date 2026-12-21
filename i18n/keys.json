@@ -2925,6 +2925,30 @@
   "I agree to the Terms of Use and Privacy Policy.": {
    "source": "I agree to the Terms of Use and Privacy Policy.",
    "note": "Required explicit agreement when creating an account."
+  },
+  "Suggest with AI": {
+   "source": "Suggest with AI",
+   "note": "Button on the checklist: ask the AI for to-dos and packing for this trip"
+  },
+  "Suggesting a checklist for this trip…": {
+   "source": "Suggesting a checklist for this trip…",
+   "note": "Loading row on the checklist while the AI suggests to-dos and packing"
+  },
+  "Accept all": {
+   "source": "Accept all",
+   "note": "Button under the AI's checklist suggestions: accept every one"
+  },
+  "Nothing new to suggest: your checklist already covers this trip.": {
+   "source": "Nothing new to suggest: your checklist already covers this trip.",
+   "note": "After Suggest with AI found nothing that isn't on the checklist already"
+  },
+  "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": {
+   "source": "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.",
+   "note": "Under Suggest with AI on an empty checklist"
+  },
+  "Accepted %lld suggestions": {
+   "source": "Accepted %lld suggestions",
+   "note": "Undo bar after Accept all on the checklist's AI suggestions"
   }
  }
 }

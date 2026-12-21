@@ -566,6 +566,7 @@ struct SuggestionRow: View {
                 if let line { Text(line).font(.system(size: 12)).foregroundStyle(Theme.muted) }
                 if let why = shop?.aiWhy ?? task?.aiWhy, !why.isEmpty {
                     Text(why).font(.system(size: 12)).foregroundStyle(Theme.ink.opacity(0.8)).italic()
+                        .accessibilityIdentifier("suggestionWhy-\(rowId)")
                 }
             }
             Spacer(minLength: 4)

@@ -734,5 +734,13 @@
  "Add it myself": "我自己添加",
  "Dates, places and bookings by hand": "手动填写日期、地点和预订",
  "More currencies": "更多货币",
- "I agree to the Terms of Use and Privacy Policy.": "我同意《使用条款》和《隐私政策》。"
+ "I agree to the Terms of Use and Privacy Policy.": "我同意《使用条款》和《隐私政策》。",
+ "Suggest with AI": "AI 建议",
+ "Suggesting a checklist for this trip…": "正在为这次旅行建议清单…",
+ "Accept all": "全部接受",
+ "Nothing new to suggest: your checklist already covers this trip.": "没有新的建议：你的清单已经涵盖了这次旅行。",
+ "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "根据这次旅行的地点、日期和天气给出建议：护照、签证、衣物。接受之前不会添加到清单。",
+ "Accepted %lld suggestions": {
+  "other": "已接受 %lld 条建议"
+ }
 }

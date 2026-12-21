@@ -734,5 +734,13 @@
  "Add it myself": "自分で追加",
  "Dates, places and bookings by hand": "日程、場所、予約を手動で",
  "More currencies": "その他の通貨",
- "I agree to the Terms of Use and Privacy Policy.": "利用規約とプライバシーポリシーに同意します。"
+ "I agree to the Terms of Use and Privacy Policy.": "利用規約とプライバシーポリシーに同意します。",
+ "Suggest with AI": "AIで提案",
+ "Suggesting a checklist for this trip…": "この旅行のチェックリストを提案しています…",
+ "Accept all": "すべて承認",
+ "Nothing new to suggest: your checklist already covers this trip.": "新しい提案はありません。チェックリストはこの旅行をすでにカバーしています。",
+ "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "旅行の場所・日程・天気からのアイデア：パスポート、ビザ、服装など。承認するまでリストには追加されません。",
+ "Accepted %lld suggestions": {
+  "other": "%lld件の提案を承認しました"
+ }
 }

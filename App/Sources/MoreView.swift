@@ -16,10 +16,26 @@ struct ChecklistView: View {
         let suggested = all.filter(\.isSuggestion), tasks = all.filter(\.counts)
         let open = tasks.filter { !$0.done }, done = tasks.filter(\.done)
         List {
+            if model.suggestingTasks {
+                Section {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Suggesting a checklist for this trip…").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("taskSuggesting")
+                }
+            }
             if !suggested.isEmpty {
                 Section {
                     ForEach(suggested) { SuggestionRow(task: $0) }
                         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                    if model.canEdit && suggested.count > 1 {
+                        Button { Task { await model.acceptAll(suggested) } } label: {
+                            Label("Accept all", systemImage: "checkmark.circle")
+                        }
+                        .accessibilityIdentifier("acceptAllTasks")
+                    }
                 } header: {
                     Label("Suggested by the AI Concierge", systemImage: "sparkles")
                 } footer: { Text("Not on the list until you accept. They don't count in the progress.") }
@@ -69,9 +85,25 @@ struct ChecklistView: View {
             if !done.isEmpty {
                 Section("Done") { ForEach(done) { row($0) } }
             }
+            if model.canEdit {
+                Section {
+                    Button { Task { await model.suggestTasks() } } label: {
+                        Label("Suggest with AI", systemImage: "sparkles")
+                    }
+                    .disabled(model.suggestingTasks)
+                    .accessibilityIdentifier("suggestTasks")
+                } footer: {
+                    if model.nothingNewToSuggest {
+                        Text("Nothing new to suggest: your checklist already covers this trip.").accessibilityIdentifier("nothingNew")
+                    } else if all.isEmpty {
+                        Text("Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.")
+                    }
+                }
+            }
         }
         .animation(Theme.spring, value: all.map(\.done))
         .animation(Theme.spring, value: all.map(\.ai))
+        .task(id: model.trip?.id) { await model.autoSuggestTasks() }
         .overlay(alignment: .bottom) { UndoToast() }
         .sheet(item: $reminderFor) { t in ReminderSheet(task: t).environment(model) }
     }
