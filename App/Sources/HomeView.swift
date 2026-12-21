@@ -193,7 +193,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("openAccount")
                 Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                     Task { await app.signOut() }
-                }
+                }.accessibilityIdentifier("walletSignOut")
             } label: {
                 Group {
                     if let picture = app.userPicture, picture.kind != "initials" {
