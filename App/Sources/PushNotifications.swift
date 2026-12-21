@@ -15,6 +15,8 @@ final class PushCenter {
     var route: PushRoute?
     /// Unread notifications in the inbox, for the bell on the trips list.
     var unread = 0
+    /// QA F-67: the trip's front page asks first, in the app's own words; iOS asks only after Yes.
+    var offer = false
     private(set) var token: String? = UserDefaults.standard.string(forKey: "apnsToken")
     @ObservationIgnored private var service: (any TravelService)?
     @ObservationIgnored private var sent: String?
@@ -51,12 +53,24 @@ final class PushCenter {
     }
 
     /// The good moment to ask: a trip was just made or joined. Asks once; after that the switch is in Account → Notifications.
+    /// QA F-67: not iOS's question straight away; the card on the trip's front page says why, and Yes asks iOS.
     func askAfterFirstTrip() async {
         guard let service, !service.isDemo, !UserDefaults.standard.bool(forKey: Self.askedKey) else { return }
         guard await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .notDetermined else { return }
-        UserDefaults.standard.set(true, forKey: Self.askedKey)
         try? await Task.sleep(for: .seconds(1.2))
+        offer = true
+    }
+
+    /// The card's Yes: now iOS asks.
+    func acceptOffer() async {
+        offer = false
         await turnOn()
+    }
+
+    /// The card's Not now: not asked again; the switch stays in Account → Notifications.
+    func declineOffer() {
+        offer = false
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
     }
 
     /// The system question; yes registers this iPhone for pushes.

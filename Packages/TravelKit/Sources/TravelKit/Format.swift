@@ -225,7 +225,9 @@ public extension TripFull {
 
     var bookings: [Item] { items.filter { $0.kind.isBooking && $0.status != .cancelled }.sorted { ($0.startDate ?? "~") < ($1.startDate ?? "~") } }
 
-    var warningCount: Int { travellers.flatMap(\.documents).reduce(0) { $0 + ($1.warnings?.count ?? 0) } }
+    /// Warnings for the Trip tab's badge and the documents tiles. QA F-75: the passport and visa rows a new trip
+    /// starts with don't count until someone fills one in, so a new trip has no badge.
+    var warningCount: Int { travellers.flatMap(\.documents).filter { !$0.untouched }.reduce(0) { $0 + ($1.warnings?.count ?? 0) } }
 
     var openTasks: [TripTask] { tasks.filter { !$0.done } }
 }

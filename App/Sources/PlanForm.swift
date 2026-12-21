@@ -29,7 +29,7 @@ struct PlanForm: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Type", selection: $kind) { ForEach(ItemKind.allCases, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) } }
+                    Picker("Type", selection: $kind) { ForEach(ItemKind.allCases.filter { $0 != .note || kind == .note }, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) } }
                     TextField("Title", text: $title).accessibilityIdentifier("planTitle")
                     Picker("Status", selection: $status) { ForEach(ItemStatus.allCases, id: \.self) { Text($0.label).tag($0) } }
                 }

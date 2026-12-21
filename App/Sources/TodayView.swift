@@ -18,12 +18,14 @@ struct TodayView: View {
                     hero(full)
                     titleBlock(full)
                     countdown(full)
+                    if PushCenter.shared.offer { NotifyOffer().padding(.horizontal, 20).transition(.opacity) }
                     // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
                     ProactiveFeed(go: go)
                     nextUp(full)
                     tiles(full)
                 }
                 .padding(.bottom, 40)
+                .animation(Theme.spring, value: PushCenter.shared.offer)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
             .screenBackground()
@@ -261,5 +263,40 @@ struct PlanRow: View {
             }
         }
         .card(padding: 14)
+    }
+}
+
+/// QA F-67: why notifications, before iOS asks. Shown once, after the first trip is made or joined.
+struct NotifyOffer: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "bell.badge").foregroundStyle(Theme.blue).font(.system(size: 17, weight: .semibold))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Get flight changes and reminders?").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text("We'll tell you when a flight changes, when someone edits the trip and what's on each travel day.")
+                        .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                Button { PushCenter.shared.declineOffer() } label: {
+                    Text("Not now").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(.glass)
+                .tint(Theme.ink)
+                .accessibilityIdentifier("notifyNotNow")
+                Button { Task { await PushCenter.shared.acceptOffer() } } label: {
+                    Text("Yes").font(.system(size: 14, weight: .semibold)).frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Theme.blue)
+                .accessibilityIdentifier("notifyYes")
+            }
+        }
+        .card(radius: Theme.rLg)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("notifyOffer")
     }
 }

@@ -71,6 +71,7 @@ struct AIConsentSheet: View {
                     Text("Use AI features?")
                         .font(.system(size: 26, weight: .bold))
                         .foregroundStyle(Theme.ink)
+                        .accessibilityIdentifier("aiConsent")
                     Text("When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.")
                     Text("Boarding pass codes and your trip photos are never sent.")
                     Text("You can turn this off any time in Account → AI features.")
@@ -95,7 +96,7 @@ struct AIConsentSheet: View {
             .padding(.vertical, 16)
         }
         .background(Theme.paper)
-        .accessibilityIdentifier("aiConsent")
+        // QA round D: no identifier on the whole sheet; it replaced the buttons' own (aiConsentAgree, aiConsentNotNow).
     }
 }
 

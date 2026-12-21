@@ -728,5 +728,10 @@
  "Good restaurants near where you're staying, within your budget": "住处附近、符合预算的好餐厅",
  "Times are in your phone's time zone. The reminder is also saved on the website.": "时间按手机所在时区显示。提醒也会保存在网站上。",
  "Trip currency": "旅行货币",
- "Budget, expenses and shopping totals are in it. It can change until the first expense.": "预算、支出和购物合计都使用此货币。在第一笔支出之前都可以更改。"
+ "Budget, expenses and shopping totals are in it. It can change until the first expense.": "预算、支出和购物合计都使用此货币。在第一笔支出之前都可以更改。",
+ "Get flight changes and reminders?": "接收航班变动和提醒？",
+ "We'll tell you when a flight changes, when someone edits the trip and what's on each travel day.": "航班变动、有人编辑行程，以及每个旅行日的安排，我们都会通知你。",
+ "Add it myself": "我自己添加",
+ "Dates, places and bookings by hand": "手动填写日期、地点和预订",
+ "More currencies": "更多货币"
 }

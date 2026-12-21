@@ -728,5 +728,10 @@
  "Good restaurants near where you're staying, within your budget": "宿泊先の近くで予算内のおいしいレストラン",
  "Times are in your phone's time zone. The reminder is also saved on the website.": "時刻はスマートフォンのタイムゾーンです。リマインダーはウェブサイトにも保存されます。",
  "Trip currency": "旅行の通貨",
- "Budget, expenses and shopping totals are in it. It can change until the first expense.": "予算・支出・買い物の合計はこの通貨になります。最初の支出を追加するまで変更できます。"
+ "Budget, expenses and shopping totals are in it. It can change until the first expense.": "予算・支出・買い物の合計はこの通貨になります。最初の支出を追加するまで変更できます。",
+ "Get flight changes and reminders?": "フライトの変更とリマインダーを受け取りますか？",
+ "We'll tell you when a flight changes, when someone edits the trip and what's on each travel day.": "フライトの変更、誰かが旅行を編集したとき、そして各旅行日の予定をお知らせします。",
+ "Add it myself": "自分で追加",
+ "Dates, places and bookings by hand": "日程、場所、予約を手動で",
+ "More currencies": "その他の通貨"
 }

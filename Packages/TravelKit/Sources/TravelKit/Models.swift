@@ -289,6 +289,10 @@ public struct Document: Codable, Sendable, Hashable, Identifiable {
     public var file: DocFile?
     public var warnings: [DocWarning]?
     public var title: String { (label?.isEmpty == false ? label : nil) ?? kind.label }
+    /// Still as the trip made it: to get, with no name, date, notes or file.
+    public var untouched: Bool {
+        status == .todo && (label ?? "").isEmpty && (expires ?? "").isEmpty && (notes ?? "").isEmpty && file == nil
+    }
 }
 
 public struct Traveller: Codable, Sendable, Hashable, Identifiable {
