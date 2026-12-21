@@ -865,6 +865,7 @@ struct PlannerView: View {
     func send(_ s: String) {
         let q = s.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !model.thinking else { return }
+        focused = false
         text = ""
         Task { if !(await model.send(q)) && text.isEmpty { text = q } }
     }
