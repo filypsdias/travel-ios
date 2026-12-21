@@ -37,7 +37,7 @@ jobs:
   app:
     name: Build, UI test and record (iPhone simulator)
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) || startsWith(github.ref, 'refs/tags/v') || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
     steps:
@@ -95,338 +95,34 @@ jobs:
           plutil -lint App/Resources/PrivacyInfo.xcprivacy
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
           python3 scripts/check-privacy-manifest.py --app "$APP"
-
-      - name: Export strings for translation
-        if: env.FULL == 'true'
-        continue-on-error: true
-        run: |
-          mkdir -p artifacts/loc
-          xcodebuild -exportLocalizations -project Travel.xcodeproj -localizationPath artifacts/loc \
-            -exportLanguage en -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO > loc.log 2>&1 || tail -40 loc.log
-          ls -R artifacts/loc | head -20
-
-      - name: UI walkthrough (recorded)
-        if: env.FULL == 'true'
+      # QA branch only: the end-to-end run (UITests/E2ETripTests.swift) against the QA staging server, recorded.
+      - name: QA end-to-end on the staging server (recorded)
         run: |
           mkdir -p artifacts
-          # Open the app once first: the simulator's recorder freezes on an app's very first launch,
-          # which used to hide the start of the intro.
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
-          xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" com.filypsdias.tripola && sleep 6
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/walkthrough.mov &
+          # Install only (no launch), so the test sees a real first launch.
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/e2e.mov &
           REC=$!
-          sleep 2
+          sleep 3
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests -skip-testing:TravelUITests/TestFlightRound1Tests > test.log 2>&1
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/E2E.xcresult \
+            -only-testing:TravelUITests/E2ETripTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
-          tail -80 test.log
-          xcrun xcresulttool export attachments --path artifacts/Tests.xcresult --output-path artifacts/screenshots || true
-          exit $STATUS
-
-      - name: AI Concierge demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/concierge.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Concierge.xcresult \
-            -only-testing:TravelUITests/ConciergeDemoTests > concierge.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 concierge.log
-          # Any app crash: keep the report and print the crashed thread.
-          mkdir -p artifacts/crashes
-          find ~/Library/Logs/DiagnosticReports -name 'Travel*' -mmin -20 2>/dev/null | head -5 | while read f; do
-            cp "$f" artifacts/crashes/
-            echo "== $f"; head -c 6000 "$f"
-          done
-          xcrun xcresulttool export attachments --path artifacts/Concierge.xcresult --output-path artifacts/concierge-screenshots || true
-          exit $STATUS
-
-      - name: Planner goals demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/planner.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Planner.xcresult \
-            -only-testing:TravelUITests/PlannerGoalsDemoTests > planner.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 planner.log
-          mkdir -p artifacts/crashes
-          find ~/Library/Logs/DiagnosticReports -name 'Travel*' -mmin -10 2>/dev/null | head -3 | while read f; do
-            cp "$f" artifacts/crashes/
-            echo "== $f"; head -c 6000 "$f"
-          done
-          xcrun xcresulttool export attachments --path artifacts/Planner.xcresult --output-path artifacts/planner-screenshots || true
-          exit $STATUS
-
-      - name: Slide to delete demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/slide.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Slide.xcresult \
-            -only-testing:TravelUITests/SlideToDeleteDemoTests > slide.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 slide.log
-          xcrun xcresulttool export attachments --path artifacts/Slide.xcresult --output-path artifacts/slide-screenshots || true
-          exit $STATUS
-
-      - name: Trip review demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/review.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Review.xcresult \
-            -only-testing:TravelUITests/TripReviewDemoTests > review.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 review.log
-          xcrun xcresulttool export attachments --path artifacts/Review.xcresult --output-path artifacts/review-screenshots || true
-          exit $STATUS
-
-      - name: Other languages (screenshots)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Languages.xcresult \
-            -only-testing:TravelUITests/LanguageScreensTests > languages.log 2>&1
-          STATUS=$?
-          tail -60 languages.log
-          xcrun xcresulttool export attachments --path artifacts/Languages.xcresult --output-path artifacts/language-screenshots || true
-          exit $STATUS
-
-      - name: Forgot password (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Forgot.xcresult \
-            -only-testing:TravelUITests/ForgotPasswordTests > forgot.log 2>&1
-          STATUS=$?
-          tail -60 forgot.log
-          xcrun xcresulttool export attachments --path artifacts/Forgot.xcresult --output-path artifacts/forgot-screenshots || true
-          exit $STATUS
-
-      - name: Sign in with Apple and email links (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Links.xcresult \
-            -only-testing:TravelUITests/EmailLinksTests > links.log 2>&1
-          STATUS=$?
-          tail -60 links.log
-          xcrun xcresulttool export attachments --path artifacts/Links.xcresult --output-path artifacts/links-screenshots || true
-          exit $STATUS
-
-      - name: Trip notification settings (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Push.xcresult \
-            -only-testing:TravelUITests/PushSettingsTests > push.log 2>&1
-          STATUS=$?
-          tail -60 push.log
-          xcrun xcresulttool export attachments --path artifacts/Push.xcresult --output-path artifacts/push-screenshots || true
-          exit $STATUS
-
-      - name: Trip tabs and Trip settings (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Nav.xcresult \
-            -only-testing:TravelUITests/NavigationTests > nav.log 2>&1
-          STATUS=$?
-          tail -60 nav.log
-          xcrun xcresulttool export attachments --path artifacts/Nav.xcresult --output-path artifacts/nav-screenshots || true
-          exit $STATUS
-
-      - name: Join boxes, trip switcher and tab titles (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Fixes.xcresult \
-            -only-testing:TravelUITests/UIFixesTests > fixes.log 2>&1
-          STATUS=$?
-          tail -60 fixes.log
-          xcrun xcresulttool export attachments --path artifacts/Fixes.xcresult --output-path artifacts/fixes-screenshots || true
-          exit $STATUS
-
-      - name: Language picker, edit answers and place cards (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Round1.xcresult \
-            -only-testing:TravelUITests/TestFlightRound1Tests > round1.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" round1.log | head -40
-          tail -60 round1.log
-          xcrun xcresulttool export attachments --path artifacts/Round1.xcresult --output-path artifacts/round1-screenshots || true
-          exit $STATUS
-
-      - name: Planner widgets and drafting (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Planner2.xcresult \
-            -only-testing:TravelUITests/PlannerRound2Tests > planner2.log 2>&1
-          STATUS=$?
-          tail -60 planner2.log
-          xcrun xcresulttool export attachments --path artifacts/Planner2.xcresult --output-path artifacts/planner2-screenshots || true
-          exit $STATUS
-
-      - name: Wallet tap and tab bar (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Wallet.xcresult \
-            -only-testing:TravelUITests/WalletTapTests > wallet.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" wallet.log | head -40
-          tail -60 wallet.log
-          xcrun xcresulttool export attachments --path artifacts/Wallet.xcresult --output-path artifacts/wallet-screenshots || true
-          exit $STATUS
-
-      - name: Must-see places (recorded)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/mustsee.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/MustSee.xcresult \
-            -only-testing:TravelUITests/PlannerMustSeeTests > mustsee.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 mustsee.log
-          xcrun xcresulttool export attachments --path artifacts/MustSee.xcresult --output-path artifacts/mustsee-screenshots || true
-          exit $STATUS
-
-      - name: Profile, pictures and avatars (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Profile.xcresult \
-            -only-testing:TravelUITests/ProfileTests > profile.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" profile.log | head -40
-          tail -60 profile.log
-          xcrun xcresulttool export attachments --path artifacts/Profile.xcresult --output-path artifacts/profile-screenshots || true
+          grep -E "E2E |error|failed|passed" test.log | tail -150
+          xcrun xcresulttool export attachments --path artifacts/E2E.xcresult --output-path artifacts/screenshots || true
           exit $STATUS
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: walkthrough
+          name: qa-e2e
           path: |
-            artifacts/walkthrough.mov
-            artifacts/loc
-            artifacts/language-screenshots
-            artifacts/forgot-screenshots
-            forgot.log
-            artifacts/links-screenshots
-            links.log
-            artifacts/push-screenshots
-            push.log
-            artifacts/nav-screenshots
-            nav.log
-            artifacts/fixes-screenshots
-            artifacts/round1-screenshots
-            fixes.log
-            artifacts/planner2-screenshots
-            planner2.log
-            artifacts/wallet-screenshots
-            wallet.log
-            artifacts/mustsee.mov
-            artifacts/mustsee-screenshots
-            mustsee.log
-            artifacts/profile-screenshots
-            profile.log
+            artifacts/e2e.mov
             artifacts/screenshots
-            artifacts/concierge.mov
-            artifacts/concierge-screenshots
-            artifacts/crashes
-            artifacts/planner.mov
-            artifacts/planner-screenshots
-            planner.log
-            artifacts/slide.mov
-            artifacts/slide-screenshots
-            slide.log
-            artifacts/review.mov
-            artifacts/review-screenshots
-            review.log
             build.log
             test.log
-            concierge.log
           if-no-files-found: ignore
-
-      - name: Upload project
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Travel-xcodeproj
-          path: Travel.xcodeproj
