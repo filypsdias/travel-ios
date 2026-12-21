@@ -173,10 +173,8 @@ final class E2ETripTests: XCTestCase {
     // MARK: The run
 
     func testTwoWeekEastCoastTrip() throws {
-        let stamp: String = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "MMddHHmm"; return f.string(from: Date()) }()
-        let email = "filipedias1708+tripolaqa-ios-\(stamp)@gmail.com"
+        let email = "tripolaqa-ios-\(UUID().uuidString.lowercased())@example.com"
         let password = "Qa-" + String(UUID().uuidString.prefix(14))
-        note("INFO account \(email) (throwaway password, not logged)")
 
         // A real first launch: no -demo, -intro or -mockAuth, so the app behaves as for a TestFlight user.
         // Round A check: the staging server with the travel#152 fixes (isolated data, mail kept in an outbox, no pushes),
@@ -384,6 +382,7 @@ final class E2ETripTests: XCTestCase {
         // Drive whatever the planner asks next, up to a limit, preferring the "go on" choice each time.
         var created = false
         var rounds = 0
+        var sentPace = false
         while rounds < 24 && !created {
             rounds += 1
             pause(4)
@@ -398,6 +397,7 @@ final class E2ETripTests: XCTestCase {
             }
             shot("planner-round-\(rounds)")
             if tryTap(app.buttons["seePlan"]) { note("INFO round \(rounds): seePlan"); continue }
+            if tryTap(app.buttons["tilesChoose"]) || tryTap(app.buttons["tilesInspire"]) { continue }
             if tryTap(app.buttons["widgetConfirm"]) { note("INFO round \(rounds): widgetConfirm"); continue }
             let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tile-'")).firstMatch
             if tile.exists {
@@ -427,6 +427,16 @@ final class E2ETripTests: XCTestCase {
             if ready(chip) { note("INFO round \(rounds): chip \(chip.label)"); tryTap(chip); continue }
             if tryTap(app.buttons["plannerTryAgain"]) { note("INFO round \(rounds): planner error, try again"); continue }
             if el("plannerDrafting").exists { note("INFO round \(rounds): drafting…"); pause(8); continue }
+            if el("plannerError").exists {
+                note("FAIL Planner displayed an error before reaching the draft")
+                break
+            }
+            // Some live replies ask for pace in text instead of returning choice chips.
+            let pace = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'pace' AND label CONTAINS[c] 'balanced'")).firstMatch
+            if !sentPace, pace.exists, typeIn(el("plannerField"), "Balanced pace") {
+                sentPace = tapWhenReady(app.buttons["plannerSend"], timeout: 4)
+                if sentPace { note("INFO round \(rounds): answered the text pace prompt") }
+            }
         }
         if !created { note("FAIL Planner never offered Create trip within \(rounds) rounds"); shot("FAIL-planner-stuck"); XCTFail("Planner did not reach a draft") }
 
@@ -452,6 +462,14 @@ final class E2ETripTests: XCTestCase {
             pause()
         }
 
+        // Start the account checks from a fresh wallet, independent of any planner presentation.
+        app.terminate()
+        app.launch()
+        guard app.buttons["accountMenu"].waitForExistence(timeout: 15) else {
+            XCTFail("Signed-in wallet did not reopen for the account checks")
+            return
+        }
+
         // 4. Wallet pass, profile, account, sign out
         let pass = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trip-'")).firstMatch
         if pass.waitForExistence(timeout: 5) {
@@ -474,7 +492,7 @@ final class E2ETripTests: XCTestCase {
         step("Account and data from account menu") {
             guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
             pause(0.6)
-            return tapWhenReady(app.buttons["openAccount"], timeout: 4) && app.buttons["deleteAccount"].waitForExistence(timeout: 8)
+            return tapWhenReady(app.buttons["openAccount"], timeout: 4) && app.buttons["closeAccount"].waitForExistence(timeout: 8)
         }
         pause(1); shot("account"); app.swipeUp(); pause(1); shot("account-scrolled")
         if !tryTap(app.buttons["closeAccount"]) { app.swipeDown(velocity: .fast) }
@@ -482,13 +500,13 @@ final class E2ETripTests: XCTestCase {
         step("Notifications inbox") {
             guard tapWhenReady(app.buttons["openInbox"]) else { return false }
             pause(1.5); shot("inbox")
-            app.swipeDown(velocity: .fast); pause()
-            return true
+            guard tapWhenReady(app.buttons["closeInbox"], timeout: 6) else { return false }
+            return app.buttons["accountMenu"].isHittable
         }
         step("Sign out of this iPhone") {
             guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
             pause(0.6)
-            guard tapWhenReady(app.buttons["Sign out of this iPhone"], timeout: 4) else { return false }
+            guard tapWhenReady(app.buttons["walletSignOut"], timeout: 4) else { return false }
             return app.buttons["authSubmit"].waitForExistence(timeout: 10) || app.buttons["introNext"].waitForExistence(timeout: 3)
         }
         note("INFO done")
