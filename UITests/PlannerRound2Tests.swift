@@ -42,9 +42,15 @@ final class PlannerRound2Tests: XCTestCase {
     /// A chip of the trip brief: asks that topic again, with its widget.
     func edit(_ topic: String, widget: String) -> Bool {
         // With a widget open the brief is folded to one line: a tap shows its chips again.
-        let folded = any("plannerBriefFolded")
-        if !app.buttons["brief-\(topic)"].exists, folded.waitForExistence(timeout: 3) { folded.tap(); pause(0.6) }
-        guard tapWhenReady(app.buttons["brief-\(topic)"]) else { return false }
+        let folded = app.buttons["plannerBriefFolded"]
+        let chip = app.buttons["brief-\(topic)"]
+        if !chip.exists, folded.waitForExistence(timeout: 3) {
+            folded.tap()
+            if !chip.waitForExistence(timeout: 2), folded.exists, folded.isHittable {
+                folded.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+            }
+        }
+        guard tapWhenReady(chip) else { return false }
         let ok = any(widget).waitForExistence(timeout: 15)
         pause(1)
         return ok
@@ -110,7 +116,7 @@ final class PlannerRound2Tests: XCTestCase {
         waitForReply()
 
         // Budget: the symbol before the amount is the currency picker; switch to dollars, then type the amount like money.
-        XCTAssertTrue(edit("budget", widget: "budgetWidget"), "Budget widget")
+        guard edit("budget", widget: "budgetWidget") else { XCTFail("Budget widget"); return }
         XCTAssertFalse(app.buttons["brief-who"].isHittable && app.buttons["brief-who"].frame.maxY > any("budgetWidget").frame.minY,
                        "The brief doesn't cover the widget")
         shot("r06-budget")

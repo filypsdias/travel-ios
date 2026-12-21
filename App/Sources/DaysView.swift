@@ -160,6 +160,10 @@ struct DaysView: View {
                     Spacer()
                 }
                 .padding(.top, 16)
+                if let city = full.dayCities()[d] {
+                    Label(city, systemImage: "mappin.and.ellipse").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("dayCity")
+                }
                 if items.isEmpty {
                     EmptyState(symbol: "sun.horizon.fill", title: "A free day", text: "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.")
                 }
