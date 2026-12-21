@@ -332,7 +332,7 @@ struct NewTripView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Trip name", text: $title)
+                    TextField("Name", text: $title).accessibilityIdentifier("tripName")
                     TextField("Destinations", text: $destinations)
                         .onSubmit { addPlace(query) }
                         .accessibilityIdentifier("tripDestinations")
