@@ -28,7 +28,7 @@ struct InboxView: View {
                 .navigationTitle("Notifications")
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("closeInbox") }
                     if (list?.unread ?? 0) > 0 {
                         ToolbarItem(placement: .primaryAction) {
                             Button("Mark all read") { Task { await readAll() } }.accessibilityIdentifier("inboxReadAll")

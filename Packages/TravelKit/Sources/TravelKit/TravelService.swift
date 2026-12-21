@@ -179,6 +179,7 @@ public protocol TravelService: Sendable {
     /// The language picked in the app ("" for Automatic), saved on the account for emails, notifications and AI replies.
     func setLanguage(_ code: String) async throws
     /// Photos, ratings and links for places (up to 20 at a time), in the same order; unknown fields are nil.
+    func searchDestinations(_ query: String) async throws -> [String]
     func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo
 }
 
@@ -227,6 +228,7 @@ public extension TravelService {
     func plannerJob(_ id: String) async throws -> PlanJob { throw APIError(status: 404, message: "Not found") }
     func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] { [] }
     func setLanguage(_ code: String) async throws {}
+    func searchDestinations(_ query: String) async throws -> [String] { [] }
     func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo { PlacesInfo(source: nil, places: []) }
 
     /// A plain chat turn, as before the trip brief.

@@ -2901,6 +2901,30 @@
   "Budget, expenses and shopping totals are in it. It can change until the first expense.": {
    "source": "Budget, expenses and shopping totals are in it. It can change until the first expense.",
    "note": "Footer under the trip currency picker on the new-trip form"
+  },
+  "Get flight changes and reminders?": {
+   "source": "Get flight changes and reminders?",
+   "note": "Title of the card on the trip's front page that asks before iOS asks for notification permission"
+  },
+  "We'll tell you when a flight changes, when someone edits the trip and what's on each travel day.": {
+   "source": "We'll tell you when a flight changes, when someone edits the trip and what's on each travel day.",
+   "note": "Text of the notifications card under 'Get flight changes and reminders?'"
+  },
+  "Add it myself": {
+   "source": "Add it myself",
+   "note": "Planner tile beside 'Plan it for me': add the trip by hand"
+  },
+  "Dates, places and bookings by hand": {
+   "source": "Dates, places and bookings by hand",
+   "note": "Subtitle of the planner tile 'Add it myself'"
+  },
+  "More currencies": {
+   "source": "More currencies",
+   "note": "Accessibility label of the menu after the currency chips beside a price"
+  },
+  "I agree to the Terms of Use and Privacy Policy.": {
+   "source": "I agree to the Terms of Use and Privacy Policy.",
+   "note": "Required explicit agreement when creating an account."
   }
  }
 }

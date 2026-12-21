@@ -24,6 +24,14 @@ enum AIConsentPrompt {
         }
     }
 
+    /// QA round D: Ask AI asks for consent when it opens (as the website does), not after the first message is typed.
+    /// Already agreed, or the account can't be read right now: go ahead (the server still checks).
+    static func ensure(_ service: any TravelService) async -> Bool {
+        guard let user = try? await service.me().user, user.aiConsent != true else { return true }
+        guard await ask() else { return false }
+        return (try? await service.setAIConsent(true))?.aiConsent == true
+    }
+
     static func finish(_ ok: Bool) {
         host?.dismiss(animated: true)
         host = nil
@@ -63,6 +71,7 @@ struct AIConsentSheet: View {
                     Text("Use AI features?")
                         .font(.system(size: 26, weight: .bold))
                         .foregroundStyle(Theme.ink)
+                        .accessibilityIdentifier("aiConsent")
                     Text("When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.")
                     Text("Boarding pass codes and your trip photos are never sent.")
                     Text("You can turn this off any time in Account → AI features.")
@@ -87,7 +96,7 @@ struct AIConsentSheet: View {
             .padding(.vertical, 16)
         }
         .background(Theme.paper)
-        .accessibilityIdentifier("aiConsent")
+        // QA round D: no identifier on the whole sheet; it replaced the buttons' own (aiConsentAgree, aiConsentNotNow).
     }
 }
 

@@ -330,18 +330,81 @@ enum Reminders {
 
 /// The currency beside a price: the trip's own first, then every other the server accepts, written "US$ · USD"
 /// (QA B6 / F-35: never just R$ and US$).
+/// QA round D: the usual ones (the trip's, US$ and €) are one tap away as chips named by their symbol;
+/// the rest are in the menu after them, which shows the pick when it isn't a chip.
 struct CurrencyPicker: View {
     @Binding var selection: String
     /// Only these (expenses: the trip's currency, and dollars on a reais trip, as the server takes them).
     var only: [String]? = nil
-    var body: some View {
+
+    var all: [String] {
         let first = [Fmt.currency, selection].reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        Picker("Currency", selection: $selection) {
-            ForEach(only ?? (first + Currencies.codes.filter { !first.contains($0) }), id: \.self) { c in
-                Text(verbatim: "\(Fmt.currencySymbol(c)) · \(c)").tag(c)
+        return only ?? (first + Currencies.codes.filter { !first.contains($0) })
+    }
+
+    var quick: [String] {
+        let all = self.all
+        return [Fmt.currency, "USD", "EUR"].reduce(into: [String]()) { if all.contains($1) && !$0.contains($1) { $0.append($1) } }
+    }
+
+    /// Dollars say US$ on a chip in every language, so they never read as just "a dollar".
+    static func symbol(_ code: String) -> String { code == "USD" ? "US$" : Fmt.currencySymbol(code) }
+
+    var body: some View {
+        let all = self.all, quick = self.quick
+        HStack(spacing: 6) {
+            ForEach(quick, id: \.self) { c in
+                Button { selection = c } label: { chip(Self.symbol(c), on: selection == c) }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(Text(verbatim: Self.symbol(c)))
+                    .accessibilityAddTraits(selection == c ? [.isSelected] : [])
+                    .accessibilityIdentifier("currency-\(c)")
+            }
+            if all.count > quick.count {
+                Menu {
+                    Picker("Currency", selection: $selection) {
+                        ForEach(all, id: \.self) { c in
+                            Text(verbatim: "\(Fmt.currencySymbol(c)) · \(c)").tag(c)
+                        }
+                    }
+                } label: {
+                    if quick.contains(selection) {
+                        Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
+                            .frame(width: 36, height: 32).background(Theme.line, in: .capsule)
+                    } else {
+                        chip(Self.symbol(selection), on: true)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("More currencies")
+                .accessibilityValue(Text(verbatim: "\(Self.symbol(selection)) · \(selection)"))
+                .accessibilityIdentifier("currencyMore")
             }
         }
-        .labelsHidden().pickerStyle(.menu).fixedSize()
+        .fixedSize()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("currencyPicker")
+    }
+
+    func chip(_ text: String, on: Bool) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(on ? .white : Theme.ink)
+            .padding(.horizontal, 10).frame(minWidth: 40, minHeight: 32)
+            .background(on ? Theme.blue : Theme.line, in: .capsule)
+    }
+}
+
+extension View {
+    /// QA round D: number pads have no return key. A Done above the keyboard closes it, so nobody swipes
+    /// down to hide the keyboard and loses the whole form with it.
+    func keyboardDone() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    .accessibilityIdentifier("keyboardDone")
+            }
+        }
     }
 }

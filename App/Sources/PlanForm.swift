@@ -29,7 +29,7 @@ struct PlanForm: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Type", selection: $kind) { ForEach(ItemKind.allCases, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) } }
+                    Picker("Type", selection: $kind) { ForEach(ItemKind.allCases.filter { $0 != .note || kind == .note }, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) } }
                     TextField("Title", text: $title).accessibilityIdentifier("planTitle")
                     Picker("Status", selection: $status) { ForEach(ItemStatus.allCases, id: \.self) { Text($0.label).tag($0) } }
                 }
@@ -66,8 +66,11 @@ struct PlanForm: View {
                         .accessibilityIdentifier("savePlan")
                 }
             }
+            .keyboardDone()
             .onAppear(perform: fill)
         }
+        // A half-filled new plan isn't lost to a stray swipe; Cancel still closes it.
+        .interactiveDismissDisabled(item == nil && !(title.isEmpty && price.isEmpty && location.isEmpty && notes.isEmpty))
     }
 
     /// QA B4: "1,850.50" is 1850.50, not 1.85 or nothing. Anything that isn't an amount is an error, never a silent blank.

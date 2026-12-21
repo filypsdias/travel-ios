@@ -193,7 +193,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("openAccount")
                 Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                     Task { await app.signOut() }
-                }
+                }.accessibilityIdentifier("walletSignOut")
             } label: {
                 Group {
                     if let picture = app.userPicture, picture.kind != "initials" {
@@ -297,6 +297,8 @@ struct NewTripView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var destinations = ""
+    @State private var selectedPlaces: [String] = []
+    @State private var suggestions: [String] = []
     @State private var start = Date().addingTimeInterval(86400 * 30)
     @State private var end = Date().addingTimeInterval(86400 * 37)
     @State private var travelers = 2
@@ -305,12 +307,56 @@ struct NewTripView: View {
     @State private var error: String?
     @State private var busy = false
 
+    private var query: String { destinations.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var places: [String] {
+        var seen = Set<String>()
+        return (selectedPlaces + query.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
+
+    private var tripTitle: String {
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? places.joined(separator: " → ") : name
+    }
+
+    private func addPlace(_ value: String) {
+        let additions = value.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        for name in additions where !name.isEmpty {
+            if !selectedPlaces.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) { selectedPlaces.append(name) }
+        }
+        destinations = ""
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Trip name, e.g. Summer in Orlando", text: $title)
+                    TextField("Name", text: $title).accessibilityIdentifier("tripName")
                     TextField("Destinations", text: $destinations)
+                        .onSubmit { addPlace(query) }
+                        .accessibilityIdentifier("tripDestinations")
+                    if !query.isEmpty {
+                        Button("Add") { addPlace(query) }.buttonStyle(.borderless)
+                    }
+                    ForEach(suggestions, id: \.self) { name in
+                        Button { addPlace(name) } label: { Label(name, systemImage: "mappin") }
+                    }
+                    if !selectedPlaces.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(selectedPlaces, id: \.self) { place in
+                                    Button {
+                                        selectedPlaces.removeAll { $0 == place }
+                                    } label: { Label(place, systemImage: "xmark.circle") }
+                                    .buttonStyle(.borderless)
+                                    .padding(.horizontal, 10).padding(.vertical, 6)
+                                    .background(.thinMaterial, in: Capsule())
+                                    .accessibilityHint(Text("Remove"))
+                                }
+                            }
+                        }
+                    }
                 }
                 Section("Dates") {
                     // QA F-70: a new id after each pick closes the calendar popover.
@@ -324,7 +370,36 @@ struct NewTripView: View {
                 Section {
                     LabeledContent("Trip currency") { CurrencyPicker(selection: $currency) }
                 } footer: { Text("Budget, expenses and shopping totals are in it. It can change until the first expense.") }
+                if !tripTitle.isEmpty {
+                    Section {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(tripTitle).font(.headline)
+                            if !places.isEmpty { Text(places.joined(separator: " · ")) }
+                            Text(Fmt.range(Fmt.ymd(start), Fmt.ymd(end)))
+                        }
+                        .accessibilityIdentifier("newTripPreview")
+                    }
+                }
                 if let error { Text(error).foregroundStyle(Theme.red) }
+            }
+            .onChange(of: start) {
+                if end < start {
+                    var calendar = Calendar(identifier: .gregorian)
+                    calendar.timeZone = Fmt.tz
+                    end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+                }
+            }
+            .task(id: query) { [query] in
+                suggestions = []
+                guard query.count >= 2, !query.contains(",") else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(250))
+                    let results = try await service.searchDestinations(query)
+                    guard !Task.isCancelled else { return }
+                    suggestions = Array(results.filter { !selectedPlaces.contains($0) }.prefix(5))
+                } catch {
+                    // A typed destination remains usable without search results.
+                }
             }
             .navigationTitle("New trip")
             .navigationBarTitleDisplayMode(.inline)
@@ -335,13 +410,13 @@ struct NewTripView: View {
                         Task {
                             busy = true; defer { busy = false }
                             do {
-                                let id = try await service.createTrip(["title": .string(title), "destinations": .text(destinations),
+                                let id = try await service.createTrip(["title": .string(tripTitle), "destinations": .text(places.joined(separator: ", ")),
                                                                        "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency)])
                                 dismiss(); created(id)
                             } catch { self.error = error.localizedDescription }
                         }
                     }
-                    .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || busy)
+                    .disabled(tripTitle.isEmpty || busy)
                 }
             }
         }

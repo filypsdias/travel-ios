@@ -519,6 +519,7 @@ struct PlannerView: View {
                     if model.thinking { drafting }
                     if let e = model.error {
                         Label(e, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
+                            .accessibilityIdentifier("plannerError")
                             .transition(.opacity)
                     }
                     if model.retry != nil && !model.thinking {
@@ -620,7 +621,8 @@ struct PlannerView: View {
                 .accessibilityIdentifier("plannerHeading")
                 .padding(.horizontal, 4)
 
-            // Bento: the AI does it all on the big tile, two shortcuts beside it.
+            // Bento: the AI does it all on the big tile; beside it, adding the trip yourself and a shortcut
+            // (QA F-68: "+" offers both ways, with the AI or by hand).
             HStack(spacing: 10) {
                 Button { focused = true } label: {
                     tile(icon: "sparkles", title: String(localized: "Plan it\nfor me"), detail: String(localized: "Tell me the dream, I do the rest"), big: true)
@@ -634,6 +636,12 @@ struct PlannerView: View {
                 .accessibilityIdentifier("planForMe")
                 // "Use my miles" is hidden until the planner can really search award seats (travel #83).
                 VStack(spacing: 10) {
+                    Button { manual = true } label: {
+                        tile(icon: "square.and.pencil", title: String(localized: "Add it myself"), detail: String(localized: "Dates, places and bookings by hand"))
+                            .background(.white.opacity(0.9), in: .rect(cornerRadius: 28))
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityIdentifier("manualTrip")
                     shortcut("beach.umbrella.fill", String(localized: "Weekend getaway"), String(localized: "2–3 days, close by"), [Color(hex: 0xFFE58A), PlaneMascot.sun], ask: String(localized: "A weekend getaway close to home"))
                 }
             }
@@ -659,10 +667,6 @@ struct PlannerView: View {
                     .accessibilityLabel(idea.text)
                 }
             }
-            Button("Or add the trip yourself") { manual = true }
-                .font(.system(size: 15, weight: .medium))
-                .frame(maxWidth: .infinity).padding(.top, 4)
-                .accessibilityIdentifier("manualTrip")
         }
         .padding(.top, 8)
     }
