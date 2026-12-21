@@ -432,6 +432,20 @@ public final class LiveService: TravelService, @unchecked Sendable {
         try await write("PATCH", "/api/me", ["lang": .string(code)])
     }
 
+    public func searchDestinations(_ query: String) async throws -> [String] {
+        struct Results: Decodable {
+            struct Place: Decodable { var name: String }
+            var places: [Place]
+        }
+        var url = URLComponents()
+        url.path = "/api/places"
+        url.queryItems = [URLQueryItem(name: "q", value: query)]
+        guard let path = url.string else { return [] }
+        let response = try await write("GET", path, nil, as: Results.self)
+        var seen = Set<String>()
+        return response.places.map(\.name).filter { seen.insert($0.lowercased()).inserted }
+    }
+
     public func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo {
         let list = JSON.array(places.prefix(20).map { p in
             var o: [String: JSON] = ["name": .string(p.name), "area": .string(p.area)]
