@@ -179,7 +179,9 @@ final class E2ETripTests: XCTestCase {
         note("INFO account \(email) (throwaway password, not logged)")
 
         // A real first launch: no -demo, -intro or -mockAuth, so the app behaves as for a TestFlight user.
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        // Round A check: the staging server with the travel#152 fixes (isolated data, mail kept in an outbox, no pushes),
+        // not production.
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-server", "https://tripola-qa.filipe-apps.duckdns.org"]
         app.launch()
         pause(3)
         shot("launch")

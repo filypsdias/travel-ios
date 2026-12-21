@@ -95,8 +95,8 @@ jobs:
           plutil -lint App/Resources/PrivacyInfo.xcprivacy
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
           python3 scripts/check-privacy-manifest.py --app "$APP"
-      # QA branch only: the end-to-end run against the live server (UITests/E2ETripTests.swift), recorded.
-      - name: QA end-to-end on the live server (recorded)
+      # QA branch only: the end-to-end run (UITests/E2ETripTests.swift) against the QA staging server, recorded.
+      - name: QA end-to-end on the staging server (recorded)
         run: |
           mkdir -p artifacts
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
