@@ -193,9 +193,15 @@ public extension TripFull {
             return k
         }
         var out: [String: String] = [:]
-        if found.count < 2 { for d in order { out[d] = cities[0] }; return out }
+        // A day outside the trip's dates (the return flight landing at home) shows a city only when its own plans name one (QA N-7).
+        func outside(_ d: String) -> Bool { (trip.startDate.map { d < $0 } ?? false) || (trip.endDate.map { d > $0 } ?? false) }
+        if found.count < 2 {
+            for (n, d) in order.enumerated() where !outside(d) || best[n] >= 0 { out[d] = cities[0] }
+            return out
+        }
         var prev = best.first { $0 >= 0 } ?? 0
         for (n, d) in order.enumerated() {
+            if outside(d) && best[n] < 0 { continue }
             let k = best[n] >= 0 ? best[n] : prev
             out[d] = k != prev && n > 0 ? "\(cities[prev]) → \(cities[k])" : cities[k]
             prev = k
