@@ -95,5 +95,11 @@
   "one": "in %lld day",
   "other": "in %lld days"
  },
- "Enter an amount like 1850.50 or 1,850.50.": "Enter an amount like 1850.50 or 1,850.50."
+ "Enter an amount like 1850.50 or 1,850.50.": "Enter an amount like 1850.50 or 1,850.50.",
+ "Plans, bookings, maps, checklists and the budget, for everyone on the trip.": "Plans, bookings, maps, checklists and the budget, for everyone on the trip.",
+ "Add what you spend; other currencies convert to the trip's.": "Add what you spend; other currencies convert to the trip's.",
+ "Good restaurants near where you're staying, within your budget": "Good restaurants near where you're staying, within your budget",
+ "Times are in your phone's time zone. The reminder is also saved on the website.": "Times are in your phone's time zone. The reminder is also saved on the website.",
+ "Trip currency": "Trip currency",
+ "Budget, expenses and shopping totals are in it. It can change until the first expense.": "Budget, expenses and shopping totals are in it. It can change until the first expense."
 }

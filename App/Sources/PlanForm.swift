@@ -19,7 +19,7 @@ struct PlanForm: View {
     @State private var address = ""
     @State private var confirmation = ""
     @State private var price = ""
-    @State private var currency = "BRL"
+    @State private var currency = Fmt.currency
     @State private var notes = ""
     @State private var busy = false
 
@@ -36,7 +36,7 @@ struct PlanForm: View {
                 Section("Booking") {
                     HStack {
                         TextField("Price", text: $price).keyboardType(.decimalPad).accessibilityIdentifier("planPrice")
-                        Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
+                        CurrencyPicker(selection: $currency)
                     }
                     if badPrice { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("priceInvalid") }
                     TextField("Confirmation code", text: $confirmation).textInputAutocapitalization(.characters).autocorrectionDisabled()
@@ -91,7 +91,7 @@ struct PlanForm: View {
         }
         kind = i.kind; status = i.status; title = i.title
         location = i.location ?? ""; address = i.address ?? ""; confirmation = i.confirmation ?? ""; notes = i.notes ?? ""
-        price = Amount.input(i.price); currency = i.currency ?? "BRL"
+        price = Amount.input(i.price); currency = i.currency ?? Fmt.currency
         let dt = DateFormatter(); dt.timeZone = Fmt.tz; dt.locale = Locale(identifier: "en_US_POSIX"); dt.dateFormat = "yyyy-MM-dd HH:mm"
         if let s = i.startDate { start = dt.date(from: "\(s) \(Fmt.time(i.startTime).isEmpty ? "09:00" : Fmt.time(i.startTime))") ?? start }
         hasTime = i.startTime != nil

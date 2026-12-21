@@ -1,7 +1,7 @@
 import SwiftUI
 import TravelKit
 
-/// Budget in BRL: an animated ring for the whole trip, one bar per category and the expense list.
+/// Budget in the trip's currency: an animated ring for the whole trip, one bar per category and the expense list.
 struct BudgetView: View {
     @Environment(TripModel.self) private var model
     @State private var adding = false
@@ -39,7 +39,7 @@ struct BudgetView: View {
                     }
                     .card(radius: Theme.rLg)
                     SectionTitle(title: "Expenses")
-                    if b.expenses.isEmpty { EmptyState(symbol: "creditcard", title: "No expenses yet", text: "Add what you spend; dollars convert to reais.") }
+                    if b.expenses.isEmpty { EmptyState(symbol: "creditcard", title: "No expenses yet", text: "Add what you spend; other currencies convert to the trip's.") }
                     VStack(spacing: 0) {
                         ForEach(b.expenses) { e in
                             HStack(spacing: 12) {
@@ -52,7 +52,7 @@ struct BudgetView: View {
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(Fmt.money(e.brl ?? e.amount)).font(.system(size: 15, weight: .semibold))
-                                    if e.currency != "BRL" { Text(Fmt.money(e.amount, e.currency)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
+                                    if e.currency != (model.budget?.currency ?? Fmt.currency) { Text(Fmt.money(e.amount, e.currency)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
                                 }
                             }
                             .padding(.vertical, 10)
@@ -124,7 +124,7 @@ struct ExpenseForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var amount = ""
-    @State private var currency = "BRL"
+    @State private var currency = Fmt.currency
     @State private var category = "food"
     @State private var payment = "card"
     @State private var date = Date()
@@ -138,7 +138,7 @@ struct ExpenseForm: View {
                 HStack {
                     TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
                         .accessibilityIdentifier("expenseAmount")
-                    Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
+                    CurrencyPicker(selection: $currency, only: Fmt.currency == "BRL" ? ["BRL", "USD"] : [Fmt.currency])
                 }
                 if !amount.trimmingCharacters(in: .whitespaces).isEmpty && value == nil {
                     Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("amountInvalid")
@@ -156,7 +156,7 @@ struct ExpenseForm: View {
                     .pickerStyle(.segmented).frame(width: 200)
                     .accessibilityIdentifier("expensePayment")
                 }
-                if currency == "USD", let r = model.full?.fx?.rate, let a = value {
+                if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
                     Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
                 }
             }

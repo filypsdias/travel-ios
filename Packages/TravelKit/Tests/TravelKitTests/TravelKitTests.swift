@@ -63,7 +63,10 @@ final class TravelKitTests: XCTestCase {
 
     func testMoneyAndDates() {
         Fmt.locale = Locale(identifier: "pt_BR")
-        XCTAssertEqual(Fmt.money(4629.64), "R$ 4.629,64")
+        XCTAssertEqual(Fmt.money(4629.64, "BRL"), "R$ 4.629,64")
+        Fmt.currency = "EUR"
+        XCTAssertEqual(Fmt.money(12), "€ 12,00")
+        Fmt.currency = "USD"
         XCTAssertEqual(Fmt.percent(0.787), "79%")
         Fmt.locale = Locale(identifier: "en_GB")
         XCTAssertEqual(Fmt.money(12, "USD"), "US$12.00")

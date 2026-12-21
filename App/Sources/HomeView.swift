@@ -300,6 +300,8 @@ struct NewTripView: View {
     @State private var start = Date().addingTimeInterval(86400 * 30)
     @State private var end = Date().addingTimeInterval(86400 * 37)
     @State private var travelers = 2
+    /// QA F-18: the trip currency is asked for, starting from the phone's region.
+    @State private var currency = Fmt.regionCurrency
     @State private var error: String?
     @State private var busy = false
 
@@ -315,10 +317,13 @@ struct NewTripView: View {
                     DatePicker("Leave", selection: $start, displayedComponents: .date).id("leave-\(Fmt.ymd(start))")
                     DatePicker("Return", selection: $end, in: start..., displayedComponents: .date).id("return-\(Fmt.ymd(end))")
                 }
-                // QA B3: the dates are trip days, read in the same zone Fmt.ymd writes them in, or devices east of
-                // São Paulo save the day before.
+                // QA B3: the dates are trip days, read in the same zone Fmt.ymd writes them in, so no device saves the
+                // day before.
                 .environment(\.timeZone, Fmt.tz)
                 Section { Stepper("\(travelers) travellers", value: $travelers, in: 1...20).accessibilityIdentifier("travellersStepper") }
+                Section {
+                    LabeledContent("Trip currency") { CurrencyPicker(selection: $currency) }
+                } footer: { Text("Budget, expenses and shopping totals are in it. It can change until the first expense.") }
                 if let error { Text(error).foregroundStyle(Theme.red) }
             }
             .navigationTitle("New trip")
@@ -331,7 +336,7 @@ struct NewTripView: View {
                             busy = true; defer { busy = false }
                             do {
                                 let id = try await service.createTrip(["title": .string(title), "destinations": .text(destinations),
-                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers))])
+                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency)])
                                 dismiss(); created(id)
                             } catch { self.error = error.localizedDescription }
                         }

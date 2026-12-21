@@ -131,7 +131,7 @@ struct ReminderSheet: View {
                     DatePicker("Remind me", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
                         .datePickerStyle(.graphical)
                         .environment(\.timeZone, Fmt.tz)
-                } footer: { Text("Times are Brasília time. The reminder is also saved on the website.") }
+                } footer: { Text("Times are in your phone's time zone. The reminder is also saved on the website.") }
                 if denied { Text("Notifications are off for Tripola. Turn them on in Settings → Apps → Tripola.").foregroundStyle(Theme.orange) }
                 if task.remindDate != nil {
                     Button("Remove reminder", role: .destructive) {
@@ -148,7 +148,7 @@ struct ReminderSheet: View {
                         Task {
                             if !(await Reminders.requestAccess()) { denied = true }
                             let hm = DateFormatter(); hm.timeZone = Fmt.tz; hm.dateFormat = "HH:mm"
-                            await model.updateTask(task.id, ["remind_date": .string(Fmt.ymd(date)), "remind_time": .string(hm.string(from: date)), "remind_tz": "America/Sao_Paulo"])
+                            await model.updateTask(task.id, ["remind_date": .string(Fmt.ymd(date)), "remind_time": .string(hm.string(from: date)), "remind_tz": .string(Fmt.tz.identifier)])
                             if !denied { dismiss() }
                         }
                     }
@@ -310,7 +310,7 @@ struct ShopForm: View {
     @State private var url = ""
     @State private var who = ""
     @State private var price = ""
-    @State private var currency = "USD"
+    @State private var currency = Fmt.currency
     @State private var qty = 1
     @State private var onlyMe = false
     @State var listId: Int?
@@ -327,7 +327,7 @@ struct ShopForm: View {
                 TextField("For whom", text: $who)
                 HStack {
                     TextField("Price", text: $price).keyboardType(.decimalPad)
-                    Picker("", selection: $currency) { Text(verbatim: "US$").tag("USD"); Text(verbatim: "R$").tag("BRL") }.pickerStyle(.segmented).frame(width: 120)
+                    CurrencyPicker(selection: $currency)
                 }
                 if badPrice { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("shopPriceInvalid") }
                 Stepper("Quantity: \(qty)", value: $qty, in: 1...99)

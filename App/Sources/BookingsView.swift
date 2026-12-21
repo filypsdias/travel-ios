@@ -75,7 +75,12 @@ struct BookingsView: View {
 
     func summary(_ full: TripFull) -> some View {
         let booked = full.bookings.filter { $0.status == .booked }
-        let total = booked.reduce(0.0) { $0 + (($1.currency ?? "BRL") == "BRL" ? ($1.price ?? 0) : ($1.price ?? 0) * (full.fx?.rate ?? 0)) }
+        // In the trip's currency (QA B6): its own prices as they are, dollars on a real trip at today's rate.
+        let cur = full.trip.currency ?? Fmt.currency
+        let total = booked.reduce(0.0) { t, i in
+            let c = i.currency ?? cur, p = i.price ?? 0
+            return t + (c == cur ? p : c == "USD" && cur == "BRL" ? p * (full.fx?.rate ?? 0) : 0)
+        }
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(booked.count) of \(full.bookings.count) booked").font(Theme.title).foregroundStyle(Theme.ink)

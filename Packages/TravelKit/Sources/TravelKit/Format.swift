@@ -1,8 +1,15 @@
 import Foundation
 
-/// Dates, money and the day-by-day grouping: trip dates in Brasília time, words and number styles in the app's language.
+/// Dates, money and the day-by-day grouping: trip dates in the phone's own time zone, words and number styles in the app's language.
 public enum Fmt {
-    public static let tz = TimeZone(identifier: "America/Sao_Paulo")!
+    /// The phone's time zone at launch (QA B6: never a fixed São Paulo). Trip dates are plain days, so any one zone used
+    /// both ways keeps them; reminders are saved with this zone's name so they ring at the time picked.
+    public static let tz = TimeZone.current
+    /// The open trip's currency (TripModel sets it on load): amounts and new prices without their own currency are in it.
+    /// Before any trip, the phone region's currency when the server accepts it, else dollars.
+    nonisolated(unsafe) public static var currency = regionCurrency
+    /// The phone region's currency when the server accepts it, else dollars: where a new trip starts.
+    public static let regionCurrency = Locale.current.currencyCode.flatMap { Currencies.codes.contains($0) ? $0 : nil } ?? "USD"
     public static let calendar: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = tz; c.locale = Locale(identifier: "en_US_POSIX"); return c }()
 
     /// The language dates and amounts are written in. The app sets it from its own localization at launch.
@@ -85,9 +92,10 @@ public enum Fmt {
     }
 
     /// The amount in the app's language: "R$ 4.629,64" in Portuguese, "R$4,629.64" in English, "4.629,64 R$" in German. Dollars always say US$.
-    public static func money(_ v: Double?, _ currency: String? = "BRL") -> String {
+    /// Without a currency, the open trip's (`Fmt.currency`).
+    public static func money(_ v: Double?, _ currency: String? = nil) -> String {
         guard let v else { return "" }
-        let code = currency ?? "BRL"
+        let code = currency ?? Fmt.currency
         let f: NumberFormatter = cached("m|" + code) {
             let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code
             if code == "USD" { f.currencySymbol = "US$" }
@@ -98,8 +106,8 @@ public enum Fmt {
 
     /// A round amount without cents, for budgets, in the app language's own way: "$7,800" in English,
     /// "US$ 7.800" and "R$ 7.800" in Portuguese. The one format of every planner budget (travel #121).
-    public static func wholeMoney(_ v: Double, _ currency: String? = "BRL") -> String {
-        let code = currency ?? "BRL"
+    public static func wholeMoney(_ v: Double, _ currency: String? = nil) -> String {
+        let code = currency ?? Fmt.currency
         let f: NumberFormatter = cached("w|" + code) {
             let f = NumberFormatter(); f.numberStyle = .currency; f.locale = locale; f.currencyCode = code; f.minimumFractionDigits = 0; f.maximumFractionDigits = 0
             return f

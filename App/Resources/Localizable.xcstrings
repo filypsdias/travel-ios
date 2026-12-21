@@ -57483,6 +57483,360 @@
           }
         }
       }
+    },
+    "Plans, bookings, maps, checklists and the budget, for everyone on the trip.": {
+      "comment": "Onboarding slide text under 'Every trip in one place.'",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pläne, Buchungen, Karten, Checklisten und das Budget, für alle auf der Reise."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planes, reservas, mapas, listas y el presupuesto, para todos en el viaje."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planes, reservas, mapas, listas y el presupuesto, para todos en el viaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programme, réservations, cartes, listes et budget, pour tous les voyageurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piani, prenotazioni, mappe, checklist e budget, per tutti i viaggiatori."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定、予約、地図、チェックリスト、予算を旅行メンバー全員で。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planos, reservas, mapas, checklists e o orçamento, para todos da viagem."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planos, reservas, mapas, listas e o orçamento, para todos na viagem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行程、预订、地图、清单和预算，所有同行者一起用。"
+          }
+        }
+      }
+    },
+    "Add what you spend; other currencies convert to the trip's.": {
+      "comment": "Budget empty state: expenses in another currency are converted to the trip currency",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trag ein, was du ausgibst; andere Währungen werden in die der Reise umgerechnet."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrega lo que gastas; otras monedas se convierten a la del viaje."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade lo que gastas; las demás monedas se convierten a la del viaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez vos dépenses ; les autres devises sont converties dans celle du voyage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi le spese; le altre valute vengono convertite in quella del viaggio."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使ったお金を追加しましょう。ほかの通貨は旅行の通貨に換算されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione o que gastar; outras moedas são convertidas para a da viagem."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione o que gastar; as outras moedas são convertidas para a da viagem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录你的花费；其他货币会换算成旅行货币。"
+          }
+        }
+      }
+    },
+    "Good restaurants near where you're staying, within your budget": {
+      "comment": "Example text for a food goal in AI Concierge",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gute Restaurants in der Nähe der Unterkunft, im Rahmen deines Budgets"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buenos restaurantes cerca de donde te alojas, dentro de tu presupuesto"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buenos restaurantes cerca de donde te alojas, dentro de tu presupuesto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De bons restaurants près de votre hébergement, dans votre budget"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buoni ristoranti vicino all'alloggio, nel tuo budget"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宿泊先の近くで予算内のおいしいレストラン"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bons restaurantes perto da hospedagem, dentro do seu orçamento"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bons restaurantes perto do alojamento, dentro do seu orçamento"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "住处附近、符合预算的好餐厅"
+          }
+        }
+      }
+    },
+    "Times are in your phone's time zone. The reminder is also saved on the website.": {
+      "comment": "Footer under a checklist reminder time",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uhrzeiten gelten in der Zeitzone deines iPhones. Die Erinnerung wird auch auf der Website gespeichert."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las horas están en la zona horaria de tu teléfono. El recordatorio también se guarda en el sitio web."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las horas están en la zona horaria de tu móvil. El recordatorio también se guarda en la web."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les heures sont dans le fuseau horaire de votre téléphone. Le rappel est aussi enregistré sur le site."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli orari sono nel fuso orario del telefono. Il promemoria viene salvato anche sul sito."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時刻はスマートフォンのタイムゾーンです。リマインダーはウェブサイトにも保存されます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os horários estão no fuso do seu celular. O lembrete também fica salvo no site."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As horas estão no fuso horário do seu telemóvel. O lembrete também fica guardado no site."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间按手机所在时区显示。提醒也会保存在网站上。"
+          }
+        }
+      }
+    },
+    "Trip currency": {
+      "comment": "Label of the currency picker on the new-trip form",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reisewährung"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moneda del viaje"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moneda del viaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devise du voyage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valuta del viaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行の通貨"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moeda da viagem"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moeda da viagem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行货币"
+          }
+        }
+      }
+    },
+    "Budget, expenses and shopping totals are in it. It can change until the first expense.": {
+      "comment": "Footer under the trip currency picker on the new-trip form",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget, Ausgaben und Einkaufssummen sind in dieser Währung. Sie lässt sich bis zur ersten Ausgabe ändern."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El presupuesto, los gastos y los totales de compras están en esta moneda. Se puede cambiar hasta el primer gasto."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El presupuesto, los gastos y los totales de compras van en esta moneda. Se puede cambiar hasta el primer gasto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le budget, les dépenses et les totaux d'achats sont dans cette devise. Elle peut changer jusqu'à la première dépense."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget, spese e totali degli acquisti sono in questa valuta. Si può cambiare fino alla prima spesa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予算・支出・買い物の合計はこの通貨になります。最初の支出を追加するまで変更できます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orçamento, despesas e totais de compras ficam nessa moeda. Dá para mudar até a primeira despesa."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orçamento, despesas e totais de compras ficam nesta moeda. Pode mudar até à primeira despesa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预算、支出和购物合计都使用此货币。在第一笔支出之前都可以更改。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

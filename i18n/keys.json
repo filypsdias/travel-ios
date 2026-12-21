@@ -2877,6 +2877,30 @@
   "Enter an amount like 1850.50 or 1,850.50.": {
    "source": "Enter an amount like 1850.50 or 1,850.50.",
    "note": "Error under a price or amount field that isn't a number"
+  },
+  "Plans, bookings, maps, checklists and the budget, for everyone on the trip.": {
+   "source": "Plans, bookings, maps, checklists and the budget, for everyone on the trip.",
+   "note": "Onboarding slide text under 'Every trip in one place.'"
+  },
+  "Add what you spend; other currencies convert to the trip's.": {
+   "source": "Add what you spend; other currencies convert to the trip's.",
+   "note": "Budget empty state: expenses in another currency are converted to the trip currency"
+  },
+  "Good restaurants near where you're staying, within your budget": {
+   "source": "Good restaurants near where you're staying, within your budget",
+   "note": "Example text for a food goal in AI Concierge"
+  },
+  "Times are in your phone's time zone. The reminder is also saved on the website.": {
+   "source": "Times are in your phone's time zone. The reminder is also saved on the website.",
+   "note": "Footer under a checklist reminder time"
+  },
+  "Trip currency": {
+   "source": "Trip currency",
+   "note": "Label of the currency picker on the new-trip form"
+  },
+  "Budget, expenses and shopping totals are in it. It can change until the first expense.": {
+   "source": "Budget, expenses and shopping totals are in it. It can change until the first expense.",
+   "note": "Footer under the trip currency picker on the new-trip form"
   }
  }
 }

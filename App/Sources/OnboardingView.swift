@@ -17,7 +17,7 @@ struct OnboardingView: View {
 
     struct Slide { var title: String; var text: String }
     let slides = [
-        Slide(title: String(localized: "Every trip in one place."), text: String(localized: "Plans, bookings, maps, checklists and the budget in R$, for the whole family.")),
+        Slide(title: String(localized: "Every trip in one place."), text: String(localized: "Plans, bookings, maps, checklists and the budget, for everyone on the trip.")),
         Slide(title: String(localized: "Tell the AI where you want to go."), text: String(localized: "Say the place, the dates and who's going. It asks what you like and drafts a day-by-day plan of real places.")),
         Slide(title: String(localized: "Day by day, on the map."), text: String(localized: "Every place pinned on the map, with directions, times and reminders before you leave.")),
         Slide(title: String(localized: "Plan it together."), text: String(localized: "Share a trip with family. Everyone sees the same plans, photos and documents.")),

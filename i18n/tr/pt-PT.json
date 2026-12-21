@@ -810,5 +810,11 @@
  "Sign up with Google": "Registar-se com o Google",
  "Sign in with Google didn't work. Try again.": "Não foi possível iniciar sessão com o Google. Tente novamente.",
  "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "A Google não confirmou um endereço de email para esta conta. Confirme-o na Google ou registe-se com o seu email e uma palavra-passe.",
- "Enter an amount like 1850.50 or 1,850.50.": "Introduza um valor como 1850,50 ou 1.850,50."
+ "Enter an amount like 1850.50 or 1,850.50.": "Introduza um valor como 1850,50 ou 1.850,50.",
+ "Plans, bookings, maps, checklists and the budget, for everyone on the trip.": "Planos, reservas, mapas, listas e o orçamento, para todos na viagem.",
+ "Add what you spend; other currencies convert to the trip's.": "Adicione o que gastar; as outras moedas são convertidas para a da viagem.",
+ "Good restaurants near where you're staying, within your budget": "Bons restaurantes perto do alojamento, dentro do seu orçamento",
+ "Times are in your phone's time zone. The reminder is also saved on the website.": "As horas estão no fuso horário do seu telemóvel. O lembrete também fica guardado no site.",
+ "Trip currency": "Moeda da viagem",
+ "Budget, expenses and shopping totals are in it. It can change until the first expense.": "Orçamento, despesas e totais de compras ficam nesta moeda. Pode mudar até à primeira despesa."
 }

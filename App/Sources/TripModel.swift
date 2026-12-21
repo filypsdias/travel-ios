@@ -30,13 +30,14 @@ final class TripModel {
         defer { loading = false }
         do {
             let f = try await service.trip(id)
+            if let c = f.trip.currency { Fmt.currency = c }
             withAnimation(Theme.spring) { full = f }
             await Reminders.sync(tasks: f.tasks, tripTitle: f.trip.title)
         } catch { self.error = error.localizedDescription }
     }
 
     func loadBudget() async {
-        do { budget = try await service.budget(trip: id) } catch { self.error = error.localizedDescription }
+        do { let b = try await service.budget(trip: id); if let c = b.currency { Fmt.currency = c }; budget = b } catch { self.error = error.localizedDescription }
     }
 
     /// Runs a change and shows a plain message if it fails. Returns whether it worked.

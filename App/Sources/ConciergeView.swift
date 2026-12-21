@@ -38,7 +38,7 @@ extension GoalKind {
     var example: String {
         switch self {
         case .shopping: String(localized: "Baby clothes, sneakers and electronics at the outlets, at good prices")
-        case .food: String(localized: "Kid-friendly restaurants near the hotel, up to R$ 300 a meal")
+        case .food: String(localized: "Good restaurants near where you're staying, within your budget")
         case .kids: String(localized: "Playgrounds and indoor fun for a 2-year-old")
         case .sights: String(localized: "The must-sees, without long queues")
         case .outdoors: String(localized: "Beaches and parks with shade")
@@ -604,7 +604,7 @@ struct SuggestionRow: View {
     }
 }
 
-/// Budget and luggage for a shopping goal: what's accepted so far against the goal's R$ budget and the extra bags.
+/// Budget and luggage for a shopping goal: what's accepted so far against the goal's budget (in the trip's currency) and the extra bags.
 struct GoalMeters: View {
     @Environment(TripModel.self) private var model
     var goal: Goal
@@ -755,7 +755,7 @@ struct GoalForm: View {
                     HStack {
                         Text("Budget")
                         Spacer()
-                        Text("R$").foregroundStyle(Theme.muted)
+                        Text(verbatim: Fmt.currencySymbol(Fmt.currency)).foregroundStyle(Theme.muted)
                         TextField("No limit", text: $budget).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 110)
                             .accessibilityIdentifier("goalBudget")
                     }

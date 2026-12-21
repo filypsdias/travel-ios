@@ -155,8 +155,8 @@ struct TodayView: View {
                     Tile(symbol: "checklist", color: Theme.blue, value: "\(full.tasks.filter { $0.list == .todo && $0.counts && !$0.done }.count)", label: String(localized: "To-dos left"))
                 }
                 Button { go(.budget) } label: {
-                    Tile(symbol: "brazilianrealsign.circle.fill", color: Theme.green,
-                         value: Fmt.money(budget?.totalSpent ?? 0).replacingOccurrences(of: ",00", with: ""), label: String(localized: "Spent so far"))
+                    Tile(symbol: "creditcard.circle.fill", color: Theme.green,
+                         value: Fmt.wholeMoney(budget?.totalSpent ?? 0, budget?.currency ?? full.trip.currency), label: String(localized: "Spent so far"))
                 }
                 Button { go(.docs) } label: {
                     Tile(symbol: warnings > 0 ? "exclamationmark.triangle.fill" : "checkmark.shield.fill", color: warnings > 0 ? Theme.orange : Theme.green,
