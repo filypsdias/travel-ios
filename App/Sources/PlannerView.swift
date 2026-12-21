@@ -519,6 +519,7 @@ struct PlannerView: View {
                     if model.thinking { drafting }
                     if let e = model.error {
                         Label(e, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red)
+                            .accessibilityIdentifier("plannerError")
                             .transition(.opacity)
                     }
                     if model.retry != nil && !model.thinking {
