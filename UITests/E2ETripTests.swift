@@ -225,8 +225,8 @@ final class E2ETripTests: XCTestCase {
         }
         if manualOK {
             step("New trip form: name, destinations") {
-                guard typeIn(app.textFields["Trip name, e.g. Summer in Orlando"], "East Coast 2 weeks") else { return false }
-                return typeIn(app.textFields["Destinations"], "New York, Philadelphia, Washington DC")
+                guard typeIn(app.textFields["tripName"], "East Coast 2 weeks") else { return false }
+                return typeIn(app.textFields["tripDestinations"], "New York, Philadelphia, Washington DC")
             }
             dismissKeyboard()
             var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
