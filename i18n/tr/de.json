@@ -791,5 +791,6 @@
  "Continue with Google": "Weiter mit Google",
  "Sign up with Google": "Mit Google registrieren",
  "Sign in with Google didn't work. Try again.": "Anmelden mit Google hat nicht geklappt. Versuch es noch mal.",
- "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Google hat für dieses Konto keine E-Mail-Adresse bestätigt. Bestätige sie bei Google oder registriere dich mit deiner E-Mail und einem Passwort."
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Google hat für dieses Konto keine E-Mail-Adresse bestätigt. Bestätige sie bei Google oder registriere dich mit deiner E-Mail und einem Passwort.",
+ "Enter an amount like 1850.50 or 1,850.50.": "Gib einen Betrag wie 1850,50 oder 1.850,50 ein."
 }

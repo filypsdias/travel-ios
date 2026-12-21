@@ -128,6 +128,8 @@ struct ExpenseForm: View {
     @State private var category = "food"
     @State private var payment = "card"
     @State private var date = Date()
+    /// QA B4: "1,850.50" is 1850.50, not 1.85.
+    var value: Double? { Amount.parse(amount) }
 
     var body: some View {
         NavigationStack {
@@ -138,12 +140,15 @@ struct ExpenseForm: View {
                         .accessibilityIdentifier("expenseAmount")
                     Picker("", selection: $currency) { Text(verbatim: "R$").tag("BRL"); Text(verbatim: "US$").tag("USD") }.pickerStyle(.segmented).frame(width: 120)
                 }
+                if !amount.trimmingCharacters(in: .whitespaces).isEmpty && value == nil {
+                    Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("amountInvalid")
+                }
                 Picker("Category", selection: $category) {
                     ForEach(["flights", "hotels", "food", "transport", "activities", "shopping", "other"], id: \.self) { c in
                         Label(BudgetView.label(c).0, systemImage: BudgetView.label(c).1).tag(c)
                     }
                 }
-                DatePicker("Date", selection: $date, displayedComponents: .date)
+                DatePicker("Date", selection: $date, displayedComponents: .date).id("date-\(Fmt.ymd(date))").environment(\.timeZone, Fmt.tz)
                 LabeledContent("Paid with") {
                     Picker("Paid with", selection: $payment) {
                         ForEach(["card", "cash", "other"], id: \.self) { p in Text(BudgetView.payment(p) ?? p).tag(p) }
@@ -151,7 +156,7 @@ struct ExpenseForm: View {
                     .pickerStyle(.segmented).frame(width: 200)
                     .accessibilityIdentifier("expensePayment")
                 }
-                if currency == "USD", let r = model.full?.fx?.rate, let a = Double(amount.replacingOccurrences(of: ",", with: ".")) {
+                if currency == "USD", let r = model.full?.fx?.rate, let a = value {
                     Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
                 }
             }
@@ -161,12 +166,12 @@ struct ExpenseForm: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         Task {
-                            let ok = await model.addExpense(["title": .string(title), "amount": .num(Double(amount.replacingOccurrences(of: ",", with: "."))),
+                            let ok = await model.addExpense(["title": .string(title), "amount": .num(value),
                                                              "currency": .string(currency), "category": .string(category), "date": .string(Fmt.ymd(date)), "payment": .string(payment)])
                             if ok { dismiss() }
                         }
                     }
-                    .disabled(title.isEmpty || Double(amount.replacingOccurrences(of: ",", with: ".")) == nil)
+                    .disabled(title.isEmpty || value == nil)
                     .accessibilityIdentifier("saveExpense")
                 }
             }

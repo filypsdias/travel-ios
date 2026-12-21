@@ -311,10 +311,14 @@ struct NewTripView: View {
                     TextField("Destinations", text: $destinations)
                 }
                 Section("Dates") {
-                    DatePicker("Leave", selection: $start, displayedComponents: .date)
-                    DatePicker("Return", selection: $end, in: start..., displayedComponents: .date)
+                    // QA F-70: a new id after each pick closes the calendar popover.
+                    DatePicker("Leave", selection: $start, displayedComponents: .date).id("leave-\(Fmt.ymd(start))")
+                    DatePicker("Return", selection: $end, in: start..., displayedComponents: .date).id("return-\(Fmt.ymd(end))")
                 }
-                Section { Stepper("\(travelers) travellers", value: $travelers, in: 1...20) }
+                // QA B3: the dates are trip days, read in the same zone Fmt.ymd writes them in, or devices east of
+                // São Paulo save the day before.
+                .environment(\.timeZone, Fmt.tz)
+                Section { Stepper("\(travelers) travellers", value: $travelers, in: 1...20).accessibilityIdentifier("travellersStepper") }
                 if let error { Text(error).foregroundStyle(Theme.red) }
             }
             .navigationTitle("New trip")

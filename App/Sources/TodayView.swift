@@ -92,7 +92,8 @@ struct TodayView: View {
                 Avatars(members: full.members)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Planned by \(owner?.name ?? String(localized: "you"))").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
-                    Text("\(full.members.count) people · \(full.items.count) plans").font(Theme.small).foregroundStyle(Theme.muted)
+                    // QA F-72: each count its own plural ("1 person", "2 plans").
+                    Text(verbatim: "\(String(localized: "\(full.members.count) people")) · \(String(localized: "\(full.items.count) plans"))").font(Theme.small).foregroundStyle(Theme.muted)
                 }
                 Spacer()
             }

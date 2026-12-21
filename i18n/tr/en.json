@@ -1,7 +1,7 @@
 {
- "%@ \u00b7 %lld travellers": {
-  "one": "%@ \u00b7 %lld traveller",
-  "other": "%@ \u00b7 %lld travellers"
+ "%@ · %lld travellers": {
+  "one": "%@ · %lld traveller",
+  "other": "%@ · %lld travellers"
  },
  "%lld days": {
   "one": "%lld day",
@@ -71,28 +71,29 @@
   "one": "Access for %lld other person",
   "other": "Access for %lld other people"
  },
- "All settled up \u00b7 %lld payments": {
-  "one": "All settled up \u00b7 %lld payment",
-  "other": "All settled up \u00b7 %lld payments"
+ "All settled up · %lld payments": {
+  "one": "All settled up · %lld payment",
+  "other": "All settled up · %lld payments"
  },
  "Create trip with %lld places": {
   "one": "Create trip with %lld place",
   "other": "Create trip with %lld places"
  },
- "See the plan \u00b7 %lld places": {
-  "one": "See the plan \u00b7 %lld place",
-  "other": "See the plan \u00b7 %lld places"
+ "See the plan · %lld places": {
+  "one": "See the plan · %lld place",
+  "other": "See the plan · %lld places"
  },
  "Starts in %lld days": {
   "one": "Starts in %lld day",
   "other": "Starts in %lld days"
  },
- "Uploading %lld photos\u2026": {
-  "one": "Uploading %lld photo\u2026",
-  "other": "Uploading %lld photos\u2026"
+ "Uploading %lld photos…": {
+  "one": "Uploading %lld photo…",
+  "other": "Uploading %lld photos…"
  },
  "in %lld days": {
   "one": "in %lld day",
   "other": "in %lld days"
- }
+ },
+ "Enter an amount like 1850.50 or 1,850.50.": "Enter an amount like 1850.50 or 1,850.50."
 }

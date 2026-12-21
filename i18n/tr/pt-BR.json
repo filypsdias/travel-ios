@@ -809,5 +809,6 @@
  "Continue with Google": "Continuar com o Google",
  "Sign up with Google": "Cadastre-se com o Google",
  "Sign in with Google didn't work. Try again.": "Não foi possível entrar com o Google. Tente de novo.",
- "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "O Google não confirmou um endereço de email para esta conta. Confirme-o no Google ou cadastre-se com seu email e uma senha."
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "O Google não confirmou um endereço de email para esta conta. Confirme-o no Google ou cadastre-se com seu email e uma senha.",
+ "Enter an amount like 1850.50 or 1,850.50.": "Digite um valor como 1850,50 ou 1.850,50."
 }

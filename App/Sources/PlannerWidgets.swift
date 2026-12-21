@@ -206,8 +206,9 @@ struct WhenWidget: View {
 
             switch mode {
             case .dates:
-                DatePicker("Leave", selection: $start, in: Date()..., displayedComponents: .date)
-                DatePicker("Return", selection: $end, in: start..., displayedComponents: .date)
+                // Trip days in the zone Fmt.ymd writes them in (QA B3); a new id closes the popover after a pick (QA F-70).
+                DatePicker("Leave", selection: $start, in: Date()..., displayedComponents: .date).id("leave-\(Fmt.ymd(start))").environment(\.timeZone, Fmt.tz)
+                DatePicker("Return", selection: $end, in: start..., displayedComponents: .date).id("return-\(Fmt.ymd(end))").environment(\.timeZone, Fmt.tz)
             case .month:
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
                     ForEach(props.months, id: \.value) { m in

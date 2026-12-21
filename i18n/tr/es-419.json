@@ -803,5 +803,6 @@
  "Continue with Google": "Continuar con Google",
  "Sign up with Google": "Registrarte con Google",
  "Sign in with Google didn't work. Try again.": "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
- "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Google no confirmó una dirección de correo para esta cuenta. Confírmala en Google o regístrate con tu correo y una contraseña."
+ "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Google no confirmó una dirección de correo para esta cuenta. Confírmala en Google o regístrate con tu correo y una contraseña.",
+ "Enter an amount like 1850.50 or 1,850.50.": "Ingresa un monto como 1850.50 o 1,850.50."
 }
