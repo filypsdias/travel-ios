@@ -204,6 +204,8 @@ final class E2ETripTests: XCTestCase {
             let pw = app.secureTextFields["password"]
             guard typeIn(pw, password) else { return false }
             dismissKeyboard()
+            guard !app.buttons["authSubmit"].isEnabled else { return false }
+            guard tapWhenReady(app.switches["registerTerms"]) else { return false }
             return app.buttons["authSubmit"].isEnabled
         }
         let signedUp = step("Create account succeeds and shows the trips wallet") {
