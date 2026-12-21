@@ -58132,6 +58132,65 @@
           }
         }
       }
+    },
+    "I agree to the Terms of Use and Privacy Policy.": {
+      "comment": "Required explicit agreement when creating an account.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich stimme den Nutzungsbedingungen und der Datenschutzerklärung zu."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acepto los Términos de uso y la Política de privacidad."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acepto las Condiciones de uso y la Política de privacidad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J’accepte les conditions d’utilisation et la politique de confidentialité."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accetto le condizioni d’uso e l’informativa sulla privacy."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用規約とプライバシーポリシーに同意します。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concordo com os Termos de Uso e a Política de Privacidade."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceito os Termos de Utilização e a Política de Privacidade."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我同意《使用条款》和《隐私政策》。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

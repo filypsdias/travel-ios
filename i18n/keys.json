@@ -2921,6 +2921,10 @@
   "More currencies": {
    "source": "More currencies",
    "note": "Accessibility label of the menu after the currency chips beside a price"
+  },
+  "I agree to the Terms of Use and Privacy Policy.": {
+   "source": "I agree to the Terms of Use and Privacy Policy.",
+   "note": "Required explicit agreement when creating an account."
   }
  }
 }
