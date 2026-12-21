@@ -66,8 +66,11 @@ struct PlanForm: View {
                         .accessibilityIdentifier("savePlan")
                 }
             }
+            .keyboardDone()
             .onAppear(perform: fill)
         }
+        // A half-filled new plan isn't lost to a stray swipe; Cancel still closes it.
+        .interactiveDismissDisabled(item == nil && !(title.isEmpty && price.isEmpty && location.isEmpty && notes.isEmpty))
     }
 
     /// QA B4: "1,850.50" is 1850.50, not 1.85 or nothing. Anything that isn't an amount is an error, never a silent blank.

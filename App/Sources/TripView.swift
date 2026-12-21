@@ -54,7 +54,7 @@ struct TripView: View {
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
                 .tabViewBottomAccessory {
-                    Button { askOpen = true } label: {
+                    Button { Task { if await AIConsentPrompt.ensure(model.service) { askOpen = true } } } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "sparkles").symbolEffect(.pulse, options: .repeat(.periodic(delay: 3)))
                             Text("Ask about this trip").font(.system(size: 15, weight: .medium))

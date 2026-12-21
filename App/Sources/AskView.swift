@@ -75,6 +75,8 @@ struct AskView: View {
         let q = s.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !thinking else { return }
         text = ""
+        // QA round D: the answer isn't hidden behind the keyboard, and one swipe closes the sheet.
+        focused = false
         Task {
             withAnimation(Theme.spring) { thinking = true }
             await model.ask(q)

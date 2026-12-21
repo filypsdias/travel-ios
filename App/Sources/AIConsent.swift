@@ -24,6 +24,14 @@ enum AIConsentPrompt {
         }
     }
 
+    /// QA round D: Ask AI asks for consent when it opens (as the website does), not after the first message is typed.
+    /// Already agreed, or the account can't be read right now: go ahead (the server still checks).
+    static func ensure(_ service: any TravelService) async -> Bool {
+        guard let user = try? await service.me().user, user.aiConsent != true else { return true }
+        guard await ask() else { return false }
+        return (try? await service.setAIConsent(true))?.aiConsent == true
+    }
+
     static func finish(_ ok: Bool) {
         host?.dismiss(animated: true)
         host = nil

@@ -345,3 +345,17 @@ struct CurrencyPicker: View {
         .accessibilityIdentifier("currencyPicker")
     }
 }
+
+extension View {
+    /// QA round D: number pads have no return key. A Done above the keyboard closes it, so nobody swipes
+    /// down to hide the keyboard and loses the whole form with it.
+    func keyboardDone() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    .accessibilityIdentifier("keyboardDone")
+            }
+        }
+    }
+}

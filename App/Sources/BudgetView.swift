@@ -175,7 +175,9 @@ struct ExpenseForm: View {
                     .accessibilityIdentifier("saveExpense")
                 }
             }
+            .keyboardDone()
         }
+        .interactiveDismissDisabled(!(title.isEmpty && amount.isEmpty))
         .presentationDetents([.medium, .large])
     }
 }
