@@ -722,5 +722,11 @@
  "Sign up with Google": "Googleで登録",
  "Sign in with Google didn't work. Try again.": "Googleでサインインできませんでした。もう一度お試しください。",
  "Google didn't confirm an email address for this account. Confirm it with Google, or sign up with your email and a password.": "Googleがこのアカウントのメールアドレスを確認していません。Googleで確認するか、メールアドレスとパスワードで登録してください。",
- "Enter an amount like 1850.50 or 1,850.50.": "1850.50 や 1,850.50 のように金額を入力してください。"
+ "Enter an amount like 1850.50 or 1,850.50.": "1850.50 や 1,850.50 のように金額を入力してください。",
+ "Plans, bookings, maps, checklists and the budget, for everyone on the trip.": "予定、予約、地図、チェックリスト、予算を旅行メンバー全員で。",
+ "Add what you spend; other currencies convert to the trip's.": "使ったお金を追加しましょう。ほかの通貨は旅行の通貨に換算されます。",
+ "Good restaurants near where you're staying, within your budget": "宿泊先の近くで予算内のおいしいレストラン",
+ "Times are in your phone's time zone. The reminder is also saved on the website.": "時刻はスマートフォンのタイムゾーンです。リマインダーはウェブサイトにも保存されます。",
+ "Trip currency": "旅行の通貨",
+ "Budget, expenses and shopping totals are in it. It can change until the first expense.": "予算・支出・買い物の合計はこの通貨になります。最初の支出を追加するまで変更できます。"
 }

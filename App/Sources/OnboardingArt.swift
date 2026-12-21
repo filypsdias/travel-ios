@@ -25,7 +25,7 @@ struct OnboardingArt: View {
     var windowPage: some View {
         ZStack {
             PlaneWindow().popIn(shown, order: 0)
-            InfoChip(icon: "creditcard.fill", tint: Theme.orange, label: String(localized: "Trip budget"), value: "R$ 10.000")
+            InfoChip(icon: "creditcard.fill", tint: Theme.orange, label: String(localized: "Trip budget"), value: Fmt.wholeMoney(10_000))
                 .offset(x: -88, y: -96).popIn(shown, order: 1)
             InfoChip(icon: "mappin.and.ellipse", tint: Theme.blue, label: String(localized: "Day 2"), value: "Central Park")
                 .offset(x: 92, y: 34).popIn(shown, order: 2)
@@ -60,7 +60,7 @@ struct OnboardingArt: View {
         .overlay(alignment: .bottomLeading) {
             HStack(spacing: 8) {
                 answerChip(String(localized: "In May, 4 days"))
-                answerChip("R$ 10.000")
+                answerChip(Fmt.wholeMoney(10_000))
             }
             .offset(x: 6, y: 48)
             .popIn(shown, order: 4)
@@ -118,7 +118,7 @@ struct OnboardingArt: View {
                             .overlay { Circle().strokeBorder(.white, lineWidth: 2.5) }
                     }
                     Spacer()
-                    Text("R$ 10.000").font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(Theme.ink)
+                    Text(verbatim: Fmt.wholeMoney(10_000)).font(.system(size: 15, weight: .bold)).monospacedDigit().foregroundStyle(Theme.ink)
                 }
             }
             .padding(14)

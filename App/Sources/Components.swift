@@ -293,7 +293,7 @@ enum Reminders {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    /// One notification per open checklist item with a reminder date, in Brasília time unless the item says otherwise.
+    /// One notification per open checklist item with a reminder date, in the phone's time zone unless the item says otherwise.
     static func sync(tasks: [TripTask], tripTitle: String) async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("task-") }
@@ -309,7 +309,7 @@ enum Reminders {
             content.body = tripTitle
             content.sound = .default
             var cal = Calendar(identifier: .gregorian)
-            cal.timeZone = TimeZone(identifier: t.remindTz ?? "America/Sao_Paulo") ?? Fmt.tz
+            cal.timeZone = t.remindTz.flatMap(TimeZone.init(identifier:)) ?? Fmt.tz
             let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let req = UNNotificationRequest(identifier: "task-\(t.id)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false))
             try? await center.add(req)
@@ -320,10 +320,28 @@ enum Reminders {
         guard let d = t.remindDate else { return nil }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = TimeZone(identifier: t.remindTz ?? "America/Sao_Paulo") ?? Fmt.tz
+        f.timeZone = t.remindTz.flatMap(TimeZone.init(identifier:)) ?? Fmt.tz
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f.date(from: "\(d.prefix(10)) \(t.remindTime?.prefix(5) ?? "09:00")")
     }
 
     static func clearAll() { UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
+}
+
+/// The currency beside a price: the trip's own first, then every other the server accepts, written "US$ · USD"
+/// (QA B6 / F-35: never just R$ and US$).
+struct CurrencyPicker: View {
+    @Binding var selection: String
+    /// Only these (expenses: the trip's currency, and dollars on a reais trip, as the server takes them).
+    var only: [String]? = nil
+    var body: some View {
+        let first = [Fmt.currency, selection].reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        Picker("Currency", selection: $selection) {
+            ForEach(only ?? (first + Currencies.codes.filter { !first.contains($0) }), id: \.self) { c in
+                Text(verbatim: "\(Fmt.currencySymbol(c)) · \(c)").tag(c)
+            }
+        }
+        .labelsHidden().pickerStyle(.menu).fixedSize()
+        .accessibilityIdentifier("currencyPicker")
+    }
 }

@@ -166,6 +166,8 @@ public struct Trip: Codable, Sendable, Hashable, Identifiable {
     public var headerCredit: HeaderCredit?
     /// "2027-05" for a trip planned for a month whose dates aren't set yet (start date empty).
     public var month: String? = nil
+    /// The trip's currency (ISO 4217): budget, expenses and shopping totals are in it. Nil from older servers.
+    public var currency: String? = nil
     /// The cover follows the trip's name until the owner picks one (nil while the server is still looking).
     public var headerIsAutomatic: Bool { headerMode == nil || headerMode == "auto" || headerMode == "none" }
 }
@@ -504,6 +506,8 @@ public struct BudgetData: Codable, Sendable {
     public var totalBudget: Double?
     public var totalSpent: Double?
     public var expenses: [Expense]
+    /// The trip's currency: every total here, and each expense's `brl`, is in it (despite the name).
+    public var currency: String? = nil
 }
 
 public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {

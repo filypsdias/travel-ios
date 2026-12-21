@@ -142,10 +142,10 @@ final class PlannerMustSeeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["The Lion King on Broadway"].exists, "The wish became a real show")
         XCTAssertFalse(app.staticTexts["Brooklyn Bridge"].exists, "Skipped: not in the days")
         XCTAssertFalse(app.staticTexts["Empire State Building"].exists, "Skipped: not in the days")
-        // Costs in the trip's currency (reais), never bare dollars.
+        // Costs in the en-US trip currency.
         let costs = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '$'"))
         XCTAssertGreaterThan(costs.count, 0, "Costs shown")
-        for c in costs.allElementsBoundByIndex.prefix(12) { XCTAssertTrue(c.label.contains("R$"), "Cost in reais, got \(c.label)") }
+        for c in costs.allElementsBoundByIndex.prefix(12) { XCTAssertTrue(c.label.contains("US$"), "Cost in US dollars, got \(c.label)") }
         app.swipeUp(velocity: .slow); pause(1.2)
         shot("m07-days")
         app.swipeUp(velocity: .slow); pause(1.2)
