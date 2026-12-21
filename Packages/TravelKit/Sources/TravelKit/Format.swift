@@ -163,6 +163,46 @@ public extension TripFull {
         }.sorted { ($0.startDate == day ? ($0.startTime ?? "99") : "00") < ($1.startDate == day ? ($1.startTime ?? "99") : "00") }
     }
 
+    /// The trip's cities ("New York, Philadelphia, Washington"), as the web app lists them.
+    var cities: [String] {
+        let s = trip.destinations ?? ""
+        return s.replacingOccurrences(of: #"\s*(?:[,;&·→|]| and | e | y | et | und )\s*"#, with: "\u{1F}", options: .regularExpression)
+            .split(separator: "\u{1F}").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// The city each day is in (QA F-23), as on the web: the trip city its plans name most (a part of their location
+    /// counts most), else the day before's; a day that moves on reads "New York → Philadelphia". One city named: that one.
+    func dayCities(_ order: [String]? = nil) -> [String: String] {
+        let cities = self.cities, low = cities.map { $0.lowercased() }
+        let order = order ?? planDays
+        guard !cities.isEmpty else { return [:] }
+        func score(_ i: Item) -> [Int] {
+            let segs = (i.location ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            let text = "\(i.location ?? "") \(i.address ?? "")".lowercased()
+            return low.map { c in segs.contains(c) ? 2 : text.contains(c) ? 1 : 0 }
+        }
+        var found = Set<Int>()
+        let best: [Int] = order.map { d in
+            var total = low.map { _ in 0 }
+            // A stay's last day is when it ends, not where the day is.
+            for i in items(on: d) where !((i.kind == .hotel || i.kind == .car) && i.endDate == d && i.startDate != d) {
+                for (k, v) in score(i).enumerated() { total[k] += v }
+            }
+            guard let top = total.max(), top > 0, let k = total.lastIndex(of: top) else { return -1 }
+            found.insert(k)
+            return k
+        }
+        var out: [String: String] = [:]
+        if found.count < 2 { for d in order { out[d] = cities[0] }; return out }
+        var prev = best.first { $0 >= 0 } ?? 0
+        for (n, d) in order.enumerated() {
+            let k = best[n] >= 0 ? best[n] : prev
+            out[d] = k != prev && n > 0 ? "\(cities[prev]) → \(cities[k])" : cities[k]
+            prev = k
+        }
+        return out
+    }
+
     /// The first day of the trip that is today or later, or the first day.
     func currentDay(now: Date = Date()) -> String? {
         let t = Fmt.today(now)
