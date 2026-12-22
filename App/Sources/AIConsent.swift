@@ -40,9 +40,18 @@ enum AIConsentPrompt {
         w.forEach { $0.resume(returning: ok) }
     }
 
-    private static func top() -> UIViewController? {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
-        var vc = scene?.keyWindow?.rootViewController
+    private static var root: UIViewController? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }?.keyWindow?.rootViewController
+    }
+    /// A sheet is still sliding away: UIKit shows nothing new until it's gone.
+    static var busy: Bool {
+        var vc = root
+        while let next = vc?.presentedViewController { if next.isBeingDismissed { return true }; vc = next }
+        return false
+    }
+    /// What's in front, to show a sheet on (the plans sheet too, PlanStore.swift).
+    static func top() -> UIViewController? {
+        var vc = root
         while let next = vc?.presentedViewController, !next.isBeingDismissed { vc = next }
         return vc
     }

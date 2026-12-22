@@ -85,6 +85,8 @@ struct TripView: View {
         .onChange(of: phase) { _, now in
             if now == .background { away = true } else if now == .active, away { away = false; Task { await model.load() } }
         }
+        // A plan started, or a pass went on this trip: what it unlocks shows right away.
+        .onChange(of: PlanStore.shared.version) { Task { await model.load() } }
         .task {
             await model.load()
             // Land on the notification's place once the tab bar exists; set before, the tab doesn't stick.

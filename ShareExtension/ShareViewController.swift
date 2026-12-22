@@ -16,6 +16,7 @@ final class ShareViewController: UIViewController {
         AppLanguage.chosen = login?.language
         Fmt.locale = login?.language.map { Locale(identifier: $0) } ?? Locale.current
         Fmt.text = { NSLocalizedString($0, comment: "") }
+        PlanWords.install()
         Task { await show(login) }
     }
 
