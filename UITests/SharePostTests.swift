@@ -19,9 +19,9 @@ final class SharePostTests: XCTestCase {
         add(a)
     }
 
-    func open(_ language: String, _ locale: String) {
+    func open(_ language: String, _ locale: String, _ more: [String] = []) {
         lang = language
-        app.launchArguments = ["-demo", "-sharePost", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launchArguments = ["-demo", "-sharePost", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + more
         app.launch()
         XCTAssertTrue(app.buttons["sharePostPlace"].firstMatch.waitForExistence(timeout: 20), "The post's places")
         Thread.sleep(forTimeInterval: 0.8)
@@ -61,6 +61,19 @@ final class SharePostTests: XCTestCase {
         app.buttons["sharePostSave"].tap()
         XCTAssertTrue(app.staticTexts["sharePostDone"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["sharePostDone"].label.contains("New York"))
+        app.terminate()
+
+        // No caption and nothing in the picture: the post itself goes to a trip.
+        open(language, locale, ["-noCaption"])
+        XCTAssertEqual(places.count, 1, "Only the post itself")
+        XCTAssertTrue(places.element(boundBy: 0).isSelected)
+        shot("6-no-caption")
+        app.buttons["sharePostTrip"].tap()
+        XCTAssertTrue(trip.waitForExistence(timeout: 5))
+        trip.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["sharePostDone"].waitForExistence(timeout: 5), "Added")
         app.terminate()
     }
 

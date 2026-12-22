@@ -7,6 +7,8 @@ import Observation
 public final class SharePostFlow {
     public enum Phase: Equatable, Sendable {
         case reading, signedOut, noLink
+        /// Sharing posts is switched off on the server.
+        case notAvailable
         /// The app lock is on: Face ID first, because this shows the person's trips.
         case locked
         /// AI features aren't on yet: ask, as everywhere else in the app.
@@ -21,6 +23,8 @@ public final class SharePostFlow {
     public private(set) var status: PostReading.Status = .ok
     public private(set) var places: [PostPlace] = []
     public private(set) var picked: Set<UUID> = []
+    /// The post itself, offered while no place is known. The first real place takes its row.
+    private var placeholder: UUID?
     public private(set) var trips: [PostTrip] = []
     /// The trip the server suggests; nil when none fits.
     public private(set) var suggested: Int?
@@ -80,6 +84,8 @@ public final class SharePostFlow {
             phase = .signedOut
         } catch let e as APIError where e.reason == "no_link" {
             phase = .noLink
+        } catch let e as APIError where e.reason == "feature_off" {
+            phase = .notAvailable
         } catch {
             if post == nil { phase = .failed(error.localizedDescription) } else { self.error = error.localizedDescription }
         }
@@ -93,12 +99,20 @@ public final class SharePostFlow {
         let new = r.places.filter { !known.contains($0.title.lowercased()) }.prefix(Self.maxPlaces - places.count)
         places += new
         picked.formUnion(new.map(\.id))
+        if status != .ok, places.count == 1, places[0].kind == .note { placeholder = places[0].id } else if places.count > 1 { dropPlaceholder() }
         trips = r.trips
         suggested = r.tripId
         if !tripChosen { tripId = r.tripId }
         if newTitle.isEmpty { newTitle = r.newTrip?.title ?? "" }
         if newDestinations.isEmpty { newDestinations = r.newTrip?.destinations ?? "" }
         phase = .choose
+    }
+
+    private func dropPlaceholder() {
+        guard let id = placeholder else { return }
+        places.removeAll { $0.id == id }
+        picked.remove(id)
+        placeholder = nil
     }
 
     // MARK: AI consent
@@ -117,8 +131,10 @@ public final class SharePostFlow {
 
     // MARK: Choosing
 
+    /// No place is known: there's nothing, or only the post itself.
+    public var noPlaceYet: Bool { places.allSatisfy { $0.id == placeholder } }
     /// Nothing found, and the AI can still look up what the person types.
-    public var asksWhatItIs: Bool { places.isEmpty && useAI && (status == .unreadable || status == .noPlaces) }
+    public var asksWhatItIs: Bool { noPlaceYet && useAI && (status == .unreadable || status == .noPlaces) }
     public var canAddPlace: Bool { places.count < Self.maxPlaces }
 
     /// A typed place: looked up (its name, area and trip) when the post itself gave nothing, otherwise added as typed.
@@ -128,10 +144,11 @@ public final class SharePostFlow {
         if asksWhatItIs {
             note = t
             await read()
-            if !places.isEmpty || phase != .choose || error != nil { return }
+            if !noPlaceYet || phase != .choose || error != nil { return }
         }
         guard !places.contains(where: { $0.title.lowercased() == t.lowercased() }) else { return }
         let p = PostPlace(title: String(t.prefix(200)))
+        dropPlaceholder()
         places.append(p)
         picked.insert(p.id)
     }
@@ -157,6 +174,8 @@ public final class SharePostFlow {
             phase = .done(try await service.savePost(url: post.url, places: chosen, to: target, key: key(for: target, chosen)))
         } catch let e as APIError where e.isSignedOut {
             phase = .signedOut
+        } catch let e as APIError where e.reason == "feature_off" {
+            phase = .notAvailable
         } catch {
             phase = .choose
             self.error = error.localizedDescription

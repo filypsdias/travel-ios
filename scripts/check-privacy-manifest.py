@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks the privacy manifests of the app and the share menu extension against their code (Apple rejects uploads that
-use a required-reason API without declaring it). With --app <Travel.app>, also checks the built app carries both.
+use a required-reason API without declaring it). With --app <Travel.app>, also checks the built app
+carries them: the extension only with --share-menu, and without it the extension must not be there.
 Exit 1 on any problem."""
 import plistlib, re, sys, pathlib
 
@@ -53,7 +54,10 @@ def check(manifest, dirs, inside):
     if "--app" in sys.argv:
         app = pathlib.Path(sys.argv[sys.argv.index("--app") + 1])
         built = app / inside / "PrivacyInfo.xcprivacy"
-        if not built.is_file():
+        if inside != "." and "--share-menu" not in sys.argv:
+            if (app / inside).exists():
+                errors.append(f"{app / inside} is in the built app, but the share menu is switched off")
+        elif not built.is_file():
             errors.append(f"{built} is missing from the built app")
         elif plistlib.loads(built.read_bytes()) != m:
             errors.append(f"the built {built} differs from {manifest}")

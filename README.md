@@ -17,7 +17,7 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
   - notes;
   - Ask AI, where suggestions wait for your Apply;
   - AI settings.
-- **Share menu:** share an Instagram, TikTok or other post to Tripola, check the places and the trip, and add them as ideas.
+- **Share menu:** share an Instagram, TikTok or other post to Tripola, check the places and the trip, and add them as ideas. Off for now: a build has it only when the project is generated with `SHARE_MENU=YES xcodegen generate`, and the server's `shared_posts` switch must be on.
 - **Offline:** everything you've opened stays readable without a connection.
 
 ## Layout
@@ -28,6 +28,7 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
 | `App/Sources` | The SwiftUI app. |
 | `UITests` | A demo walkthrough that saves a screenshot per screen. |
 | `project.yml` | The XcodeGen spec. `Travel.xcodeproj` is generated from it. |
+| `share-menu.yml` | The share menu extension, added to the spec with `SHARE_MENU=YES`. CI builds and tests it; TestFlight leaves it out unless `share_menu` is ticked. |
 | `.github/workflows/ios.yml` | CI on GitHub's macOS runners: it builds the app, runs the tests and records the walkthrough on an iPhone simulator. |
 
 ## Run it on your iPhone (free Apple ID, no paid account)

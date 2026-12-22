@@ -53,7 +53,7 @@ jobs:
       - name: Generate project
         run: |
           brew install xcodegen
-          xcodegen generate
+          SHARE_MENU=YES xcodegen generate
 
       - name: TravelKit tests (macOS)
         if: env.FULL == 'true'
@@ -94,7 +94,7 @@ jobs:
         run: |
           plutil -lint App/Resources/PrivacyInfo.xcprivacy ShareExtension/PrivacyInfo.xcprivacy
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
-          python3 scripts/check-privacy-manifest.py --app "$APP"
+          python3 scripts/check-privacy-manifest.py --app "$APP" --share-menu
 
       - name: Export strings for translation
         if: env.FULL == 'true'

@@ -157,6 +157,10 @@ extension DemoService {
             PostTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, past: (t.endDate ?? t.startDate ?? "9999") < today)
         }
         let trips = all.filter { $0.past != true } + all.filter { $0.past == true }
+        // A post without a caption, for the UI tests: only the post itself to keep.
+        if url.contains("/no-caption"), note == nil {
+            return PostReading(status: .noPlaces, post: SharedPost(url: url, network: "instagram", author: "Mia Carter"), places: [PostPlace(title: "Instagram · Mia Carter", kind: .note)], tripId: nil, newTrip: nil, trips: trips)
+        }
         let post = SharedPost(url: url, network: "instagram", author: "Mia Carter", text: "Two days in New York: the Statue of Liberty, a walk through the Oculus and pizza in Brooklyn 🗽")
         guard useAI else { return PostReading(status: .aiUnavailable, post: post, places: note.map { [PostPlace(title: $0)] } ?? [], tripId: nil, newTrip: nil, trips: trips) }
         return PostReading(status: .ok, post: post, places: [

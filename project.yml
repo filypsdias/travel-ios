@@ -1,4 +1,8 @@
 name: Travel
+# Tripola in the share menu is left out unless SHARE_MENU=YES is set when generating the project.
+include:
+  - path: share-menu.yml
+    enable: ${SHARE_MENU}
 options:
   bundleIdPrefix: com.filypsdias
   deploymentTarget:
@@ -24,7 +28,6 @@ targets:
       - path: App/Resources
     dependencies:
       - package: TravelKit
-      - target: TripolaShare
     # Sign in with Apple, push notifications, and the email links (confirm, reset) opening the app; the server lists them in
     # /.well-known/apple-app-site-association. The App Store profile carries both capabilities.
     entitlements:
@@ -75,58 +78,6 @@ targets:
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Distribution
           PROVISIONING_PROFILE_SPECIFIER: Tripola App Store CI
-  # Tripola in the share menu: a post from Instagram, TikTok… goes to a trip.
-  TripolaShare:
-    type: app-extension
-    platform: iOS
-    sources:
-      - path: ShareExtension
-        excludes: [Info.plist, "*.entitlements"]
-      - path: App/Sources/Shared
-      - path: App/Sources/Theme.swift
-      - path: App/Resources/Localizable.xcstrings
-      - path: App/Resources/InfoPlist.xcstrings
-    dependencies:
-      - package: TravelKit
-    entitlements:
-      path: ShareExtension/TripolaShare.entitlements
-      properties:
-        keychain-access-groups: [$(AppIdentifierPrefix)com.filypsdias.tripola.shared]
-    info:
-      path: ShareExtension/Info.plist
-      properties:
-        CFBundleDisplayName: Tripola
-        CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, pt-BR, pt-PT, es-419, es-ES, fr, de, it, ja, zh-Hans]
-        CFBundleAllowMixedLocalizations: false
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSFaceIDUsageDescription: Tripola uses Face ID to unlock the app when you turn on the lock in Account.
-        KeychainGroup: $(AppIdentifierPrefix)com.filypsdias.tripola.shared
-        NSExtension:
-          NSExtensionPointIdentifier: com.apple.share-services
-          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
-          NSExtensionAttributes:
-            NSExtensionActivationRule:
-              # 2: shown when at least one of the shared things is a link or text (apps add pictures next to the link).
-              NSExtensionActivationDictionaryVersion: 2
-              NSExtensionActivationSupportsWebURLWithMaxCount: 1
-              NSExtensionActivationSupportsText: true
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.filypsdias.tripola.share
-        APPLICATION_EXTENSION_API_ONLY: YES
-        SKIP_INSTALL: YES
-        TARGETED_DEVICE_FAMILY: "1"
-        CODE_SIGN_STYLE: Automatic
-        SWIFT_EMIT_LOC_STRINGS: YES
-        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-        LOCALIZED_STRING_SWIFTUI_SUPPORT: YES
-      configs:
-        Release:
-          CODE_SIGN_STYLE: Manual
-          CODE_SIGN_IDENTITY: Apple Distribution
-          PROVISIONING_PROFILE_SPECIFIER: Tripola Share App Store CI
   TravelUITests:
     type: bundle.ui-testing
     platform: iOS

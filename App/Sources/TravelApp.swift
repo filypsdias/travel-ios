@@ -78,7 +78,7 @@ struct RootView: View {
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { app.open(url) } }
         .sheet(item: Bindable(app).link) { LinkSheet(link: $0) }
         .sheet(isPresented: Bindable(app).sharePost) {
-            SharePostView(flow: SharePostFlow(service: app.service, shared: ["https://www.instagram.com/p/demo/"])) { app.sharePost = false }
+            SharePostView(flow: SharePostFlow(service: app.service, shared: ["https://www.instagram.com/p/\(app.sharePostNoCaption ? "no-caption" : "demo")/"])) { app.sharePost = false }
                 .environment(\.locale, Locale(identifier: app.language))
         }
         // Flight alerts: check every 2 minutes while open; ask iOS for background checks when leaving.
@@ -131,6 +131,7 @@ final class AppModel {
     var emailConfirmed = false
     /// UI tests (-demo -sharePost): the share menu's screen, with a made-up post.
     var sharePost = false
+    var sharePostNoCaption = false
 
     enum AuthMode: String, CaseIterable {
         case register = "Create account", signIn = "Sign in", code = "Code"
@@ -161,6 +162,7 @@ final class AppModel {
             userName = UserDefaults.standard.string(forKey: "userName") ?? ""
         }
         sharePost = args.contains("-demo") && args.contains("-sharePost")
+        sharePostNoCaption = args.contains("-noCaption")
         Self.syncShareMenu()
     }
 

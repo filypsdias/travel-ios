@@ -5,13 +5,17 @@ name: TestFlight
 on:
   # PRs that touch signing only archive and export (no upload), to prove signing still works.
   pull_request:
-    paths: [project.yml, "ci/**", .github/workflows/testflight.yml]
+    paths: [project.yml, share-menu.yml, "ci/**", .github/workflows/testflight.yml]
   workflow_dispatch:
     inputs:
       upload:
         description: "Upload to App Store Connect (off = archive and export only)"
         type: boolean
         default: true
+      share_menu:
+        description: "Put Tripola in the share menu (needs its App Store profile, and shared_posts on at the server)"
+        type: boolean
+        default: false
 
 concurrency:
   group: testflight
@@ -24,6 +28,9 @@ jobs:
     # Simulator tests (ios.yml) stay on macos-26 until actions/runner-images#15553 is fixed.
     runs-on: xcode-27
     timeout-minutes: 45
+    env:
+      # Off unless someone ticks it: testers don't see Tripola in the share menu.
+      SHARE_MENU: ${{ inputs.share_menu && 'YES' || 'NO' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -66,8 +73,15 @@ jobs:
           rm "$RUNNER_TEMP/dist.p12"
           security find-identity -v -p codesigning "$KC"
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          [ -n "$APPSTORE_SHARE_PROFILE_BASE64" ] || { echo "::error::The secret APPSTORE_SHARE_PROFILE_BASE64 is missing (App Store profile \"Tripola Share App Store CI\")."; exit 1; }
-          for PROFILE in "$APPSTORE_PROFILE_BASE64" "$APPSTORE_SHARE_PROFILE_BASE64"; do
+          PROFILES=("$APPSTORE_PROFILE_BASE64")
+          if [ "$SHARE_MENU" = YES ]; then
+            [ -n "$APPSTORE_SHARE_PROFILE_BASE64" ] || { echo "::error::The secret APPSTORE_SHARE_PROFILE_BASE64 is missing (App Store profile \"Tripola Share App Store CI\")."; exit 1; }
+            PROFILES+=("$APPSTORE_SHARE_PROFILE_BASE64")
+          else
+            # The export must not ask for the profile of an extension that isn't there.
+            /usr/libexec/PlistBuddy -c "Delete :provisioningProfiles:com.filypsdias.tripola.share" ci/ExportOptions.plist
+          fi
+          for PROFILE in "${PROFILES[@]}"; do
             echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/p.mobileprovision"
             UUID=$(security cms -D -i "$RUNNER_TEMP/p.mobileprovision" | plutil -extract UUID raw -)
             cp "$RUNNER_TEMP/p.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
@@ -85,7 +99,7 @@ jobs:
           grep -E "warning:" archive.log | sort -u | head -30 || true
           APP=build/Travel.xcarchive/Products/Applications/Travel.app
           plutil -p "$APP/Info.plist" | grep -E "CFBundleIdentifier|CFBundleShortVersionString|CFBundleVersion"
-          python3 scripts/check-privacy-manifest.py --app "$APP"
+          python3 scripts/check-privacy-manifest.py --app "$APP" $([ "$SHARE_MENU" = YES ] && echo --share-menu)
           codesign -dvv "$APP" 2>&1 | grep -E "Authority|TeamIdentifier" | head -4
 
       - name: Export and upload

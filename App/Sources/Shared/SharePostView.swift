@@ -43,6 +43,8 @@ struct SharePostView: View {
             message("person.crop.circle", "Sign in to Tripola first", "Open the Tripola app and sign in, then share the post again.") { closeButton }
         case .noLink:
             message("link", "There's no link in this", "Share a post, a video or a web page that has a link.") { closeButton }
+        case .notAvailable:
+            message("clock", "Not available yet", "Sharing posts to Tripola isn't available yet.") { closeButton }
         case .locked:
             message("lock.fill", "Tripola is locked", "Locked to keep your trips private.") {
                 Button { Task { await flow.start() } } label: { Text("Unlock").frame(maxWidth: 280) }
@@ -131,6 +133,9 @@ struct SharePostView: View {
         VStack(alignment: .leading, spacing: 10) {
             header("Places")
             if let hint { Text(hint).font(Theme.small).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+            if flow.noPlaceYet, !flow.places.isEmpty {
+                Text("Or add the post itself and find the place later.").font(Theme.small).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
             VStack(spacing: 0) {
                 ForEach(flow.places) { p in
                     placeRow(p)
@@ -163,7 +168,7 @@ struct SharePostView: View {
 
     /// Why there are no places yet, when there aren't.
     var hint: LocalizedStringKey? {
-        guard flow.places.isEmpty else { return nil }
+        guard flow.noPlaceYet else { return nil }
         switch flow.status {
         case .unreadable: return "This post can't be opened. It may be private. Type the place it's about."
         case .noPlaces: return "This post doesn't name a place. Type the place it's about."

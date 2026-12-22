@@ -15,7 +15,7 @@ final class SharedPostTests: XCTestCase {
      "trips":[{"id":3,"title":"NYC","destinations":"New York","start_date":"2027-04-22","end_date":"2027-05-02","month":null,"past":false},
               {"id":5,"title":"Rio","destinations":"Rio de Janeiro","start_date":null,"end_date":null,"month":"2027-06","past":false}]}
     """#
-    static let empty = #"{"status":"unreadable","post":{"url":"https://www.instagram.com/p/abc/","network":"instagram","author":"","text":""},"places":[],"trip_id":null,"new_trip":{"title":"","destinations":""},"trips":[{"id":5,"title":"Rio"}]}"#
+    static let empty = #"{"status":"unreadable","post":{"url":"https://www.instagram.com/p/abc/","network":"instagram","author":"","text":""},"places":[{"title":"Instagram","kind":"note","location":"","note":""}],"trip_id":null,"new_trip":{"title":"","destinations":""},"trips":[{"id":5,"title":"Rio"}]}"#
     static let saved = #"{"trip_id":3,"title":"NYC","created":false,"added":2,"already":0,"items":[]}"#
 
     func live() -> LiveService {
@@ -101,13 +101,16 @@ final class SharedPostTests: XCTestCase {
         await flow.start()
         XCTAssertTrue(flow.asksWhatItIs)
         XCTAssertNil(flow.tripId)
-        XCTAssertFalse(flow.canSave)
+        XCTAssertFalse(flow.canSave, "no trip yet")
+        XCTAssertTrue(flow.noPlaceYet)
+        XCTAssertEqual(flow.places.map(\.title), ["Instagram"], "the post itself can be kept")
         MockURL.reply(200, Self.answer)
         await flow.add(" Statue of Liberty ")
         XCTAssertEqual(MockURL.lastBody?["note"]?.string, "Statue of Liberty")
         XCTAssertEqual(flow.places.count, 2)
         XCTAssertEqual(flow.tripId, 3)
         XCTAssertFalse(flow.asksWhatItIs)
+        XCTAssertFalse(flow.noPlaceYet)
         // Once there are places, another one is just added.
         await flow.add("Brooklyn Bridge")
         await flow.add("brooklyn bridge")
@@ -123,6 +126,34 @@ final class SharedPostTests: XCTestCase {
         XCTAssertEqual(flow.places.map(\.title), ["Grandma's favourite bench"])
         flow.choose(trip: 5)
         XCTAssertTrue(flow.canSave)
+    }
+
+    func testThePostItselfIsSavedWhenNoPlaceIsKnown() async throws {
+        MockURL.reply(200, Self.empty)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        flow.choose(trip: 5)
+        XCTAssertTrue(flow.canSave)
+        MockURL.reply(200, Self.saved)
+        await flow.save()
+        XCTAssertEqual(MockURL.lastBody?["places"]?.array?.first?["title"]?.string, "Instagram")
+        XCTAssertEqual(MockURL.lastBody?["places"]?.array?.first?["kind"]?.string, "note")
+        guard case .done = flow.phase else { return XCTFail("not done") }
+    }
+
+    func testSwitchedOffOnTheServer() async throws {
+        let off = #"{"error":"Sharing posts to Tripola isn't available yet.","code":"feature_off"}"#
+        MockURL.reply(403, off)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        XCTAssertEqual(flow.phase, .notAvailable)
+
+        MockURL.reply(200, Self.answer)
+        let later = SharePostFlow(service: live(), shared: [Self.link])
+        await later.start()
+        MockURL.reply(403, off)
+        await later.save()
+        XCTAssertEqual(later.phase, .notAvailable)
     }
 
     func testAIConsentAgreeAndNotNow() async throws {
