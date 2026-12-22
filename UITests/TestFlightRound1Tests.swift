@@ -93,7 +93,11 @@ final class TestFlightRound1Tests: XCTestCase {
         launch(["-demo"], language, locale)
         XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"], timeout: 15), "Account menu")
         XCTAssertTrue(tapWhenReady(app.buttons["openProfile"]), "Profile")
-        XCTAssertTrue(tapWhenReady(app.buttons["profileLanguage"], timeout: 8), "Profile language row")
+        XCTAssertTrue(app.buttons["profileEdit"].waitForExistence(timeout: 8), "Profile opens")
+        // The list is lazy and Language is below the fold: it exists only after a swipe.
+        let row = app.buttons["profileLanguage"]
+        for _ in 0..<3 where !(row.exists && row.isHittable) { app.swipeUp(); pause(0.6) }
+        XCTAssertTrue(tapWhenReady(row), "Profile language row")
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "App language page from the profile")
         XCTAssertTrue(app.buttons["language-auto"].isSelected, "Automatic")
         pause(); shot("06-profile-language")
