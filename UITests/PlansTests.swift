@@ -113,6 +113,9 @@ final class PlansTests: XCTestCase {
         launch()
         openTrip()
         tap("askAccessory", "Ask")
+        // Ask asks once whether the AI may be used, over the question field.
+        let agree = app.buttons["aiConsentAgree"]
+        if agree.waitForExistence(timeout: 5) { agree.tap() }
         let field = app.textFields["askField"].waitForExistence(timeout: 5) ? app.textFields["askField"] : app.textViews["askField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Ask field")
         field.tap()
