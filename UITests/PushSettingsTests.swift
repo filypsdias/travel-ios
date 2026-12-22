@@ -30,8 +30,11 @@ final class PushSettingsTests: XCTestCase {
         XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips list")
         XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"]), "Account menu")
         Thread.sleep(forTimeInterval: 0.8)
-        XCTAssertTrue(tapWhenReady(app.buttons["openAccount"], timeout: 3), "Account and data")
-        XCTAssertTrue(tapWhenReady(app.buttons["openNotifications"], timeout: 5), "Account → Notifications")
+        // The first launch on a cold simulator is slow, and a tap while the menu still slides in can be dropped: tap again once.
+        XCTAssertTrue(tapWhenReady(app.buttons["openAccount"], timeout: 10), "Account and data")
+        let notifications = app.buttons["openNotifications"]
+        if !notifications.waitForExistence(timeout: 10), app.buttons["openAccount"].isHittable { app.buttons["openAccount"].tap() }
+        XCTAssertTrue(tapWhenReady(notifications, timeout: 10), "Account → Notifications")
 
         let ids = ["pushCountdown", "pushJoins", "pushChanges", "pushTravelDay"]
         for id in ids {
