@@ -367,3 +367,31 @@ struct YourPlanView: View {
         do { try await store.use(pass: p.id, trip: trip, service: service); error = nil } catch { self.error = PlanWords.text(error) }
     }
 }
+
+/// Trip settings: this trip's plan and what's left of it. Only while plans are on sale (the server sends no plan otherwise).
+struct TripPlanSection: View {
+    var plan: TripPlan
+    var tripId: Int
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(PlanWords.name(plan.via)).font(Theme.title).foregroundStyle(Theme.ink)
+                if let d = PlanWords.date(plan.until) { Text("Until \(d)").font(Theme.small).foregroundStyle(Theme.muted) }
+                Text(plan.covered ? String(localized: "Everyone on this trip has everything in the plan.") : String(localized: "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip."))
+                    .font(Theme.small).foregroundStyle(Theme.muted)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("tripPlan")
+            AIUsageRow(ai: plan.ai, own: plan.ownAi == true)
+            if let i = plan.imports { UsageRow(label: "Bookings read", used: i.used, limit: i.limit) }
+            UsageRow(label: "Photos", used: plan.photos.usedBytes, limit: plan.photos.limitBytes,
+                     text: String(localized: "\(PlanWords.space(plan.photos.usedBytes)) of \(PlanWords.space(plan.photos.limitBytes))"))
+            if !plan.covered {
+                Button("See plans") { Task { await PlansPrompt.show(PlanNeed(tripId: tripId)) } }.accessibilityIdentifier("tripSeePlans")
+            }
+        } header: { Text("What this trip includes") } footer: {
+            if plan.features.offline == false { Text("Saving a trip for offline use is part of a plan.") }
+        }
+    }
+}

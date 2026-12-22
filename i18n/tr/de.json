@@ -891,5 +891,9 @@
  "This purchase belongs to another Tripola account. Sign in to that account to use it.": "Dieser Kauf gehört zu einem anderen Tripola-Konto. Melde dich bei diesem Konto an, um ihn zu nutzen.",
  "Your annual plan stops renewing when the account is deleted, and the time left is lost.": "Dein Jahresplan verlängert sich nach dem Löschen des Kontos nicht mehr, und die restliche Zeit verfällt.",
  "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.": "Dein Plan wurde auf dem iPhone gekauft und verlängert sich auch nach dem Löschen des Kontos. Kündige ihn zuerst: iPhone-Einstellungen, dein Name, Abonnements.",
- "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "Die Verlängerung deines Plans konnte nicht gekündigt werden, daher wurde das Konto nicht gelöscht. Versuche es in ein paar Minuten noch einmal."
+ "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "Die Verlängerung deines Plans konnte nicht gekündigt werden, daher wurde das Konto nicht gelöscht. Versuche es in ein paar Minuten noch einmal.",
+ "Everyone on this trip has everything in the plan.": "Alle auf dieser Reise haben alles aus dem Plan.",
+ "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": "Ein Plan bringt Live-Flüge, Bordkarten, Offline-Nutzung und mehr KI für alle auf dieser Reise.",
+ "Bookings read": "Ausgelesene Buchungen",
+ "What this trip includes": "Was diese Reise enthält"
 }

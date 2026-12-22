@@ -201,6 +201,7 @@ struct TripSettingsView: View {
                 }
                 .accessibilityIdentifier("settings-AI settings")
             }
+            if let plan = model.full?.plan { TripPlanSection(plan: plan, tripId: model.id) }
             Section("On this iPhone") {
                 if let live = model.service as? LiveService {
                     HStack {

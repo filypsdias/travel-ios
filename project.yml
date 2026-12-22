@@ -83,6 +83,10 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+        excludes: [StoreKit]
+      # Made-up App Store products for tests: no account, no money. Not in the app itself.
+      - path: UITests/StoreKit/Tripola.storekit
+        buildPhase: resources
     dependencies:
       - target: Travel
     settings:
@@ -98,6 +102,7 @@ schemes:
         TravelUITests: [test]
     run:
       config: Debug
+      storeKitConfiguration: UITests/StoreKit/Tripola.storekit
     test:
       config: Debug
       targets: [TravelUITests]

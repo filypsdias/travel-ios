@@ -64965,6 +64965,242 @@
           }
         }
       }
+    },
+    "Everyone on this trip has everything in the plan.": {
+      "comment": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle auf dieser Reise haben alles aus dem Plan."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las personas de este viaje tienen todo lo del plan."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las personas de este viaje tienen todo lo del plan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les personnes de ce voyage profitent de toute la formule."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutte le persone di questo viaggio hanno tutto ciò che è incluso nel piano."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅のメンバー全員が、プランの機能をすべて使えます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo mundo desta viagem tem tudo do plano."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas as pessoas desta viagem têm tudo do plano."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此行程的所有人均可使用方案中的全部功能。"
+          }
+        }
+      }
+    },
+    "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": {
+      "comment": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Plan bringt Live-Flüge, Bordkarten, Offline-Nutzung und mehr KI für alle auf dieser Reise."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un plan agrega vuelos en vivo, pases de abordar, uso sin conexión y más IA para todas las personas de este viaje."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un plan añade vuelos en directo, tarjetas de embarque, uso sin conexión y más IA para todas las personas de este viaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une formule ajoute les vols en direct, les cartes d'embarquement, le mode hors ligne et plus d'IA pour toutes les personnes de ce voyage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un piano aggiunge voli in tempo reale, carte d'imbarco, uso offline e più IA per tutte le persone di questo viaggio."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プランに入ると、この旅のメンバー全員がフライトのライブ追跡、搭乗券、オフライン利用、より多くのAIを使えます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um plano libera voos ao vivo, cartões de embarque, uso offline e mais IA para todo mundo desta viagem."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um plano acrescenta voos em direto, cartões de embarque, utilização offline e mais IA para todas as pessoas desta viagem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开通方案后，此行程的所有人都可使用实时航班、登机牌、离线功能和更多 AI。"
+          }
+        }
+      }
+    },
+    "Bookings read": {
+      "comment": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgelesene Buchungen"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reservas leídas"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reservas leídas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réservations lues"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prenotazioni lette"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予約の読み取り"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reservas lidas"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reservas lidas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读取的预订"
+          }
+        }
+      }
+    },
+    "What this trip includes": {
+      "comment": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was diese Reise enthält"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué incluye este viaje"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué incluye este viaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que comprend ce voyage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa include questo viaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この旅行で使える機能"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que esta viagem inclui"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que esta viagem inclui"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此旅行包含的内容"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
