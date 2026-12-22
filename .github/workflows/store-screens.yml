@@ -17,9 +17,24 @@ concurrency:
 
 jobs:
   shots:
-    name: App Store screenshots (iPhone Pro Max)
+    name: App Store screenshots (${{ matrix.group }})
     runs-on: macos-26
     timeout-minutes: 60
+    # Every language is screen-recorded for its App Preview. Split over a few Macs, one simulator each, so the
+    # recordings don't compete for the CPU; the last macOS slot stays free for other workflows.
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - group: pt
+            tests: "en:testEnglish pt-BR:testPortugueseBrazil pt-PT:testPortuguesePortugal"
+          - group: es
+            tests: "es-419:testSpanishLatinAmerica es-ES:testSpanishSpain"
+          - group: fr-de-it
+            tests: "fr:testFrench de:testGerman it:testItalian"
+          - group: cjk
+            tests: "ja:testJapanese zh-Hans:testChinese"
     steps:
       - uses: actions/checkout@v4
 
@@ -60,24 +75,18 @@ jobs:
           mkdir -p artifacts/store-screenshots artifacts/recordings
           set +e
           STATUS=0
-          # English and Brazilian Portuguese are also screen-recorded, for the App Previews.
-          shots() {  # $1 name, $2 record (yes/no), then the -only/-skip-testing options
-            NAME=$1; RECORD=$2; shift 2
-            if [ "$RECORD" = yes ]; then
-              xcrun simctl io "$UDID" recordVideo --codec h264 --force "artifacts/recordings/$NAME.mov" > /dev/null 2>&1 &
-              REC=$!; sleep 3
-            fi
+          for T in ${{ matrix.tests }}; do
+            NAME=${T%%:*}
+            xcrun simctl io "$UDID" recordVideo --codec h264 --force "artifacts/recordings/$NAME.mov" > /dev/null 2>&1 &
+            REC=$!; sleep 3
             xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
               -destination "id=$UDID" -derivedDataPath build -resultBundlePath "artifacts/Store-$NAME.xcresult" \
-              "$@" > "store-$NAME.log" 2>&1 || STATUS=1
-            if [ "$RECORD" = yes ]; then kill -INT $REC; wait $REC; fi
+              "-only-testing:TravelUITests/StoreScreensTests/${T#*:}" > "store-$NAME.log" 2>&1 || STATUS=1
+            kill -INT $REC; wait $REC
+            [ -s "artifacts/recordings/$NAME.mov" ] || STATUS=1
             tail -40 "store-$NAME.log"
-            xcrun xcresulttool export attachments --path "artifacts/Store-$NAME.xcresult" --output-path "artifacts/store-screenshots/$NAME" || true
-          }
-          shots en yes -only-testing:TravelUITests/StoreScreensTests/testEnglish
-          shots pt-BR yes -only-testing:TravelUITests/StoreScreensTests/testPortugueseBrazil
-          shots rest no -only-testing:TravelUITests/StoreScreensTests \
-            -skip-testing:TravelUITests/StoreScreensTests/testEnglish -skip-testing:TravelUITests/StoreScreensTests/testPortugueseBrazil
+            xcrun xcresulttool export attachments --path "artifacts/Store-$NAME.xcresult" --output-path "artifacts/store-screenshots/$NAME" || STATUS=1
+          done
           cat store-*.log > store.log
           exit $STATUS
 
@@ -85,7 +94,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: store-screenshots
+          name: store-screenshots-${{ matrix.group }}
           path: |
             artifacts/store-screenshots
             artifacts/recordings
