@@ -18,7 +18,7 @@ concurrency:
 jobs:
   shots:
     name: App Store screenshots (${{ matrix.group }})
-    runs-on: macos-26
+    runs-on: macos-15  # macos-26 had no free Macs on 22 Dec 2026; same Xcode 26 and iOS 26 simulators
     timeout-minutes: 60
     # Every language is screen-recorded for its App Preview. Split over a few Macs, one simulator each, so the
     # recordings don't compete for the CPU; the last macOS slot stays free for other workflows.
@@ -27,14 +27,12 @@ jobs:
       max-parallel: 4
       matrix:
         include:
-          - group: pt
-            tests: "en:testEnglish pt-BR:testPortugueseBrazil pt-PT:testPortuguesePortugal"
-          - group: es
-            tests: "es-419:testSpanishLatinAmerica es-ES:testSpanishSpain"
-          - group: fr-de-it
-            tests: "fr:testFrench de:testGerman it:testItalian"
-          - group: cjk
-            tests: "ja:testJapanese zh-Hans:testChinese"
+          - group: fr-de
+            tests: "fr:testFrench de:testGerman"
+          - group: it-ja
+            tests: "it:testItalian ja:testJapanese"
+          - group: zh
+            tests: "zh-Hans:testChinese"
     steps:
       - uses: actions/checkout@v4
 
