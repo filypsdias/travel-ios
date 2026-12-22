@@ -122,6 +122,42 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Account › Price Watch with made-up routes (-priceWatch): the history, stopping a route and starting it again, and the form's checks.
+    func priceWatch(_ language: String, _ locale: String) {
+        lang = language
+        app.launchArguments = ["-demo", "-priceWatch", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"], timeout: 15), "Account menu")
+        XCTAssertTrue(tapWhenReady(app.buttons["openAccount"]), "Account")
+        XCTAssertTrue(tapWhenReady(app.buttons["openPriceWatch"]), "Price Watch in Account")
+        XCTAssertTrue(tapWhenReady(app.buttons["watch-951"]), "The routes")
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["priceChart"].firstMatch.waitForExistence(timeout: 8), "The price history")
+        pause(1); shot("30-price-watch")
+        let stop = app.buttons["stopWatch"]
+        for _ in 0..<5 where !(stop.exists && stop.isHittable) { app.swipeUp(); pause(0.5) }
+        shot("31-price-watch-more")
+        XCTAssertTrue(tapWhenReady(stop), "Stop this watch")
+        XCTAssertTrue(app.buttons["confirmStop"].waitForExistence(timeout: 5), "What stopping means")
+        pause(1); shot("32-price-watch-stop")
+        app.buttons["confirmStop"].tap()
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 8), "Stopped")
+        let start = app.buttons["startWatch"]
+        for _ in 0..<5 where !(start.exists && start.isHittable) { app.swipeDown(); pause(0.5) }
+        shot("33-price-watch-stopped")
+        XCTAssertTrue(tapWhenReady(start), "Start it again")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["newWatch"]), "New watch")
+        XCTAssertTrue(app.textFields["watchFrom"].waitForExistence(timeout: 5), "The form")
+        app.buttons["saveWatch"].tap()
+        XCTAssertTrue(any["watchProblem"].firstMatch.waitForExistence(timeout: 5), "Says what's missing")
+        pause(1); shot("34-price-watch-form")
+        app.terminate()
+    }
+
+    func testPriceWatch() { priceWatch("en", "en_US") }
+    func testPriceWatchGerman() { priceWatch("de", "de_DE") }
+
     func testEnglish() { tour("en", "en_US", tabs: ["Today", "Plan", "Money", "Lists", "Trip"]) }
     func testGerman() { tour("de", "de_DE", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"]) }
 }

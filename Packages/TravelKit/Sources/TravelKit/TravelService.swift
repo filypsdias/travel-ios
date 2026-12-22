@@ -148,6 +148,19 @@ public protocol TravelService: Sendable {
     /// `items` are positions in the plan's `pack`.
     func packOutfits(trip: Int, plan: Int, items: [Int]) async throws -> OutfitPacked
     func unpackOutfits(trip: Int, plan: Int) async throws -> OutfitPacked
+
+    // Price Watch (PriceWatch.swift): the person's own, not a trip's.
+    func priceWatches() async throws -> PriceWatches
+    /// One route with its price history.
+    func priceWatch(_ id: Int) async throws -> PriceWatch
+    /// Beyond the limit of active routes it comes back as a draft.
+    func addPriceWatch(_ body: Body) async throws -> PriceWatch
+    func savePriceWatch(_ id: Int, _ body: Body) async throws -> PriceWatch
+    func stopPriceWatch(_ id: Int) async throws -> PriceWatch
+    func startPriceWatch(_ id: Int) async throws -> PriceWatch
+    /// No alerts for 24 hours.
+    func mutePriceWatch(_ id: Int, on: Bool) async throws -> PriceWatch
+    func deletePriceWatch(_ id: Int) async throws
     /// 0–17, or nil for an adult.
     func setTravellerAge(_ id: Int, age: Int?) async throws -> [Traveller]
     func signOut() async
@@ -231,7 +244,9 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public var reason: String?
     /// Refused for want of a plan (402): what was refused and what would help.
     public var plan: PlanNeed?
-    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan }
+    /// The field the server didn't accept, by its name there (Price Watch).
+    public var field: String?
+    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil, field: String? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan; self.field = field }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
     /// An AI feature was refused because the person hasn't turned on AI features yet.

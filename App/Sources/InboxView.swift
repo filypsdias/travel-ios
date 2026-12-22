@@ -175,6 +175,7 @@ struct InboxGlyph: View {
         case "joined", "invited": ("person.badge.plus", Theme.green)
         case "countdown": ("calendar.badge.clock", Theme.orange)
         case "changes": ("pencil", Theme.muted)
+        case "price-watch": ("chart.line.downtrend.xyaxis", Theme.green)
         default: item.type == "travelday" || item.type.hasPrefix("flight-") ? ("airplane", Theme.blue) : ("bell.fill", Theme.red)
         }
     }
@@ -235,6 +236,13 @@ struct InboxDetail: View {
                             }
                             .buttonStyle(.glassProminent)
                             .accessibilityIdentifier("inboxOpenTrip")
+                        }
+                        if let watch = item.watchId {
+                            NavigationLink { PriceWatchView(service: service, open: watch) } label: {
+                                Text("Open Price Watch").font(.system(size: 16, weight: .semibold)).padding(.horizontal, 8)
+                            }
+                            .buttonStyle(.glassProminent)
+                            .accessibilityIdentifier("inboxOpenWatch")
                         }
                     }
                     .card(radius: 22, padding: 20)

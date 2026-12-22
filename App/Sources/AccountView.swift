@@ -25,6 +25,10 @@ struct AccountView: View {
                     Section {
                         NavigationLink { YourPlanView(service: service) } label: { Label("Your plan", systemImage: "creditcard") }
                             .accessibilityIdentifier("openPlan")
+                        if plans.priceWatch {
+                            NavigationLink { PriceWatchView(service: service) } label: { Label("Price Watch", systemImage: "chart.line.downtrend.xyaxis") }
+                                .accessibilityIdentifier("openPriceWatch")
+                        }
                     }
                 }
                 Section {

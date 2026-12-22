@@ -8,6 +8,8 @@ struct BookingsView: View {
     @State private var openItem: Item?
     @State private var newPlan = false
     @State private var kind: ItemKind?
+    @State private var plans = PlanStore.shared
+    @State private var watching = false
 
     static let groups: [(String, [ItemKind])] = [(String(localized: "Flights"), [.flight]), (String(localized: "Stays"), [.hotel]), (String(localized: "Car"), [.car, .transport]), (String(localized: "Activities & food"), [.activity, .food])]
 
@@ -18,6 +20,7 @@ struct BookingsView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     kindFilter
                     summary(full)
+                    if plans.priceWatch, kind == nil || kind == .flight, (full.trip.endDate ?? "9") >= Fmt.today() { priceWatch }
                     if all.isEmpty { EmptyState(symbol: "ticket", title: "No bookings yet", text: "Flights, stays and the rental car you add show up here.") }
                     ForEach(Self.groups, id: \.0) { title, kinds in
                         let items = all.filter { kinds.contains($0.kind) }
@@ -48,7 +51,27 @@ struct BookingsView: View {
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: full.trip.startDate).environment(model) }
+            .sheet(isPresented: $watching) { PriceWatchSheet(service: model.service, trip: full) }
         }
+    }
+
+    /// Fares are worth watching before the tickets are bought, so this sits with the bookings. An add-on of its own.
+    var priceWatch: some View {
+        Button { watching = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "chart.line.downtrend.xyaxis").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Price Watch").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text("Track fares before you buy · Monthly add-on").font(Theme.small).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("tripPriceWatch")
     }
 
     var kindFilter: some View {

@@ -59,6 +59,7 @@ enum PlanWords {
         case "templates": return String(localized: "Suggested checklists are part of a plan. Adding your own items stays free.")
         case "wardrobe": return String(localized: "Outfits for each day are part of a plan. Packing by hand stays free.")
         case "offline": return String(localized: "Saving a trip for offline use is part of a plan.")
+        case "price_watch": return String(localized: "Watching flight prices needs Price Watch, a monthly add-on.")
         default: return String(localized: "This is part of a plan.")
         }
     }

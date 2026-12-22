@@ -39,10 +39,14 @@ public actor DemoService: TravelService {
     var plans: DemoPlans?
     /// Alex's clothes and outfits (DemoWardrobe.swift).
     var closet = DemoWardrobe()
+    /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
+    var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false) {
         self.today = today
-        if plans { self.plans = DemoPlans() }
+        fares = DemoPriceWatch(today: today, sample: priceWatch)
+        if plans || priceWatch { self.plans = DemoPlans() }
+        if priceWatch { self.plans?.purchases = [DemoPriceWatch.addOn] }
         if manyTrips { extras = DemoData.extraTrips }
         full = DemoData.trip(today: today)
         DemoData.addConcierge(&full)
@@ -59,7 +63,7 @@ public actor DemoService: TravelService {
 
     public func me() async throws -> Me {
         if deleted { throw APIError(status: 401, message: "Signed out") }
-        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil)
+        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil)
     }
     public func trips() async throws -> [TripSummary] {
         if deleted { throw APIError(status: 401, message: "Signed out") }

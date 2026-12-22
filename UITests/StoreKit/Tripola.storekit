@@ -62,6 +62,34 @@
           "type": "RecurringSubscription"
         }
       ]
+    },
+    {
+      "id": "7A1D3C40",
+      "localizations": [],
+      "name": "Price Watch",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "7A1D3C41",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Up to 3 flight routes, checked once a day.",
+              "displayName": "Price Watch",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.filypsdias.tripola.pricewatch.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Price Watch",
+          "subscriptionGroupID": "7A1D3C40",
+          "type": "RecurringSubscription"
+        }
+      ]
     }
   ],
   "version": {
