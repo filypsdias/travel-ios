@@ -406,6 +406,8 @@ jobs:
             links.log
             artifacts/push-screenshots
             push.log
+            artifacts/sharepost-screenshots
+            sharepost.log
             artifacts/nav-screenshots
             nav.log
             artifacts/fixes-screenshots
