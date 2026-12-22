@@ -10,7 +10,7 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
 - **Docs:** boarding passes, with the codes redrawn on the phone, plus each traveller's documents and files.
 - **More:**
   - checklist and packing, with reminders on the phone;
-  - budget in R$;
+  - budget in any currency;
   - shopping;
   - photos;
   - people;
@@ -55,7 +55,6 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
 **Limits of a free Apple ID:**
 - The app stops opening after 7 days. Plug the phone in and press Run again; your data stays.
 - You can have up to 3 such apps on a device.
-- **Try the demo** on the sign-in screen opens a made-up trip, without a server.
 
 ## Develop
 
@@ -64,4 +63,4 @@ cd Packages/TravelKit && swift test            # core tests (macOS or Linux)
 TRAVEL_SERVER=https://… TRAVEL_TOKEN=tr_… swift test --filter testLiveServerDecodes   # check the real server's JSON still decodes
 ```
 
-To run the app with the demo trip, add `-demo` to the launch arguments.
+To run the app with a made-up trip and no server, add `-demo` to the launch arguments.
