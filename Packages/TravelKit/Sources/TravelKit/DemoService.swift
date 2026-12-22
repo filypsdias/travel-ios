@@ -39,6 +39,8 @@ public actor DemoService: TravelService {
     var plans: DemoPlans?
     /// Alex's clothes and outfits (DemoWardrobe.swift).
     var closet = DemoWardrobe()
+    /// Rest times (DemoFamily.swift): none until one is set.
+    var rests: [RestTime] = []
 
     public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false) {
         self.today = today
@@ -90,6 +92,7 @@ public actor DemoService: TravelService {
         f.shopping = visibleShopping; f.tasks = visibleTasks
         f.members = f.members.map { m in var m = m; if m.id == user.id { m.name = user.name; m.picture = user.picture }; return m }
         f.plan = plans?.plan(trip: f.trip.id)
+        f.family = familyTimes
         return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }

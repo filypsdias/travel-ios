@@ -122,6 +122,54 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
+    func testFamilyDay() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Plan").tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["day-2"], timeout: 8), "The day with a lunch at 12:30")
+        pause(1)
+
+        let entry = app.buttons["familyEntry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "Family rest and places under the day's plans")
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["addRest"]), "Add a nap or rest")
+        XCTAssertTrue(app.buttons["saveRest"].waitForExistence(timeout: 5), "13:00 to 15:00 for the youngest")
+        pause(1); shot("30-family-rest")
+        app.buttons["saveRest"].tap()
+        XCTAssertTrue(app.buttons["findPlaces"].waitForExistence(timeout: 8), "Back on Family")
+        pause(1); shot("31-family")
+
+        app.buttons["findPlaces"].tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["searchPlaces"]), "Show matching places")
+        let unsure = app.switches["showUnsure"]
+        for _ in 0..<4 where !unsure.exists { app.swipeUp() }
+        XCTAssertTrue(unsure.waitForExistence(timeout: 8), "Places the map says nothing about are left out until asked for")
+        pause(1); shot("32-family-places")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["closeFamily"]), "Close Family")
+
+        let review = app.buttons["reviewDay"]
+        for _ in 0..<4 where !review.isHittable { app.swipeDown() }
+        XCTAssertTrue(tapWhenReady(review), "The lunch overlaps the nap")
+        XCTAssertTrue(app.buttons["applyDay"].waitForExistence(timeout: 5), "A new time to review")
+        pause(1); shot("33-family-review")
+        app.buttons["applyDay"].tap()
+        XCTAssertTrue(app.buttons["undoDay"].waitForExistence(timeout: 8), "Moved after the review")
+        pause(1); shot("34-family-moved")
+        app.buttons["undoDay"].tap()
+        XCTAssertTrue(app.buttons["reviewDay"].waitForExistence(timeout: 8), "Undone: the overlap is back")
+        app.terminate()
+    }
+
     func testEnglish() { tour("en", "en_US", tabs: ["Today", "Plan", "Money", "Lists", "Trip"]) }
     func testGerman() { tour("de", "de_DE", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"]) }
 }

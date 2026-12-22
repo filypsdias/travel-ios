@@ -151,6 +151,17 @@ public protocol TravelService: Sendable {
     func unpackOutfits(trip: Int, plan: Int) async throws -> OutfitPacked
     /// 0–17, or nil for an adult.
     func setTravellerAge(_ id: Int, age: Int?) async throws -> [Traveller]
+
+    // Rest times and family places (Family.swift).
+    /// One rest per traveller and one for everyone: traveller_id (null = everyone), from, to, protect.
+    func setRest(trip: Int, _ body: Body) async throws -> FamilyTimes
+    func removeRest(trip: Int, id: Int) async throws -> FamilyTimes
+    /// New times somebody approved. Returns the moves that undo them. Bookings are refused.
+    func movePlans(trip: Int, _ moves: [PlanMove]) async throws -> [PlanMove]
+    /// Near the stay, or near a plan of the trip.
+    func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces
+    /// Added to a day as an idea.
+    func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
     func signOut() async
 
     /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.
