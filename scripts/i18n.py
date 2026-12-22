@@ -5,6 +5,9 @@
   i18n.py build <keys.json> <tr dir> <xcstrings>  write Localizable.xcstrings from tr/<lang>.json
   i18n.py check <keys.json> <tr dir>             report missing keys and format-specifier mismatches
 
+The catalog in App/Resources now has strings that keys.json and tr/ don't, so `build` onto it would drop them.
+Edit the catalog directly instead (.claude/skills/translate).
+
 A translation is a string, or for one-number keys {"one": ..., "other": ...} (also "zero", "few", "many").
 """
 import json, re, sys, os
