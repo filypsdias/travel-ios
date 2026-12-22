@@ -24,6 +24,9 @@ public protocol TravelService: Sendable {
     func addTask(trip: Int, _ body: Body) async throws -> [TripTask]
     func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask]
     func deleteTask(_ id: Int) async throws -> [TripTask]
+    /// AI-suggested to-dos and packing for the trip (owner and editors): pending rows with a why, replacing the
+    /// earlier pending ones; dismissed suggestions never come back.
+    func suggestTasks(trip: Int) async throws -> TaskSuggestions
 
     func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem]
     func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem]

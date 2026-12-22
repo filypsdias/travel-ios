@@ -804,5 +804,14 @@
  "Add it myself": "Selbst hinzufügen",
  "Dates, places and bookings by hand": "Daten, Orte und Buchungen von Hand",
  "More currencies": "Weitere Währungen",
- "I agree to the Terms of Use and Privacy Policy.": "Ich stimme den Nutzungsbedingungen und der Datenschutzerklärung zu."
+ "I agree to the Terms of Use and Privacy Policy.": "Ich stimme den Nutzungsbedingungen und der Datenschutzerklärung zu.",
+ "Suggest with AI": "Mit KI vorschlagen",
+ "Suggesting a checklist for this trip…": "Checkliste für diese Reise wird vorgeschlagen…",
+ "Accept all": "Alle annehmen",
+ "Nothing new to suggest: your checklist already covers this trip.": "Nichts Neues vorzuschlagen: Deine Checkliste deckt diese Reise schon ab.",
+ "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "Ideen für diese Reise nach Orten, Daten und Wetter: Pässe, Visa, Kleidung. Nichts wird hinzugefügt, bevor du annimmst.",
+ "Accepted %lld suggestions": {
+  "one": "%lld Vorschlag angenommen",
+  "other": "%lld Vorschläge angenommen"
+ }
 }

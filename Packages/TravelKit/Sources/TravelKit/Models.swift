@@ -168,6 +168,8 @@ public struct Trip: Codable, Sendable, Hashable, Identifiable {
     public var month: String? = nil
     /// The trip's currency (ISO 4217): budget, expenses and shopping totals are in it. Nil from older servers.
     public var currency: String? = nil
+    /// When the checklist was last suggested by AI (nil: never, so the app suggests once on opening it). Nil from older servers.
+    public var checklistAiAt: String? = nil
     /// The cover follows the trip's name until the owner picks one (nil while the server is still looking).
     public var headerIsAutomatic: Bool { headerMode == nil || headerMode == "auto" || headerMode == "none" }
 }
@@ -331,6 +333,15 @@ public struct TripTask: Codable, Sendable, Hashable, Identifiable {
     /// A suggestion nobody has accepted yet: shown apart, and left out of the counts.
     public var isSuggestion: Bool { ai == .pending }
     public var counts: Bool { ai == nil || ai == .accepted }
+}
+
+/// What `POST /api/trips/:id/tasks/suggest` returns: the trip's checklist with the new pending suggestions,
+/// how many were added (0 when the list already covers the trip) and when it was suggested.
+public struct TaskSuggestions: Codable, Sendable, Hashable {
+    public var tasks: [TripTask]
+    public var suggested: Int
+    public var checklistAiAt: String?
+    public init(tasks: [TripTask], suggested: Int, checklistAiAt: String? = nil) { self.tasks = tasks; self.suggested = suggested; self.checklistAiAt = checklistAiAt }
 }
 
 /// Where an AI Concierge suggestion stands.

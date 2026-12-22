@@ -188,6 +188,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func addTask(trip: Int, _ body: Body) async throws -> [TripTask] { try await write("POST", "/api/trips/\(trip)/tasks", body, as: Tasks.self).tasks }
     public func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask] { try await write("PATCH", "/api/tasks/\(id)", body, as: Tasks.self).tasks }
     public func deleteTask(_ id: Int) async throws -> [TripTask] { try await write("DELETE", "/api/tasks/\(id)", nil, as: Tasks.self).tasks }
+    public func suggestTasks(trip: Int) async throws -> TaskSuggestions { try await write("POST", "/api/trips/\(trip)/tasks/suggest", [:], as: TaskSuggestions.self) }
 
     struct Goals: Decodable { let goal: Goal }
     struct Lists: Decodable { let shopLists: [ShopList] }

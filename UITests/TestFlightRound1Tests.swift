@@ -4,6 +4,7 @@ import XCTest
 /// the first-launch "Choose your language" screen and Account → App language switch the words at once; an earlier
 /// widget answer in the planner chat opens its widget again, filled in; a place on the draft opens its card
 /// (photo, stars, links, Directions with Apple Maps or Google Maps). The demo's made-up place info stands in for the server.
+/// The checklist comes with AI suggestions for the trip (each with its why), to accept or dismiss.
 final class TestFlightRound1Tests: XCTestCase {
     var app: XCUIApplication!
     var lang = ""
@@ -87,6 +88,16 @@ final class TestFlightRound1Tests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["language-auto"]), "Back to Automatic")
         XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "And back")
         app.terminate()
+
+        // Profile → Language opens the same in-app picker, not the iPhone's Settings.
+        launch(["-demo"], language, locale)
+        XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"], timeout: 15), "Account menu")
+        XCTAssertTrue(tapWhenReady(app.buttons["openProfile"]), "Profile")
+        XCTAssertTrue(tapWhenReady(app.buttons["profileLanguage"], timeout: 8), "Profile language row")
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "App language page from the profile")
+        XCTAssertTrue(app.buttons["language-auto"].isSelected, "Automatic")
+        pause(); shot("06-profile-language")
+        app.terminate()
     }
 
     /// 3. Planner: a who answer opens again with what was picked, and a changed answer stays in its place.
@@ -161,12 +172,50 @@ final class TestFlightRound1Tests: XCTestCase {
         app.terminate()
     }
 
+    /// 5. Checklist: opened for the first time, it comes with AI suggestions for the trip, each saying why;
+    /// one is accepted onto the list and one dismissed.
+    func aiChecklist(_ language: String, _ locale: String) {
+        launch(["-demo"], language, locale)
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Demo trip")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens")
+        pause(1.5)
+        // Lists (the fourth tab) opens on the checklist.
+        XCTAssertTrue(tapWhenReady(app.tabBars.buttons.element(boundBy: 3), timeout: 5), "Lists tab")
+        if any("taskSuggesting").waitForExistence(timeout: 2) { shot("12-checklist-suggesting") }
+        XCTAssertTrue(app.staticTexts["Check that passports are valid for the trip"].waitForExistence(timeout: 10), "Suggested for a trip abroad")
+        let why = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'suggestionWhy-'")).firstMatch
+        XCTAssertTrue(why.waitForExistence(timeout: 3), "Each suggestion says why")
+        XCTAssertTrue(app.buttons["acceptAllTasks"].waitForExistence(timeout: 3), "Accept all")
+        pause(); shot("13-checklist-ai")
+
+        let accept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'acceptSuggestion-'")).firstMatch
+        XCTAssertTrue(accept.waitForExistence(timeout: 3), "Accept")
+        let accepted = accept.identifier
+        accept.tap(); pause(1.5)
+        XCTAssertFalse(app.buttons[accepted].exists, "Accepted: no longer a suggestion")
+        XCTAssertTrue(any("undo").waitForExistence(timeout: 3), "Undo")
+        shot("14-checklist-accepted")
+
+        let dismiss = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'dismissSuggestion-'")).firstMatch
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 3), "Dismiss")
+        let dismissed = dismiss.identifier
+        dismiss.tap(); pause(1.5)
+        XCTAssertFalse(app.buttons[dismissed].exists, "Dismissed: gone")
+        shot("15-checklist-dismissed")
+        app.terminate()
+    }
+
     func testEnglish() {
         lang = "en"
         chooseLanguage("en", "en_US", title: "Choose your language", other: "fr", otherTitle: "Choisis ta langue")
         appLanguage("en", "en_US", title: "App language", other: "de", otherTitle: "App-Sprache")
         editAnswer("en", "en_US", editLabel: "Edit answer")
         placeCard("en", "en_US")
+        aiChecklist("en", "en_US")
     }
 
     func testGerman() {
@@ -175,5 +224,6 @@ final class TestFlightRound1Tests: XCTestCase {
         appLanguage("de", "de_DE", title: "App-Sprache", other: "en", otherTitle: "App language")
         editAnswer("de", "de_DE", editLabel: "Antwort bearbeiten")
         placeCard("de", "de_DE")
+        aiChecklist("de", "de_DE")
     }
 }

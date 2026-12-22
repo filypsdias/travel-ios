@@ -123,8 +123,9 @@ struct ProfileView: View {
                 Section("Account") {
                     row("envelope.fill", Theme.blue, "Email", user?.email)
                     row("key.fill", Color(hex: 0x111111), "Signed in with", signedInWith)
-                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
-                        row("globe", Color(hex: 0x5E5CE6), "Language", Self.languageName, chevron: true)
+                    // Same in-app picker as Account → App language: applies at once and is saved on the account.
+                    NavigationLink { LanguageSettingsView() } label: {
+                        row("globe", Color(hex: 0x5E5CE6), "Language", languageName)
                     }
                     .accessibilityIdentifier("profileLanguage")
                 }
@@ -240,9 +241,8 @@ struct ProfileView: View {
         return date.formatted(.dateTime.day().month(.wide))
     }
 
-    static var languageName: String {
-        let code = Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale.current.localizedString(forIdentifier: code)?.localizedCapitalized ?? code
+    var languageName: String {
+        app.chosenLanguage.flatMap { c in AppLanguage.all.first { $0.code == c }?.name } ?? String(localized: "Automatic")
     }
 
     func load() async {

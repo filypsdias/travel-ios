@@ -131,6 +131,63 @@ final class TripModel {
         await run { let t = try await service.deleteTask(id); withAnimation { full?.tasks = t } }
     }
 
+    // AI-suggested checklist
+    /// Asking the AI for the trip's to-dos and packing (the loading row).
+    var suggestingTasks = false
+    /// The last "Suggest with AI" found nothing that isn't on the list already.
+    var nothingNewToSuggest = false
+    private var autoSuggested = false
+
+    /// Once: an owner or editor opening a checklist nobody has had suggested yet gets suggestions without asking.
+    func autoSuggestTasks() async {
+        guard !autoSuggested, canEdit, let t = trip, t.checklistAiAt == nil else { return }
+        autoSuggested = true
+        await suggestTasks(auto: true)
+    }
+
+    /// New pending suggestions with a why (passport, visa, clothes for the weather…), replacing the earlier pending ones.
+    /// The automatic run stays quiet if it fails; the button says why.
+    func suggestTasks(auto: Bool = false) async {
+        guard !suggestingTasks else { return }
+        withAnimation(Theme.spring) { suggestingTasks = true; nothingNewToSuggest = false }
+        do {
+            let r = try await service.suggestTasks(trip: id)
+            withAnimation(Theme.spring) {
+                full?.tasks = r.tasks
+                full?.trip.checklistAiAt = r.checklistAiAt ?? ISO8601DateFormatter().string(from: Date())
+                nothingNewToSuggest = !auto && r.suggested == 0
+                suggestingTasks = false
+            }
+        } catch {
+            withAnimation(Theme.spring) {
+                suggestingTasks = false
+                if !auto { self.error = error.localizedDescription }
+            }
+        }
+    }
+
+    /// Accept every suggestion shown; Undo puts them all back as suggestions.
+    func acceptAll(_ tasks: [TripTask]) async {
+        var accepted: [TripTask] = []
+        await run {
+            for t in tasks where t.ai == .pending {
+                let list = try await service.updateTask(t.id, ["ai": "accepted"])
+                accepted.append(t)
+                withAnimation(Theme.spring) { full?.tasks = list }
+            }
+        }
+        guard !accepted.isEmpty else { return }
+        let done = accepted
+        let goals = Set(done.compactMap(\.goalId))
+        for g in goals { await refreshGoal(g) }
+        note(String(localized: "Accepted \(done.count) suggestions")) {
+            for t in done {
+                if let list = try? await self.service.updateTask(t.id, ["ai": "pending"]) { withAnimation(Theme.spring) { self.full?.tasks = list } }
+            }
+            for g in goals { await self.refreshGoal(g) }
+        }
+    }
+
     // MARK: Shopping
     @discardableResult
     func addShopping(_ body: Fields) async -> Bool {

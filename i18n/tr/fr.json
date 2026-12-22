@@ -822,5 +822,14 @@
  "Add it myself": "Je l'ajoute moi-même",
  "Dates, places and bookings by hand": "Dates, lieux et réservations à la main",
  "More currencies": "Plus de devises",
- "I agree to the Terms of Use and Privacy Policy.": "J’accepte les conditions d’utilisation et la politique de confidentialité."
+ "I agree to the Terms of Use and Privacy Policy.": "J’accepte les conditions d’utilisation et la politique de confidentialité.",
+ "Suggest with AI": "Suggérer avec l'IA",
+ "Suggesting a checklist for this trip…": "Suggestion d'une checklist pour ce voyage…",
+ "Accept all": "Tout accepter",
+ "Nothing new to suggest: your checklist already covers this trip.": "Rien de nouveau à suggérer : ta checklist couvre déjà ce voyage.",
+ "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "Des idées pour ce voyage selon ses lieux, ses dates et la météo : passeports, visas, vêtements. Rien n'est ajouté tant que tu n'acceptes pas.",
+ "Accepted %lld suggestions": {
+  "one": "%lld suggestion acceptée",
+  "other": "%lld suggestions acceptées"
+ }
 }

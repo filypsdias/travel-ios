@@ -40,6 +40,8 @@ public actor DemoService: TravelService {
         if manyTrips { extras = DemoData.extraTrips }
         full = DemoData.trip(today: today)
         DemoData.addConcierge(&full)
+        // The Store screenshots keep the checklist they had: its suggestions only show when asked for.
+        if !DemoStrings.table.isEmpty { full.trip.checklistAiAt = "2026-12-01T09:00:00Z" }
         shared = DemoData.sharedTrip
         code = DemoData.shareCode(today: today, role: .viewer, code: "LX7K4P9Q")
         pending = [DemoData.invite]
@@ -202,6 +204,28 @@ public actor DemoService: TravelService {
             if t.trip.role == .viewer, t.tasks.first(where: { $0.id == id })?.isPrivate == false { throw Self.viewerNo }
             t.tasks.removeAll { $0.id == id }
             return t.tasks
+        }
+    }
+
+    /// Like the server: pending suggestions with a why from the trip's place and month, replacing the earlier pending
+    /// ones; nothing already on the list (or dismissed) comes back. Viewers can't ask.
+    public func suggestTasks(trip: Int) async throws -> TaskSuggestions {
+        try? await Task.sleep(nanoseconds: 900_000_000)
+        let ids = (0..<DemoData.maxChecklistIdeas).map { _ in newId() }
+        let now = ISO8601DateFormatter().string(from: today)
+        let day = today
+        return try withTrip(trip) { t in
+            if t.trip.role == .viewer { throw APIError(status: 403, message: "Only the owner and editors can do this.") }
+            t.tasks.removeAll { $0.goalId == nil && $0.ai == .pending }
+            var seen = Set(t.tasks.map { $0.title.lowercased() })
+            var n = 0
+            for idea in DemoData.checklistIdeas(for: t.trip) where n < ids.count && seen.insert(idea.title.lowercased()).inserted {
+                let due = idea.list == .todo ? DemoData.dueDate(start: t.trip.startDate, daysBefore: idea.daysBefore, today: day) : nil
+                t.tasks.append(TripTask(id: ids[n], list: idea.list, title: idea.title, dueDate: due, done: false, ai: .pending, aiWhy: idea.why))
+                n += 1
+            }
+            t.trip.checklistAiAt = now
+            return TaskSuggestions(tasks: DemoStrings.apply(t.tasks.filter { $0.ai != .dismissed }), suggested: n, checklistAiAt: now)
         }
     }
 
@@ -1317,5 +1341,71 @@ public enum DemoPlanner {
             if let pi = day.places.firstIndex(where: { q.contains($0.name.lowercased()) }) { return (di, pi) }
         }
         return nil
+    }
+}
+
+// MARK: AI-suggested checklist
+
+extension DemoData {
+    static let maxChecklistIdeas = 12
+
+    /// A suggestion for the checklist: what, on which list, why, and how many days before the trip it's due.
+    struct ChecklistIdea: Sendable, Hashable {
+        var title: String
+        var list: TaskList
+        var why: String
+        var daysBefore: Int?
+    }
+
+    /// The demo's suggestions for a trip from Brasília: made up, but true to the place and the month
+    /// (passport and visa for the United States, a coat for New York in winter, sunscreen for Florida).
+    static func checklistIdeas(for trip: Trip) -> [ChecklistIdea] {
+        let place = (trip.title + " " + (trip.destinations ?? "")).lowercased()
+        let has = { (words: [String]) in words.contains { place.contains($0) } }
+        let north = has(["new york", "nyc", "chicago", "boston", "washington"])
+        let south = has(["miami", "orlando", "florida"])
+        let usa = north || south || has(["usa", "united states", "los angeles", "san francisco", "las vegas"])
+        let city = (trip.destinations ?? trip.title).split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? trip.title
+        let month = (trip.startDate ?? trip.month).flatMap { s -> Int? in
+            let parts = s.split(separator: "-")
+            return parts.count >= 2 ? Int(parts[1]) : nil
+        }
+        let monthName = month.flatMap { m -> String? in
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX")
+            return (1...12).contains(m) ? f.monthSymbols[m - 1] : nil
+        }
+        var out: [ChecklistIdea] = []
+        if usa {
+            out.append(ChecklistIdea(title: "Check that passports are valid for the trip", list: .todo,
+                                     why: "The United States asks for a passport valid for the whole stay", daysBefore: 60))
+            out.append(ChecklistIdea(title: "Check the US visa or ESTA", list: .todo,
+                                     why: "Brazilian passports need a US visa; a visa-waiver passport only needs an ESTA", daysBefore: 45))
+            out.append(ChecklistIdea(title: "Buy travel insurance", list: .todo, why: "Medical care in the United States is expensive", daysBefore: 14))
+        }
+        if let m = month, let name = monthName {
+            if north && [11, 12, 1, 2, 3].contains(m) {
+                out.append(ChecklistIdea(title: "Pack warm coats, gloves and hats", list: .packing, why: "\(city) is around 0 °C in \(name)", daysBefore: nil))
+            } else if south || (north && (6...8).contains(m)) {
+                out.append(ChecklistIdea(title: "Pack sunscreen, hats and light clothes", list: .packing, why: "\(city) is usually around 30 °C in \(name)", daysBefore: nil))
+            }
+        }
+        if usa {
+            out.append(ChecklistIdea(title: "Pack a US plug adapter", list: .packing, why: "The United States uses type A and B plugs", daysBefore: nil))
+            out.append(ChecklistIdea(title: "Tell the bank you're travelling", list: .todo, why: "So the cards work abroad", daysBefore: 7))
+        }
+        out.append(ChecklistIdea(title: "Download offline maps", list: .todo, why: "For \(city) without mobile data", daysBefore: 2))
+        return out
+    }
+
+    /// `daysBefore` the trip starts, never before today; nil without dates or for a trip already over.
+    static func dueDate(start: String?, daysBefore: Int?, today: Date) -> String? {
+        guard let start, let daysBefore else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd"
+        guard let s = f.date(from: start) else { return nil }
+        let now = f.string(from: today)
+        if start < now { return nil }
+        let due = f.string(from: s.addingTimeInterval(Double(-daysBefore) * 86_400))
+        return max(due, now)
     }
 }
