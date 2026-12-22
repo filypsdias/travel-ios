@@ -175,7 +175,11 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     // MARK: endpoints (src/server.mjs)
 
-    public func me() async throws -> Me { try await get("/api/me", Me.self, key: "me") }
+    public func me() async throws -> Me {
+        let me = try await get("/api/me", Me.self, key: "me")
+        IdentityDocs.on = me.identityDocuments == true
+        return me
+    }
     public func trips() async throws -> [TripSummary] { try await get("/api/trips", Trips.self, key: "trips").trips }
     /// Keeps a copy for offline use, unless the trip's plan doesn't include it: then the copy goes, and offline it says why.
     public func trip(_ id: Int) async throws -> TripFull {

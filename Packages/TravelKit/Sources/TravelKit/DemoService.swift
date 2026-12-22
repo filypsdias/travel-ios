@@ -274,7 +274,7 @@ public actor DemoService: TravelService {
 
     public func addTraveller(trip: Int, name: String?, isSelf: Bool) async throws -> [Traveller] {
         full.travellers.append(Traveller(id: newId(), name: isSelf ? "Alex" : (name ?? "Traveller"), sort: full.travellers.count, userId: isSelf ? 1 : nil,
-                                         documents: DocKind.allCases.dropLast().map { Document(id: newId(), kind: $0, status: .todo) }))
+                                         documents: DocKind.offered.dropLast().map { Document(id: newId(), kind: $0, status: .todo) }))
         return full.travellers
     }
     public func renameTraveller(_ id: Int, name: String) async throws -> [Traveller] {
@@ -776,7 +776,7 @@ public enum DemoData {
             InboxItem(id: 2, type: "joined", title: "Marina joined \(title)", body: "Marina can now see the plan, bookings and budget.",
                       tripId: trip, tripTitle: title, section: "people", createdAt: b, expiresAt: be,
                       actor: Person(id: 6, name: "Marina", picture: picture(6, "Marina"))),
-            InboxItem(id: 1, type: "countdown", title: "\(title) in 30 days", body: "Passports are ready. 2 checklist items left.",
+            InboxItem(id: 1, type: "countdown", title: "\(title) in 30 days", body: "Travel insurance is ready. 2 checklist items left.",
                       tripId: trip, tripTitle: title, section: "documents", createdAt: c, expiresAt: ce, read: true),
         ]
     }
@@ -861,12 +861,10 @@ public enum DemoData {
             item(14, .flight, .booked, "Flight home", "2027-05-02", "13:20", endTime: "22:05", loc: "MIA → BSB", conf: "QX7P2D", lat: 25.7959, lng: -80.2870),
             item(15, .note, .planned, "Arrival day: keep it light", "2027-04-22", loc: "", lat: 25.7617, lng: -80.1918),
         ]
-        let warn = [DocWarning(level: "warn", text: "Passport: add the expiry date.")]
         func docs(_ base: Int, have: Bool) -> [Document] {
-            [Document(id: base, travellerId: base / 10, kind: .passport, label: nil, status: have ? .have : .todo, expires: have ? "2031-08-17" : nil, notes: nil, file: nil, warnings: have ? [] : warn),
-             Document(id: base + 1, travellerId: base / 10, kind: .visa, label: nil, status: have ? .have : .applied, expires: have ? "2035-02-10" : nil, notes: nil, file: nil, warnings: []),
-             Document(id: base + 2, travellerId: base / 10, kind: .insurance, label: "Travel insurance · Assist", status: .have, expires: "2027-05-03", notes: nil,
-                      file: DocFile(name: "insurance-policy.pdf", type: "application/pdf", size: 412_000, url: "/documents/\(base + 2)/file"), warnings: [])]
+            [Document(id: base + 2, travellerId: base / 10, kind: .insurance, label: "Travel insurance · Assist", status: have ? .have : .todo, expires: have ? "2027-05-03" : nil, notes: nil,
+                      file: have ? DocFile(name: "insurance-policy.pdf", type: "application/pdf", size: 412_000, url: "/documents/\(base + 2)/file") : nil, warnings: []),
+             Document(id: base + 3, travellerId: base / 10, kind: .other, label: "Car rental voucher", status: .have, expires: nil, notes: nil, file: nil, warnings: [])]
         }
         let travellers = [
             Traveller(id: 10, name: "Alex", sort: 0, userId: 1, documents: docs(100, have: true)),

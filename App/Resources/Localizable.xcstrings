@@ -23801,64 +23801,6 @@
         }
       }
     },
-    "Name (optional), e.g. US visa": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name (optional), z. B. US-Visum"
-          }
-        },
-        "es-419": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre (opcional), p. ej. visa de EE. UU."
-          }
-        },
-        "es-ES": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre (opcional), p. ej. visado de EE. UU."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom (facultatif), ex. visa américain"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nome (facoltativo), es. visto USA"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名前（任意）、例：米国ビザ"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nome (opcional), ex.: visto americano"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nome (opcional), p. ex. visto dos EUA"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "名称（可选），例如美国签证"
-          }
-        }
-      }
-    },
     "Needs a retry": {
       "localizations": {
         "de": {
@@ -65198,6 +65140,122 @@
           "stringUnit": {
             "state": "translated",
             "value": "此旅行包含的内容"
+          }
+        }
+      }
+    },
+    "Please don't add passports, visas, driving licences or other identity documents: Tripola doesn't keep them.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não adicione passaportes, vistos, CNH nem outros documentos de identidade: o Tripola não guarda esses documentos."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não adicione passaportes, vistos, cartas de condução nem outros documentos de identificação: o Tripola não os guarda."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agregues pasaportes, visas, licencias de conducir ni otros documentos de identidad: Tripola no los guarda."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No añadas pasaportes, visados, permisos de conducir ni otros documentos de identidad: Tripola no los guarda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N'ajoutez pas de passeport, visa, permis de conduire ni autre pièce d'identité : Tripola ne les conserve pas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte füge keine Reisepässe, Visa, Führerscheine oder andere Ausweisdokumente hinzu: Tripola bewahrt sie nicht auf."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non aggiungere passaporti, visti, patenti o altri documenti d'identità: Tripola non li conserva."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスポート、ビザ、運転免許証などの身分証明書は追加しないでください。Tripola では保管しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请不要添加护照、签证、驾照或其他身份证件：Tripola 不保存这些证件。"
+          }
+        }
+      }
+    },
+    "Name (optional), e.g. Car rental receipt": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome (opcional), ex.: recibo do aluguel de carro"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome (opcional), ex.: recibo do aluguer do carro"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre (opcional), p. ej. recibo de la renta del auto"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre (opcional), p. ej. recibo del coche de alquiler"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom (facultatif), ex. reçu de location de voiture"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (optional), z. B. Mietwagenbeleg"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome (facoltativo), es. ricevuta del noleggio auto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前（任意）例：レンタカーの領収書"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称（可选），例如租车收据"
           }
         }
       }

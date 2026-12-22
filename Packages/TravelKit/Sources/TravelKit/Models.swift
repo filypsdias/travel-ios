@@ -63,6 +63,18 @@ public struct Me: Codable, Sendable {
     public var timezone: String?
     /// Plans are on sale. Off (or a server without them), the app shows nothing about plans.
     public var payments: Bool? = nil
+    /// The server keeps passports, visas and the like. Off, or missing, the app neither shows nor offers them.
+    public var identityDocuments: Bool? = nil
+}
+
+/// The server's switch for identity documents, as `me()` last answered: kept on the phone, so it also holds offline.
+/// Off until a server says it's on.
+public enum IdentityDocs {
+    static let key = "identityDocuments"
+    public static var on: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
 }
 
 public struct DocWarnings: Codable, Sendable, Hashable { public var bad: Int; public var warn: Int }
@@ -273,6 +285,10 @@ public struct Photo: Codable, Sendable, Hashable, Identifiable {
 
 public enum DocKind: String, Codable, Sendable, CaseIterable {
     case passport, visa, insurance, other
+    /// Shows who somebody is: only while the server's switch is on.
+    public var isIdentity: Bool { self == .passport || self == .visa }
+    /// The kinds a person can add.
+    public static var offered: [DocKind] { allCases.filter { IdentityDocs.on || !$0.isIdentity } }
     public var label: String { switch self { case .passport: Fmt.text("Passport"); case .visa: Fmt.text("Visa"); case .insurance: Fmt.text("Travel insurance"); case .other: Fmt.text("Document") } }
     public var symbol: String { switch self { case .passport: "person.text.rectangle.fill"; case .visa: "checkmark.seal.fill"; case .insurance: "cross.case.fill"; case .other: "doc.fill" } }
 }
@@ -308,6 +324,21 @@ public struct Traveller: Codable, Sendable, Hashable, Identifiable {
     public var sort: Int?
     public var userId: Int?
     public var documents: [Document]
+
+    public init(id: Int, name: String, sort: Int? = nil, userId: Int? = nil, documents: [Document]) {
+        self.id = id; self.name = name; self.sort = sort; self.userId = userId; self.documents = documents
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, sort, userId, documents }
+    /// The server leaves identity documents out while they're off; a trip saved on the phone before that still has them.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        sort = try c.decodeIfPresent(Int.self, forKey: .sort)
+        userId = try c.decodeIfPresent(Int.self, forKey: .userId)
+        documents = try c.decode([Document].self, forKey: .documents).filter { IdentityDocs.on || !$0.kind.isIdentity }
+    }
 }
 
 public enum TaskList: String, Codable, Sendable, CaseIterable { case todo, packing }
