@@ -2949,6 +2949,10 @@
   "Accepted %lld suggestions": {
    "source": "Accepted %lld suggestions",
    "note": "Undo bar after Accept all on the checklist's AI suggestions"
+  },
+  "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": {
+   "source": "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.",
+   "note": "Error when the server's AI switch is off. Use the same words as the Trip settings and AI settings screens."
   }
  }
 }

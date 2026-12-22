@@ -831,5 +831,6 @@
  "Accepted %lld suggestions": {
   "one": "%lld sugestão aceite",
   "other": "%lld sugestões aceites"
- }
+ },
+ "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": "As funcionalidades de IA estão desligadas de momento. Tudo o resto funciona, e a sua própria IA também, se ligar uma em Definições da viagem → Definições de IA."
 }

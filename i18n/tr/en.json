@@ -116,5 +116,6 @@
  "Accepted %lld suggestions": {
   "one": "Accepted %lld suggestion",
   "other": "Accepted %lld suggestions"
- }
+ },
+ "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings."
 }

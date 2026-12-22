@@ -35,8 +35,12 @@ public actor DemoService: TravelService {
     /// UI tests (-manyTrips): more made-up trips, to check the wallet with a long list.
     var extras: [TripSummary] = []
 
-    public init(today: Date = Date(), manyTrips: Bool = false) {
+    /// UI tests (-plans): plans are on sale, and Alex has used the free AI requests (DemoPlans.swift). nil: payments are off.
+    var plans: DemoPlans?
+
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false) {
         self.today = today
+        if plans { self.plans = DemoPlans() }
         if manyTrips { extras = DemoData.extraTrips }
         full = DemoData.trip(today: today)
         DemoData.addConcierge(&full)
@@ -53,7 +57,7 @@ public actor DemoService: TravelService {
 
     public func me() async throws -> Me {
         if deleted { throw APIError(status: 401, message: "Signed out") }
-        return Me(user: user, timezone: "America/Sao_Paulo")
+        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil)
     }
     public func trips() async throws -> [TripSummary] {
         if deleted { throw APIError(status: 401, message: "Signed out") }
@@ -83,6 +87,7 @@ public actor DemoService: TravelService {
         var f = full
         f.shopping = visibleShopping; f.tasks = visibleTasks
         f.members = f.members.map { m in var m = m; if m.id == user.id { m.name = user.name; m.picture = user.picture }; return m }
+        f.plan = plans?.plan(trip: f.trip.id)
         return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
@@ -210,6 +215,7 @@ public actor DemoService: TravelService {
     /// Like the server: pending suggestions with a why from the trip's place and month, replacing the earlier pending
     /// ones; nothing already on the list (or dismissed) comes back. Viewers can't ask.
     public func suggestTasks(trip: Int) async throws -> TaskSuggestions {
+        if let plan = plans?.plan(trip: trip), !plan.covered { return TaskSuggestions(tasks: visibleTasks, suggested: 0, planRequired: true) }
         try? await Task.sleep(nanoseconds: 900_000_000)
         let ids = (0..<DemoData.maxChecklistIdeas).map { _ in newId() }
         let now = ISO8601DateFormatter().string(from: today)
@@ -375,6 +381,10 @@ public actor DemoService: TravelService {
     public func deletePhoto(_ id: Int) async throws { full.photos.removeAll { $0.id == id } }
 
     public func ask(trip: Int, messages: [ChatMessage]) async throws -> AskReply {
+        if let need = plans?.aiNeed(trip: trip) {
+            // As LiveService does for a 402: offer the plans, then answer if one was bought.
+            guard let offer = PlanGate.shared.ask, await offer(need) else { throw APIError(status: 402, message: PlanNeed.words(need) ?? "Plan needed", reason: need.code, plan: need) }
+        }
         try? await Task.sleep(nanoseconds: 900_000_000)
         let q = messages.last?.content.lowercased() ?? ""
         if q.contains("car seat") || q.contains("to-do") || q.contains("todo") {

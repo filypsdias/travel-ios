@@ -60363,6 +60363,65 @@
           }
         }
       }
+    },
+    "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": {
+      "comment": "Error when the server's AI switch is off. Use the same words as the Trip settings and AI settings screens.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die KI-Funktionen sind vorübergehend abgeschaltet. Alles andere funktioniert, auch deine eigene KI, wenn du unter Reiseeinstellungen → KI-Einstellungen eine verbindest."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las funciones de IA están desactivadas por ahora. Todo lo demás funciona, y también tu propia IA si conectas una en Ajustes del viaje → Ajustes de IA."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las funciones de IA están desactivadas por ahora. Todo lo demás funciona, y también tu propia IA si conectas una en Ajustes del viaje → Ajustes de IA."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fonctions d'IA sont désactivées pour le moment. Tout le reste fonctionne, y compris votre propre IA si vous en connectez une dans Réglages du voyage → Réglages de l'IA."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le funzioni IA sono disattivate per ora. Tutto il resto funziona, anche la tua IA se ne colleghi una in Impostazioni viaggio → Impostazioni IA."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在、AI機能は停止しています。その他の機能は通常どおり使えます。旅行の設定 → AI設定で自分のAIを接続すれば、そちらも使えます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os recursos de IA estão desligados no momento. Todo o resto funciona, e sua própria IA também, se você conectar uma em Ajustes da viagem → Ajustes de IA."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As funcionalidades de IA estão desligadas de momento. Tudo o resto funciona, e a sua própria IA também, se ligar uma em Definições da viagem → Definições de IA."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 功能暂时关闭。其他功能照常可用；如果你在“旅行设置 → AI 设置”中连接了自己的 AI，也可以继续使用。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

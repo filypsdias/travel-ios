@@ -742,5 +742,6 @@
  "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "根据这次旅行的地点、日期和天气给出建议：护照、签证、衣物。接受之前不会添加到清单。",
  "Accepted %lld suggestions": {
   "other": "已接受 %lld 条建议"
- }
+ },
+ "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": "AI 功能暂时关闭。其他功能照常可用；如果你在“旅行设置 → AI 设置”中连接了自己的 AI，也可以继续使用。"
 }

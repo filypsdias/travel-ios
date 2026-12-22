@@ -58,7 +58,12 @@ public struct User: Codable, Sendable, Hashable, Identifiable {
     public var lang: String? = nil
 }
 
-public struct Me: Codable, Sendable { public var user: User; public var timezone: String? }
+public struct Me: Codable, Sendable {
+    public var user: User
+    public var timezone: String?
+    /// Plans are on sale. Off (or a server without them), the app shows nothing about plans.
+    public var payments: Bool? = nil
+}
 
 public struct DocWarnings: Codable, Sendable, Hashable { public var bad: Int; public var warn: Int }
 
@@ -341,7 +346,9 @@ public struct TaskSuggestions: Codable, Sendable, Hashable {
     public var tasks: [TripTask]
     public var suggested: Int
     public var checklistAiAt: String?
-    public init(tasks: [TripTask], suggested: Int, checklistAiAt: String? = nil) { self.tasks = tasks; self.suggested = suggested; self.checklistAiAt = checklistAiAt }
+    /// Nothing was asked of the AI: suggested checklists need a plan on this trip.
+    public var planRequired: Bool?
+    public init(tasks: [TripTask], suggested: Int, checklistAiAt: String? = nil, planRequired: Bool? = nil) { self.tasks = tasks; self.suggested = suggested; self.checklistAiAt = checklistAiAt; self.planRequired = planRequired }
 }
 
 /// Where an AI Concierge suggestion stands.
@@ -424,6 +431,8 @@ public struct TripFull: Codable, Sendable {
     public var goals: [Goal]?
     /// Named shopping lists besides the general one.
     public var shopLists: [ShopList]?
+    /// The trip's plan and what's left of it; nil while payments are off.
+    public var plan: TripPlan? = nil
 }
 
 // MARK: Sharing
