@@ -37,6 +37,8 @@ public actor DemoService: TravelService {
 
     /// UI tests (-plans): plans are on sale, and Alex has used the free AI requests (DemoPlans.swift). nil: payments are off.
     var plans: DemoPlans?
+    /// Alex's clothes and outfits (DemoWardrobe.swift).
+    var closet = DemoWardrobe()
 
     public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false) {
         self.today = today
@@ -869,8 +871,8 @@ public enum DemoData {
         let travellers = [
             Traveller(id: 10, name: "Alex", sort: 0, userId: 1, documents: docs(100, have: true)),
             Traveller(id: 11, name: "Maria", sort: 1, userId: 2, documents: docs(110, have: true)),
-            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, documents: docs(120, have: false)),
-            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, documents: docs(130, have: false)),
+            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, documents: docs(120, have: false)),
+            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, documents: docs(130, have: false)),
         ]
         let tasks = [
             TripTask(id: 40, list: .todo, title: "Renew Theo's passport", dueDate: "2027-02-01", remindDate: "2027-01-20", remindTime: "09:00", done: false),

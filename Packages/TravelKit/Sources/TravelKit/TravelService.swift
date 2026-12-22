@@ -131,6 +131,25 @@ public protocol TravelService: Sendable {
 
     /// A file behind sign-in: photo variants, document files, pass pictures (paths from the server).
     func file(_ path: String) async throws -> Data
+
+    // The trip wardrobe (Wardrobe.swift): private to the person signed in.
+    func wardrobe(trip: Int) async throws -> Wardrobe
+    /// `image` is a JPEG data URL; `use_ai` lets the AI look at it once.
+    func addClothes(trip: Int, _ body: Body) async throws -> WardrobeItem
+    func updateClothes(_ id: Int, _ body: Body) async throws -> WardrobeItem
+    func removeClothes(_ id: Int) async throws
+    /// Every piece, photo and outfit, from every trip.
+    func clearWardrobe() async throws
+    func readClothes(_ id: Int) async throws -> WardrobeItem
+    /// A photo of a piece, never saved on the phone.
+    func clothesPhoto(_ path: String) async throws -> Data
+    func planOutfits(trip: Int, _ body: Body) async throws -> OutfitPlan
+    func anotherOutfit(trip: Int, plan: Int, date: String) async throws -> OutfitPlan
+    /// `items` are positions in the plan's `pack`.
+    func packOutfits(trip: Int, plan: Int, items: [Int]) async throws -> OutfitPacked
+    func unpackOutfits(trip: Int, plan: Int) async throws -> OutfitPacked
+    /// 0–17, or nil for an adult.
+    func setTravellerAge(_ id: Int, age: Int?) async throws -> [Traveller]
     func signOut() async
 
     /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.

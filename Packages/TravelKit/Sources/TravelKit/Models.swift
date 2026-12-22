@@ -323,13 +323,15 @@ public struct Traveller: Codable, Sendable, Hashable, Identifiable {
     public var name: String
     public var sort: Int?
     public var userId: Int?
+    /// In years, for the outfits and packing quantities; nil for an adult.
+    public var age: Int?
     public var documents: [Document]
 
-    public init(id: Int, name: String, sort: Int? = nil, userId: Int? = nil, documents: [Document]) {
-        self.id = id; self.name = name; self.sort = sort; self.userId = userId; self.documents = documents
+    public init(id: Int, name: String, sort: Int? = nil, userId: Int? = nil, age: Int? = nil, documents: [Document]) {
+        self.id = id; self.name = name; self.sort = sort; self.userId = userId; self.age = age; self.documents = documents
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, sort, userId, documents }
+    enum CodingKeys: String, CodingKey { case id, name, sort, userId, age, documents }
     /// The server leaves identity documents out while they're off; a trip saved on the phone before that still has them.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -337,6 +339,7 @@ public struct Traveller: Codable, Sendable, Hashable, Identifiable {
         name = try c.decode(String.self, forKey: .name)
         sort = try c.decodeIfPresent(Int.self, forKey: .sort)
         userId = try c.decodeIfPresent(Int.self, forKey: .userId)
+        age = try c.decodeIfPresent(Int.self, forKey: .age)
         documents = try c.decode([Document].self, forKey: .documents).filter { IdentityDocs.on || !$0.kind.isIdentity }
     }
 }

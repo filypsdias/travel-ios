@@ -87,6 +87,41 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Lists › Packing › Plan outfits: outfits for each day, onto the packing list and off it again.
+    func testWardrobe() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Lists").tap()
+        let lists = app.segmentedControls["listPart"]
+        XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
+        lists.buttons.element(boundBy: 1).tap()
+
+        XCTAssertTrue(tapWhenReady(app.buttons["wardrobeEntry"]), "Plan outfits on the packing list")
+        XCTAssertTrue(app.buttons["planOutfits"].waitForExistence(timeout: 8), "The wardrobe opens")
+        pause(1); shot("20-wardrobe")
+        app.buttons["planOutfits"].tap()
+        XCTAssertTrue(app.buttons["suggestOutfits"].waitForExistence(timeout: 5), "What to plan for")
+        pause(1); shot("21-wardrobe-plan")
+        app.buttons["suggestOutfits"].tap()
+        XCTAssertTrue(app.staticTexts["outfitDay"].waitForExistence(timeout: 15), "An outfit for the first day")
+        pause(1); shot("22-wardrobe-outfits")
+        XCTAssertTrue(tapWhenReady(app.buttons["packOutfits"]), "Add to packing")
+        XCTAssertTrue(app.staticTexts["packedCount"].waitForExistence(timeout: 8), "What was added")
+        pause(1); shot("23-wardrobe-packed")
+        XCTAssertTrue(tapWhenReady(app.buttons["undoPack"]), "Undo")
+        XCTAssertTrue(app.buttons["undoPack"].waitForNonExistence(timeout: 8), "Undone once")
+        XCTAssertTrue(tapWhenReady(app.buttons["openPacking"]), "Back to the packing list")
+        XCTAssertTrue(app.buttons["wardrobeEntry"].waitForExistence(timeout: 5), "On the packing list again")
+        app.terminate()
+    }
+
     func testEnglish() { tour("en", "en_US", tabs: ["Today", "Plan", "Money", "Lists", "Trip"]) }
     func testGerman() { tour("de", "de_DE", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"]) }
 }
