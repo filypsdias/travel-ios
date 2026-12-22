@@ -1,0 +1,220 @@
+import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@testable import TravelKit
+
+/// Sharing a post to Tripola: what's sent and read, and every step of the screen's flow.
+@MainActor
+final class SharedPostTests: XCTestCase {
+    static let link = "https://www.instagram.com/p/abc/"
+    static let answer = #"""
+    {"status":"ok","post":{"url":"https://www.instagram.com/p/abc/","network":"instagram","author":"Mia","text":"Statue of Liberty at sunrise"},
+     "places":[{"title":"Statue of Liberty","kind":"activity","location":"New York, USA","note":"Go early"},{"title":"Joe's Pizza","kind":"food","location":"","note":""}],
+     "trip_id":3,"new_trip":{"title":"New York","destinations":"New York, USA"},
+     "trips":[{"id":3,"title":"NYC","destinations":"New York","start_date":"2027-04-22","end_date":"2027-05-02","month":null,"past":false},
+              {"id":5,"title":"Rio","destinations":"Rio de Janeiro","start_date":null,"end_date":null,"month":"2027-06","past":false}]}
+    """#
+    static let empty = #"{"status":"unreadable","post":{"url":"https://www.instagram.com/p/abc/","network":"instagram","author":"","text":""},"places":[{"title":"Instagram","kind":"note","location":"","note":""}],"trip_id":null,"new_trip":{"title":"","destinations":""},"trips":[{"id":5,"title":"Rio"}]}"#
+    static let saved = #"{"trip_id":3,"title":"NYC","created":false,"added":2,"already":0,"items":[]}"#
+
+    func live() -> LiveService {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURL.self]
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        return LiveService(server: URL(string: "https://travel.example.com")!, token: "demo-token", cache: OfflineCache(directory: dir), session: URLSession(configuration: config))
+    }
+
+    override func setUp() async throws { AIConsentGate.shared.ask = nil }
+
+    func testFindsTheLinkInWhatWasShared() {
+        XCTAssertEqual(SharedPost.link(in: [nil, "Look at this https://vm.tiktok.com/ZMabc/ wow"]), "https://vm.tiktok.com/ZMabc/")
+        XCTAssertNil(SharedPost.link(in: [nil, "no link here"]))
+        XCTAssertTrue(SharedPost.isPost("https://www.tiktok.com/@a/video/1"))
+        XCTAssertFalse(SharedPost.isPost("https://www.booking.com/hotel/x"))
+        XCTAssertFalse(SharedPost.isPost("https://netflix.com/x"))
+        XCTAssertFalse(SharedPost.isPost(nil))
+        XCTAssertEqual(SharedPost(url: "https://www.example.com/a", network: "web").source, "example.com")
+    }
+
+    func testDecodesWordsItDoesNotKnow() throws {
+        let r = try Coders.decoder.decode(PostReading.self, from: Data(#"{"status":"later","post":{"url":"u","network":"web"},"places":[{"title":"A","kind":"museum"}],"trips":[]}"#.utf8))
+        XCTAssertEqual(r.status, .aiUnavailable)
+        XCTAssertEqual(r.places.first?.kind, .activity)
+        XCTAssertNil(r.tripId)
+    }
+
+    func testSuggestedTripAndSave() async throws {
+        MockURL.reply(200, Self.answer)
+        let flow = SharePostFlow(service: live(), shared: [Self.link, "Statue"])
+        await flow.start()
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/shared-posts/read")
+        XCTAssertEqual(MockURL.lastBody?["url"]?.string, Self.link)
+        XCTAssertEqual(MockURL.lastBody?["text"]?.string, "Statue")
+        XCTAssertNil(MockURL.lastBody?["ai"])
+        XCTAssertEqual(flow.phase, .choose)
+        XCTAssertEqual(flow.trip?.title, "NYC")
+        XCTAssertEqual(flow.trips[1].when, Fmt.monthYear("2027-06"))
+        XCTAssertEqual(flow.picked.count, 2)
+
+        flow.toggle(flow.places[1])
+        MockURL.reply(200, Self.saved)
+        await flow.save()
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/shared-posts")
+        XCTAssertEqual(MockURL.lastBody?["trip_id"]?.number, 3)
+        XCTAssertNil(MockURL.lastBody?["new_trip"])
+        XCTAssertEqual(MockURL.lastBody?["places"]?.array?.count, 1)
+        XCTAssertEqual(MockURL.lastBody?["places"]?.array?.first?["note"]?.string, "Go early")
+        guard case .done(let s) = flow.phase else { return XCTFail("not done") }
+        XCTAssertEqual(s.title, "NYC")
+    }
+
+    func testAnotherTripOrANewOne() async throws {
+        MockURL.reply(200, Self.answer)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        flow.choose(trip: nil)
+        XCTAssertEqual(flow.newTitle, "New York")
+        flow.newTitle = "  "
+        XCTAssertFalse(flow.canSave)
+        flow.newTitle = "Big Apple"
+
+        // A failed save keeps everything; the same choice goes again with the same key, another choice with a new one.
+        MockURL.reply(500, #"{"error":"Oops"}"#)
+        await flow.save()
+        XCTAssertEqual(flow.phase, .choose)
+        XCTAssertEqual(flow.error, "Oops")
+        XCTAssertEqual(MockURL.lastBody?["new_trip"]?["title"]?.string, "Big Apple")
+        let key = MockURL.lastBody?["key"]?.string
+        XCTAssertNotNil(key)
+        await flow.save()
+        XCTAssertEqual(MockURL.lastBody?["key"]?.string, key)
+        flow.choose(trip: 5)
+        await flow.save()
+        XCTAssertEqual(MockURL.lastBody?["trip_id"]?.number, 5)
+        XCTAssertNotEqual(MockURL.lastBody?["key"]?.string, key)
+    }
+
+    func testUnreadablePostAsksWhatItIs() async throws {
+        MockURL.reply(200, Self.empty)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        XCTAssertTrue(flow.asksWhatItIs)
+        XCTAssertNil(flow.tripId)
+        XCTAssertFalse(flow.canSave, "no trip yet")
+        XCTAssertTrue(flow.noPlaceYet)
+        XCTAssertEqual(flow.places.map(\.title), ["Instagram"], "the post itself can be kept")
+        MockURL.reply(200, Self.answer)
+        await flow.add(" Statue of Liberty ")
+        XCTAssertEqual(MockURL.lastBody?["note"]?.string, "Statue of Liberty")
+        XCTAssertEqual(flow.places.count, 2)
+        XCTAssertEqual(flow.tripId, 3)
+        XCTAssertFalse(flow.asksWhatItIs)
+        XCTAssertFalse(flow.noPlaceYet)
+        // Once there are places, another one is just added.
+        await flow.add("Brooklyn Bridge")
+        await flow.add("brooklyn bridge")
+        XCTAssertEqual(flow.places.map(\.title), ["Statue of Liberty", "Joe's Pizza", "Brooklyn Bridge"])
+        XCTAssertNotEqual(MockURL.lastBody?["note"]?.string, "Brooklyn Bridge")
+    }
+
+    func testTypedPlaceIsKeptWhenTheLookupFindsNothing() async throws {
+        MockURL.reply(200, Self.empty)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        await flow.add("Grandma's favourite bench")
+        XCTAssertEqual(flow.places.map(\.title), ["Grandma's favourite bench"])
+        flow.choose(trip: 5)
+        XCTAssertTrue(flow.canSave)
+    }
+
+    func testThePostItselfIsSavedWhenNoPlaceIsKnown() async throws {
+        MockURL.reply(200, Self.empty)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        flow.choose(trip: 5)
+        XCTAssertTrue(flow.canSave)
+        MockURL.reply(200, Self.saved)
+        await flow.save()
+        XCTAssertEqual(MockURL.lastBody?["places"]?.array?.first?["title"]?.string, "Instagram")
+        XCTAssertEqual(MockURL.lastBody?["places"]?.array?.first?["kind"]?.string, "note")
+        guard case .done = flow.phase else { return XCTFail("not done") }
+    }
+
+    func testSwitchedOffOnTheServer() async throws {
+        let off = #"{"error":"Sharing posts to Tripola isn't available yet.","code":"feature_off"}"#
+        MockURL.reply(403, off)
+        let flow = SharePostFlow(service: live(), shared: [Self.link])
+        await flow.start()
+        XCTAssertEqual(flow.phase, .notAvailable)
+
+        MockURL.reply(200, Self.answer)
+        let later = SharePostFlow(service: live(), shared: [Self.link])
+        await later.start()
+        MockURL.reply(403, off)
+        await later.save()
+        XCTAssertEqual(later.phase, .notAvailable)
+    }
+
+    func testAIConsentAgreeAndNotNow() async throws {
+        let refused = #"{"error":"Turn on AI features first.","code":"ai_consent_required"}"#
+        MockURL.reply(403, refused)
+        let no = SharePostFlow(service: live(), shared: [Self.link])
+        await no.start()
+        XCTAssertEqual(no.phase, .consent)
+        MockURL.reply(200, Self.empty)
+        await no.skipAI()
+        XCTAssertEqual(MockURL.lastBody?["ai"], .bool(false))
+        XCTAssertEqual(no.phase, .choose)
+        XCTAssertFalse(no.asksWhatItIs, "nothing typed goes to the AI after Not now")
+        await no.add("Statue of Liberty")
+        XCTAssertEqual(no.places.count, 1)
+
+        MockURL.reply(403, refused)
+        let yes = SharePostFlow(service: live(), shared: [Self.link])
+        await yes.start()
+        MockURL.reply(200, Self.answer)
+        MockURL.queue(200, #"{"user":{"id":1,"email":"a@example.com","name":"A","ai_consent":true}}"#)
+        await yes.agreeToAI()
+        XCTAssertEqual(yes.phase, .choose)
+        XCTAssertEqual(yes.places.count, 2)
+    }
+
+    func testSignedOutNoLinkAndLock() async throws {
+        let out = SharePostFlow(service: nil, shared: [Self.link])
+        await out.start()
+        XCTAssertEqual(out.phase, .signedOut)
+        MockURL.reply(401, #"{"error":"Sign in"}"#)
+        let expired = SharePostFlow(service: live(), shared: [Self.link])
+        await expired.start()
+        XCTAssertEqual(expired.phase, .signedOut)
+        let none = SharePostFlow(service: live(), shared: ["just words"])
+        await none.start()
+        XCTAssertEqual(none.phase, .noLink)
+
+        MockURL.reply(200, Self.answer)
+        let locked = SharePostFlow(service: live(), shared: [Self.link], unlock: { false })
+        await locked.start()
+        XCTAssertEqual(locked.phase, .locked)
+        XCTAssertTrue(locked.trips.isEmpty)
+        let open = SharePostFlow(service: live(), shared: [Self.link], unlock: { true })
+        await open.start()
+        XCTAssertEqual(open.phase, .choose)
+    }
+
+    func testDemoMakesANewTrip() async throws {
+        let demo = DemoService()
+        let flow = SharePostFlow(service: demo, shared: [Self.link])
+        await flow.start()
+        XCTAssertNil(flow.tripId)
+        XCTAssertEqual(flow.newTitle, "New York")
+        await flow.save()
+        guard case .done(let s) = flow.phase else { return XCTFail("not done") }
+        XCTAssertEqual(s.created, true)
+        XCTAssertEqual(s.title, "New York")
+        XCTAssertEqual(s.added, 3)
+        let saved = try await demo.trip(s.tripId)
+        XCTAssertEqual(saved.trip.title, "New York")
+        XCTAssertEqual(saved.items.map(\.title), ["Statue of Liberty", "Oculus", "Juliana's Pizza"])
+    }
+}

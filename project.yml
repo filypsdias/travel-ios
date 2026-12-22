@@ -1,4 +1,8 @@
 name: Travel
+# Tripola in the share menu is left out unless SHARE_MENU=YES is set when generating the project.
+include:
+  - path: share-menu.yml
+    enable: ${SHARE_MENU}
 options:
   bundleIdPrefix: com.filypsdias
   deploymentTarget:
@@ -33,6 +37,8 @@ targets:
         com.apple.developer.associated-domains: ["applinks:console.tripola.app", "applinks:tripola.app"]
         # Trip notifications pushed by the server; the App Store profile turns this into "production".
         aps-environment: development
+        # The app's own group stays first, so what it already saved stays where it is; the second is shared with TripolaShare.
+        keychain-access-groups: [$(AppIdentifierPrefix)com.filypsdias.tripola, $(AppIdentifierPrefix)com.filypsdias.tripola.shared]
     info:
       path: App/Info.plist
       properties:
@@ -49,6 +55,7 @@ targets:
         NSCameraUsageDescription: Tripola uses the camera when you take a profile picture.
         NSFaceIDUsageDescription: Tripola uses Face ID to unlock the app when you turn on the lock in Account.
         ITSAppUsesNonExemptEncryption: false
+        KeychainGroup: $(AppIdentifierPrefix)com.filypsdias.tripola.shared
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.filypsdias.tripola.flight-alerts]
         # Sign in with Google comes back to the reversed iOS client ID.

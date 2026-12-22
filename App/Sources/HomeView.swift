@@ -28,6 +28,8 @@ struct HomeView: View {
     @State private var inbox: InboxSheet?
     /// Where a notification's Open in trip lands in the trip it opens.
     @State private var openAt: TripDestination?
+    @Environment(\.scenePhase) private var phase
+    @State private var away = false
 
     var ordered: [TripSummary] { Wallet.order(trips) }
     var motion: Animation { reduceMotion ? .easeInOut(duration: 0.25) : .spring(response: 0.5, dampingFraction: 0.84) }
@@ -50,6 +52,10 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
+            // Back from another app, where a post may have been shared to a trip.
+            .onChange(of: phase) { _, now in
+                if now == .background { away = true } else if now == .active, away { away = false; Task { await load() } }
+            }
             // A tapped notification: its trip, the invites waiting here, or a finished trip draft.
             .onChange(of: PushCenter.shared.route, initial: true) { _, route in
                 guard let route else { return }

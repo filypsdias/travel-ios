@@ -77,6 +77,10 @@ struct RootView: View {
         .onOpenURL { app.open($0) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { app.open(url) } }
         .sheet(item: Bindable(app).link) { LinkSheet(link: $0) }
+        .sheet(isPresented: Bindable(app).sharePost) {
+            SharePostView(flow: SharePostFlow(service: app.service, shared: ["https://www.instagram.com/p/\(app.sharePostNoCaption ? "no-caption" : "demo")/"])) { app.sharePost = false }
+                .environment(\.locale, Locale(identifier: app.language))
+        }
         // Flight alerts: check every 2 minutes while open; ask iOS for background checks when leaving.
         // Trip notifications from the server: hand over this iPhone's push token when signed in and allowed.
         .task(id: "push-\(app.service == nil)-\(phase == .active)") {
@@ -125,6 +129,9 @@ final class AppModel {
     var link: AppLink?
     /// Set when a confirmation link opened in the app worked, so the banner on Home goes away.
     var emailConfirmed = false
+    /// UI tests (-demo -sharePost): the share menu's screen, with a made-up post.
+    var sharePost = false
+    var sharePostNoCaption = false
 
     enum AuthMode: String, CaseIterable {
         case register = "Create account", signIn = "Sign in", code = "Code"
@@ -154,6 +161,17 @@ final class AppModel {
             service = LiveService(server: url, token: token, cache: .standard())
             userName = UserDefaults.standard.string(forKey: "userName") ?? ""
         }
+        sharePost = args.contains("-demo") && args.contains("-sharePost")
+        sharePostNoCaption = args.contains("-noCaption")
+        Self.syncShareMenu()
+    }
+
+    /// Keeps what Share → Tripola needs (SharedLogin) the same as here: sign-in, server, language and app lock.
+    static func syncShareMenu() {
+        guard !uiTest else { return }
+        SharedLogin.save(Keychain.read("device-token").map {
+            SharedLogin(token: $0, server: UserDefaults.standard.string(forKey: "server") ?? defaultServer, language: AppLanguage.chosen, locked: UserDefaults.standard.bool(forKey: "appLock"))
+        })
     }
 
     func startDemo(manyTrips: Bool = false) {
@@ -237,12 +255,14 @@ final class AppModel {
             apply(lang)
             languageEpoch += 1
         }
+        Self.syncShareMenu()
     }
 
     func signOut() async {
         if let service { await service.signOut() }
         AppLock.shared.signedOut()
         Keychain.delete("device-token")
+        Self.syncShareMenu()
         Reminders.clearAll()
         FlightNotifications.clear()
         userPicture = nil
@@ -254,6 +274,7 @@ final class AppModel {
         (service as? LiveService)?.cache.clear()
         AppLock.shared.signedOut()
         Keychain.delete("device-token")
+        Self.syncShareMenu()
         UserDefaults.standard.removeObject(forKey: "userName")
         Reminders.clearAll()
         FlightNotifications.clear()
@@ -303,6 +324,7 @@ extension AppModel {
         LanguageBundle.use(code)
         Fmt.locale = code.map { Locale(identifier: $0) } ?? Locale(identifier: AppLanguage.match(Self.deviceLanguages))
         language = Self.resolvedLanguage
+        Self.syncShareMenu()
     }
 
     /// Account → App language. Text switches at once; the rest when the sheet closes. Saved on the account too,

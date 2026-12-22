@@ -53,7 +53,7 @@ jobs:
       - name: Generate project
         run: |
           brew install xcodegen
-          xcodegen generate
+          SHARE_MENU=YES xcodegen generate
 
       - name: TravelKit tests (macOS)
         if: env.FULL == 'true'
@@ -92,9 +92,9 @@ jobs:
 
       - name: Privacy manifest in the built app
         run: |
-          plutil -lint App/Resources/PrivacyInfo.xcprivacy
+          plutil -lint App/Resources/PrivacyInfo.xcprivacy ShareExtension/PrivacyInfo.xcprivacy
           APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
-          python3 scripts/check-privacy-manifest.py --app "$APP"
+          python3 scripts/check-privacy-manifest.py --app "$APP" --share-menu
 
       - name: Export strings for translation
         if: env.FULL == 'true'
@@ -121,7 +121,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests -skip-testing:TravelUITests/TestFlightRound1Tests > test.log 2>&1
+            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/SharePostTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests -skip-testing:TravelUITests/TestFlightRound1Tests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -271,6 +271,20 @@ jobs:
           xcrun xcresulttool export attachments --path artifacts/Push.xcresult --output-path artifacts/push-screenshots || true
           exit $STATUS
 
+      - name: Share a post to a trip (screenshots)
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
+          set +e
+          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/SharePost.xcresult \
+            -only-testing:TravelUITests/SharePostTests > sharepost.log 2>&1
+          STATUS=$?
+          tail -60 sharepost.log
+          xcrun xcresulttool export attachments --path artifacts/SharePost.xcresult --output-path artifacts/sharepost-screenshots || true
+          exit $STATUS
+
       - name: Trip tabs and Trip settings (screenshots)
         if: always()
         run: |
@@ -392,6 +406,8 @@ jobs:
             links.log
             artifacts/push-screenshots
             push.log
+            artifacts/sharepost-screenshots
+            sharepost.log
             artifacts/nav-screenshots
             nav.log
             artifacts/fixes-screenshots

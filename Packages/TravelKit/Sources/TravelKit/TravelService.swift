@@ -10,6 +10,10 @@ public protocol TravelService: Sendable {
     func trips() async throws -> [TripSummary]
     func trip(_ id: Int) async throws -> TripFull
     func createTrip(_ body: Body) async throws -> Int
+    /// A post shared from another app: what it's about and the trip it fits. Saves nothing; `useAI: false` skips the AI.
+    func readPost(url: String, text: String?, note: String?, useAI: Bool) async throws -> PostReading
+    /// Adds the confirmed places as ideas. The same `key` sent again returns the first result.
+    func savePost(url: String, places: [PostPlace], to target: PostTarget, key: String) async throws -> PostSaved
     func updateTrip(_ id: Int, _ body: Body) async throws
     func deleteTrip(_ id: Int) async throws
 
@@ -222,6 +226,10 @@ public final class AIConsentGate: @unchecked Sendable {
 
 public extension TravelService {
     func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
+
+    /// Test fakes don't read posts.
+    func readPost(url: String, text: String?, note: String?, useAI: Bool) async throws -> PostReading { throw APIError(status: 404, message: "Not found") }
+    func savePost(url: String, places: [PostPlace], to target: PostTarget, key: String) async throws -> PostSaved { throw APIError(status: 404, message: "Not found") }
 
     /// Without jobs (the demo, test fakes): the turn runs right away and comes back done.
     func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
