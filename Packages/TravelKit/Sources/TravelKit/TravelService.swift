@@ -125,7 +125,8 @@ public protocol TravelService: Sendable {
     /// The end-of-trip review, saved once on the server (status "none" until it's made).
     func review(trip: Int) async throws -> TripReview
     /// Make the review, or remake it (editors only, once the trip has ended; a few times at most).
-    func makeReview(trip: Int) async throws -> TripReview
+    /// The trip's notes and the children's moments go to the AI only when asked for here.
+    func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview
     /// Where a review photo's small picture lives (demo trips point at bundled pictures).
     func reviewPhoto(_ id: Int) -> String
 
