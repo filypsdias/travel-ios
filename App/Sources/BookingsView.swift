@@ -179,7 +179,10 @@ struct BookingDetail: View {
                         .card(radius: Theme.rLg)
                     }
                     if let u = item.url, let url = URL(string: u) {
-                        Link(destination: url) { Label("Open booking page", systemImage: "safari") }.buttonStyle(.glass)
+                        Link(destination: url) {
+                            if SharedPost.isPost(u) { Label("Open post", systemImage: "play.rectangle") } else { Label("Open booking page", systemImage: "safari") }
+                        }
+                        .buttonStyle(.glass)
                     }
                 }
                 .padding(20)

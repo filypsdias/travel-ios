@@ -10,7 +10,7 @@ final class AppLock {
     /// How long Tripola can be away (another app, the lock screen) before it asks again.
     static let grace: TimeInterval = 60
 
-    var enabled: Bool = UserDefaults.standard.bool(forKey: "appLock") { didSet { UserDefaults.standard.set(enabled, forKey: "appLock") } }
+    var enabled: Bool = UserDefaults.standard.bool(forKey: "appLock") { didSet { UserDefaults.standard.set(enabled, forKey: "appLock"); AppModel.syncShareMenu() } }
     /// Waiting for Face ID: on a cold start, and after `grace` in the background.
     var locked: Bool
     /// Hidden while the app isn't in front, so the app switcher shows the cover, not the trips.

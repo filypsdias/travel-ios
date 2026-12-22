@@ -49,6 +49,8 @@ jobs:
           DIST_P12_BASE64: ${{ secrets.DIST_P12_BASE64 }}
           DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
           APPSTORE_PROFILE_BASE64: ${{ secrets.APPSTORE_PROFILE_BASE64 }}
+          # The share menu extension (com.filypsdias.tripola.share) has its own App Store profile.
+          APPSTORE_SHARE_PROFILE_BASE64: ${{ secrets.APPSTORE_SHARE_PROFILE_BASE64 }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
         run: |
@@ -64,9 +66,12 @@ jobs:
           rm "$RUNNER_TEMP/dist.p12"
           security find-identity -v -p codesigning "$KC"
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$APPSTORE_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/p.mobileprovision"
-          UUID=$(security cms -D -i "$RUNNER_TEMP/p.mobileprovision" | plutil -extract UUID raw -)
-          cp "$RUNNER_TEMP/p.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          [ -n "$APPSTORE_SHARE_PROFILE_BASE64" ] || { echo "::error::The secret APPSTORE_SHARE_PROFILE_BASE64 is missing (App Store profile \"Tripola Share App Store CI\")."; exit 1; }
+          for PROFILE in "$APPSTORE_PROFILE_BASE64" "$APPSTORE_SHARE_PROFILE_BASE64"; do
+            echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/p.mobileprovision"
+            UUID=$(security cms -D -i "$RUNNER_TEMP/p.mobileprovision" | plutil -extract UUID raw -)
+            cp "$RUNNER_TEMP/p.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          done
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
           echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" >> $GITHUB_ENV

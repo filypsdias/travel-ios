@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Checks App/Resources/PrivacyInfo.xcprivacy against the code (Apple rejects uploads that use a
-required-reason API without declaring it). With --app <Travel.app>, also checks the built app carries it.
+"""Checks the privacy manifests of the app and the share menu extension against their code (Apple rejects uploads that
+use a required-reason API without declaring it). With --app <Travel.app>, also checks the built app carries both.
 Exit 1 on any problem."""
 import plistlib, re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "App/Resources/PrivacyInfo.xcprivacy"
+KIT = "Packages/TravelKit/Sources"
+# Manifest, the code built into that bundle, and where the bundle sits in the built app.
+BUNDLES = [
+    ("App/Resources/PrivacyInfo.xcprivacy", ["App/Sources", KIT], "."),
+    ("ShareExtension/PrivacyInfo.xcprivacy", ["ShareExtension", "App/Sources/Shared", "App/Sources/Theme.swift", KIT], "PlugIns/TripolaShare.appex"),
+]
 # Required-reason API categories and the Swift patterns that use them.
 PATTERNS = {
     "NSPrivacyAccessedAPICategoryUserDefaults": r"\bUserDefaults\b|@AppStorage|NSUbiquitousKeyValueStore",
@@ -15,9 +20,9 @@ PATTERNS = {
     "NSPrivacyAccessedAPICategoryActiveKeyboards": r"activeInputModes",
 }
 
-def main():
+def check(manifest, dirs, inside):
     errors = []
-    m = plistlib.loads(MANIFEST.read_bytes())
+    m = plistlib.loads((ROOT / manifest).read_bytes())
     if m.get("NSPrivacyTracking") is not False:
         errors.append("NSPrivacyTracking must be false (Tripola doesn't track)")
     declared = {}
@@ -31,7 +36,7 @@ def main():
             if k not in d:
                 errors.append(f"collected data entry {d.get('NSPrivacyCollectedDataType')} misses {k}")
 
-    sources = [p for d in ("App/Sources", "Packages/TravelKit/Sources") for p in (ROOT / d).rglob("*.swift")]
+    sources = [p for d in dirs for p in ([ROOT / d] if d.endswith(".swift") else (ROOT / d).rglob("*.swift"))]
     used = {}
     for p in sources:
         text = p.read_text(encoding="utf-8")
@@ -40,24 +45,24 @@ def main():
                 used.setdefault(cat, []).append(str(p.relative_to(ROOT)))
     for cat, files in used.items():
         if cat not in declared:
-            errors.append(f"{cat} is used ({', '.join(files[:3])}) but not declared in PrivacyInfo.xcprivacy")
+            errors.append(f"{cat} is used ({', '.join(files[:3])}) but not declared in {manifest}")
     for cat in declared:
         if cat not in used:
             print(f"note: {cat} is declared but no code matches it any more")
 
     if "--app" in sys.argv:
         app = pathlib.Path(sys.argv[sys.argv.index("--app") + 1])
-        built = app / "PrivacyInfo.xcprivacy"
+        built = app / inside / "PrivacyInfo.xcprivacy"
         if not built.is_file():
             errors.append(f"{built} is missing from the built app")
         elif plistlib.loads(built.read_bytes()) != m:
-            errors.append("the built app's PrivacyInfo.xcprivacy differs from the source file")
+            errors.append(f"the built {built} differs from {manifest}")
         else:
-            print(f"built app carries PrivacyInfo.xcprivacy ({app.name})")
+            print(f"built app carries {manifest} ({app.name})")
 
-    print("used:", {k: len(v) for k, v in used.items()}, "declared:", sorted(declared))
+    print(manifest, "used:", {k: len(v) for k, v in used.items()}, "declared:", sorted(declared))
     for e in errors:
         print("error:", e)
-    sys.exit(1 if errors else 0)
+    return not errors
 
-main()
+sys.exit(0 if all([check(*b) for b in BUNDLES]) else 1)

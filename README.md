@@ -17,6 +17,7 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
   - notes;
   - Ask AI, where suggestions wait for your Apply;
   - AI settings.
+- **Share menu:** share an Instagram, TikTok or other post to Tripola, check the places and the trip, and add them as ideas.
 - **Offline:** everything you've opened stays readable without a connection.
 
 ## Layout

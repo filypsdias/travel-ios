@@ -16,6 +16,8 @@
 	<dict>
 		<key>com.filypsdias.tripola</key>
 		<string>Tripola App Store CI</string>
+		<key>com.filypsdias.tripola.share</key>
+		<string>Tripola Share App Store CI</string>
 	</dict>
 	<key>uploadSymbols</key>
 	<true/>

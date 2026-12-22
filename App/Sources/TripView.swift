@@ -20,6 +20,8 @@ struct TripView: View {
     @State private var listPart: ListPart = .checklist
     @State private var tripPath: [TripPage] = []
     @State private var askOpen = false
+    @Environment(\.scenePhase) private var phase
+    @State private var away = false
 
     /// Where to land, for a notification's Open in trip; nil is Today.
     var start: TripDestination?
@@ -78,6 +80,10 @@ struct TripView: View {
                 .environment(model)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+        // Back from another app, where a post may have been shared to this trip.
+        .onChange(of: phase) { _, now in
+            if now == .background { away = true } else if now == .active, away { away = false; Task { await model.load() } }
         }
         .task {
             await model.load()
