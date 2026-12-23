@@ -6,12 +6,18 @@ import TravelKit
 /// and a sliding pager of the day's plans.
 struct DaysView: View {
     @Environment(TripModel.self) private var model
+    var openChecklist: () -> Void
     @State private var day: String = ""
     @State private var camera: MapCameraPosition = .automatic
     @State private var progress: Double = 0
     @State private var openItem: Item?
     @State private var newPlan = false
     @State private var choosingMaps = false
+    @State private var family = false
+    @State private var reviewing = false
+    /// The moves that undo the last change, kept while this screen is open.
+    @State private var moved: (day: String, undo: [PlanMove])?
+    @State private var undoing = false
     @Namespace private var chipNS
 
     var body: some View {
@@ -56,6 +62,10 @@ struct DaysView: View {
                 if let f = model.full { await flyRoute(f) }
             }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(isPresented: $family) { FamilyView(model: model, day: day.hasPrefix("#") || day.isEmpty ? nil : day) }
+            .sheet(isPresented: $reviewing) {
+                DayReview(model: model, day: day, conflicts: full.conflicts(on: day)) { undo in withAnimation(Theme.spring) { moved = (day, undo) } }
+            }
             .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: day).environment(model) }
             .sensoryFeedback(.selection, trigger: day)
         }
@@ -150,7 +160,7 @@ struct DaysView: View {
     }
 
     func dayPage(_ full: TripFull, _ d: String) -> some View {
-        let items = full.items(on: d)
+        let items = full.items(on: d), clashes = full.conflicts(on: d)
         let index = dayIndex(full, d)
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
@@ -164,17 +174,49 @@ struct DaysView: View {
                     Label(city, systemImage: "mappin.and.ellipse").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("dayCity")
                 }
+                if moved?.day == d { MovedNotice(busy: undoing) { undoMove() } }
+                if !clashes.isEmpty { RestWarning(conflicts: clashes, full: full, review: model.canEdit ? { reviewing = true } : nil) }
                 if items.isEmpty {
                     EmptyState(symbol: "sun.horizon.fill", title: "A free day", text: "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.")
                 }
-                ForEach(items) { item in
-                    Button { openItem = item } label: { PlanRow(item: item, day: d.hasPrefix("#") ? nil : d) }
+                ForEach(full.timeline(on: d)) { entry in
+                    switch entry {
+                    case .plan(let item):
+                        Button { openItem = item } label: { PlanRow(item: item, day: d.hasPrefix("#") ? nil : d) }
+                            .buttonStyle(.press)
+                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                    case .rest(let rest):
+                        RestRow(rest: rest, full: full)
+                    }
+                }
+                DayTasks(day: d, openChecklist: openChecklist).padding(.top, 8)
+                // Not there with a server that doesn't have family times yet.
+                if let times = full.family, model.canEdit || !times.rests.isEmpty {
+                    Button { family = true } label: { FamilyEntry(full: full) }
                         .buttonStyle(.press)
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("familyEntry")
                 }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
+        }
+    }
+
+    func undoMove() {
+        guard let m = moved, !undoing else { return }
+        undoing = true
+        Task {
+            do {
+                _ = try await model.service.movePlans(trip: model.id, m.undo)
+                await model.load()
+            } catch {
+                withAnimation {
+                    model.error = (error as? APIError)?.reason == "changed" ? String(localized: "The day changed since then, so it can't be undone. Edit the plan instead.") : FamilyWords.say(error)
+                }
+            }
+            withAnimation(Theme.spring) { moved = nil }
+            undoing = false
         }
     }
 

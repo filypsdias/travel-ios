@@ -39,6 +39,8 @@ public actor DemoService: TravelService {
     var plans: DemoPlans?
     /// Alex's clothes and outfits (DemoWardrobe.swift).
     var closet = DemoWardrobe()
+    /// Rest times (DemoFamily.swift): none until one is set.
+    var rests: [RestTime] = []
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
@@ -94,6 +96,7 @@ public actor DemoService: TravelService {
         f.shopping = visibleShopping; f.tasks = visibleTasks
         f.members = f.members.map { m in var m = m; if m.id == user.id { m.name = user.name; m.picture = user.picture }; return m }
         f.plan = plans?.plan(trip: f.trip.id)
+        f.family = familyTimes
         return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
@@ -206,6 +209,7 @@ public actor DemoService: TravelService {
                 t.tasks[i].done = d
             }
             if let v = body["title"]?.string { t.tasks[i].title = v }
+            if let v = body["due_date"] { t.tasks[i].dueDate = v.string }
             Self.retotal(&t)
             return t.tasks.filter { $0.ai != .dismissed }
         }
@@ -555,17 +559,21 @@ public actor DemoService: TravelService {
     }
     private var reviews: [Int: TripReview] = [DemoData.pastTrip.id: DemoData.pastReview]
     public func review(trip: Int) async throws -> TripReview {
-        reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+        var r = reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+        r.available = .init(days: r.stats?.days ?? 0, photos: r.stats?.photos ?? 0, expenses: r.money?.byCategory.count ?? 0, notes: 2, children: r.people?.filter(\.child).count ?? 0)
+        return r
     }
-    public func makeReview(trip: Int) async throws -> TripReview {
+    public func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview {
         guard var r = reviews[trip], r.ended else { throw APIError(status: 400, message: "The review is made once the trip has ended.") }
         guard r.regenerationsLeft > 0 else { throw APIError(status: 429, message: "This trip's review can't be regenerated again.") }
         try await Task.sleep(for: .seconds(1.2))
         r.version = (r.version ?? 1) + 1
         r.regenerationsLeft -= 1
         r.generatedAt = ISO8601DateFormatter().string(from: Date())
+        // The demo keeps the words; without the family part only the children's moments go.
+        r.ai?.kids = family ? DemoData.pastReview.ai?.kids ?? [] : []
         reviews[trip] = r
-        return r
+        return try await review(trip: trip)
     }
     /// Demo photos are the bundled cover pictures.
     public nonisolated func reviewPhoto(_ id: Int) -> String { ["asset:cover-lisbon", "asset:cover-miami", "asset:cover-orlando"][id % 3] }

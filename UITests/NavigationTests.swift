@@ -122,6 +122,118 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Lists › Packing › Packing for a child: the quantities for the youngest, added and undone. Then Plan › a day: something
+    /// to do that day is added, renamed, ticked and deleted.
+    func testChildPackingAndDayChecklist() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Lists").tap()
+        let lists = app.segmentedControls["listPart"]
+        XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
+        lists.buttons.element(boundBy: 1).tap()
+
+        XCTAssertTrue(tapWhenReady(app.buttons["packingEntry"]), "Packing for a child on the packing list")
+        XCTAssertTrue(app.buttons["packingPreview"].waitForExistence(timeout: 5), "Who, how old and what kind of trip")
+        pause(1); shot("50-child-packing")
+        app.buttons["packingPreview"].tap()
+        XCTAssertTrue(app.buttons["packingAdd"].waitForExistence(timeout: 8), "The quantities")
+        let shirts = app.steppers.firstMatch
+        XCTAssertTrue(shirts.waitForExistence(timeout: 5), "A number to change")
+        shirts.buttons.element(boundBy: 1).tap()
+        pause(1); shot("51-child-packing-quantities")
+        app.buttons["packingAdd"].tap()
+        XCTAssertTrue(app.staticTexts["packingAdded"].waitForExistence(timeout: 8), "What was added")
+        pause(1); shot("52-child-packing-added")
+        XCTAssertTrue(tapWhenReady(app.buttons["packingUndo"]), "Undo")
+        XCTAssertTrue(app.staticTexts["packingUndone"].waitForExistence(timeout: 8), "Undone")
+        XCTAssertTrue(tapWhenReady(app.buttons["openPackingList"]), "Back to the packing list")
+        XCTAssertTrue(app.buttons["packingEntry"].waitForExistence(timeout: 5), "On the packing list again")
+
+        tab("Plan").tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["day-2"], timeout: 8), "A day")
+        pause(1)
+        let add = app.buttons["addDayTask"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "To do this day, under the day's plans")
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        add.tap()
+        let title = app.descendants(matching: .any)["taskTitle"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "What to do")
+        title.tap(); title.typeText("Book the boat")
+        app.buttons["saveTask"].tap()
+        let task = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'editDayTask-'")).firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 8), "On the day")
+        pause(1); shot("53-day-checklist")
+        for _ in 0..<4 where !task.isHittable { app.swipeUp() }
+        task.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Its words and date")
+        pause(1); shot("54-edit-task")
+        title.tap(); title.typeText(" tour")
+        app.buttons["saveTask"].tap()
+        XCTAssertTrue(app.buttons["saveTask"].waitForNonExistence(timeout: 8), "Renamed")
+        XCTAssertTrue(tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'dayTask-'")).firstMatch), "Tick it")
+        pause(1); shot("55-day-checklist-done")
+        XCTAssertTrue(tapWhenReady(task), "Open it again")
+        XCTAssertTrue(tapWhenReady(app.buttons["deleteTask"]), "Delete")
+        XCTAssertTrue(tapWhenReady(app.buttons["confirmDeleteTask"].firstMatch), "Sure")
+        XCTAssertTrue(task.waitForNonExistence(timeout: 8), "Gone from the day")
+        app.terminate()
+    }
+
+    /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
+    func testFamilyDay() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Plan").tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["day-2"], timeout: 8), "The day with a lunch at 12:30")
+        pause(1)
+
+        let entry = app.buttons["familyEntry"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "Family rest and places under the day's plans")
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        entry.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["addRest"]), "Add a nap or rest")
+        XCTAssertTrue(app.buttons["saveRest"].waitForExistence(timeout: 5), "13:00 to 15:00 for the youngest")
+        pause(1); shot("30-family-rest")
+        app.buttons["saveRest"].tap()
+        XCTAssertTrue(app.buttons["findPlaces"].waitForExistence(timeout: 8), "Back on Family")
+        pause(1); shot("31-family")
+
+        app.buttons["findPlaces"].tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["searchPlaces"]), "Show matching places")
+        let unsure = app.switches["showUnsure"]
+        for _ in 0..<4 where !unsure.exists { app.swipeUp() }
+        XCTAssertTrue(unsure.waitForExistence(timeout: 8), "Places the map says nothing about are left out until asked for")
+        pause(1); shot("32-family-places")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["closeFamily"]), "Close Family")
+
+        let review = app.buttons["reviewDay"]
+        for _ in 0..<4 where !review.isHittable { app.swipeDown() }
+        XCTAssertTrue(tapWhenReady(review), "The lunch overlaps the nap")
+        XCTAssertTrue(app.buttons["applyDay"].waitForExistence(timeout: 5), "A new time to review")
+        pause(1); shot("33-family-review")
+        app.buttons["applyDay"].tap()
+        XCTAssertTrue(app.buttons["undoDay"].waitForExistence(timeout: 8), "Moved after the review")
+        pause(1); shot("34-family-moved")
+        app.buttons["undoDay"].tap()
+        XCTAssertTrue(app.buttons["reviewDay"].waitForExistence(timeout: 8), "Undone: the overlap is back")
+        app.terminate()
+    }
+
     /// Account › Price Watch with made-up routes (-priceWatch): the history, stopping a route and starting it again, and the form's checks.
     func priceWatch(_ language: String, _ locale: String) {
         lang = language
@@ -133,25 +245,25 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["watch-951"]), "The routes")
         let any = app.descendants(matching: .any)
         XCTAssertTrue(any["priceChart"].firstMatch.waitForExistence(timeout: 8), "The price history")
-        pause(1); shot("30-price-watch")
+        pause(1); shot("40-price-watch")
         let stop = app.buttons["stopWatch"]
         for _ in 0..<5 where !(stop.exists && stop.isHittable) { app.swipeUp(); pause(0.5) }
-        shot("31-price-watch-more")
+        shot("41-price-watch-more")
         XCTAssertTrue(tapWhenReady(stop), "Stop this watch")
         XCTAssertTrue(app.buttons["confirmStop"].waitForExistence(timeout: 5), "What stopping means")
-        pause(1); shot("32-price-watch-stop")
+        pause(1); shot("42-price-watch-stop")
         app.buttons["confirmStop"].tap()
         XCTAssertTrue(stop.waitForNonExistence(timeout: 8), "Stopped")
         let start = app.buttons["startWatch"]
         for _ in 0..<5 where !(start.exists && start.isHittable) { app.swipeDown(); pause(0.5) }
-        shot("33-price-watch-stopped")
+        shot("43-price-watch-stopped")
         XCTAssertTrue(tapWhenReady(start), "Start it again")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["newWatch"]), "New watch")
         XCTAssertTrue(app.textFields["watchFrom"].waitForExistence(timeout: 5), "The form")
         app.buttons["saveWatch"].tap()
         XCTAssertTrue(any["watchProblem"].firstMatch.waitForExistence(timeout: 5), "Says what's missing")
-        pause(1); shot("34-price-watch-form")
+        pause(1); shot("44-price-watch-form")
         app.terminate()
     }
 
