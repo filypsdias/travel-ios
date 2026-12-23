@@ -254,10 +254,15 @@ public protocol TravelService: Sendable {
     /// `sandbox` for builds from Xcode; TestFlight and the App Store use Apple's production service.
     func registerPush(token: String, sandbox: Bool, timeZone: String) async throws
 
-    /// The trip's proactive cards (weather, missing bookings, morning brief), newest first, without dismissed ones.
-    func cards(trip: Int) async throws -> [ProactiveCard]
-    /// Apply a weather card's swap: outdoor plans out, indoor ideas in. Returns the card, now applied.
-    func applyCard(trip: Int, card: String) async throws -> ProactiveCard
+    /// The trip's suggestions, what matters first, without dismissed ones, and whether the person wants them for this trip.
+    func cards(trip: Int) async throws -> TripCards
+    /// Suggestions about this trip on or off, for this person only. Returns what was kept.
+    func setCards(trip: Int, on: Bool) async throws -> Bool
+    /// Apply a weather card's swap: outdoor plans to the trip's ideas, indoor ones in. Returns the card, now applied.
+    /// With the card's `stamp`, a day that changed since moves nothing (409 "plans_changed").
+    func applyCard(trip: Int, card: String, stamp: String?) async throws -> ProactiveCard
+    /// Puts an applied swap back; what somebody changed since stays as they left it.
+    func undoCard(trip: Int, card: String) async throws -> ProactiveCard
     func dismissCard(trip: Int, card: String) async throws
     /// Account → AI features: weather alerts, missing bookings, morning brief.
     func proactiveSettings() async throws -> ProactivePrefs

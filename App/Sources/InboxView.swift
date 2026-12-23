@@ -171,7 +171,7 @@ struct InboxGlyph: View {
     var look: (String, Color) {
         switch item.type {
         case "proactive":
-            switch item.kind { case "weather": ("cloud.rain.fill", Theme.blue); case "gaps": ("bed.double.fill", Color(hex: 0xAF52DE)); default: ("sunrise.fill", Color(hex: 0xF5A524)) }
+            switch item.kind { case "weather": ("cloud.rain.fill", Theme.blue); case "gaps": ("bed.double.fill", Color(hex: 0xAF52DE)); case "closures": ("calendar.badge.exclamationmark", Theme.red); case "rest": ("hourglass", Color(hex: 0x30B0C7)); default: ("sunrise.fill", Color(hex: 0xF5A524)) }
         case "joined", "invited": ("person.badge.plus", Theme.green)
         case "countdown": ("calendar.badge.clock", Theme.orange)
         case "changes": ("pencil", Theme.muted)

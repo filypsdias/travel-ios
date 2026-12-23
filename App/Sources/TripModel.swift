@@ -85,22 +85,28 @@ final class TripModel {
         }
     }
 
-    // MARK: Proactive cards
-    /// Weather, missing bookings and the morning brief, newest first. A server without cards (or offline) just shows none.
+    // MARK: Suggestions
+    /// Weather, closed venues, full days, missing bookings and the morning brief, what matters first. Offline it just shows none.
     var cards: [ProactiveCard] = []
+    /// Whether this person wants them for this trip; nil until known, and from a server that can't turn them off per trip.
+    var suggestionsOn: Bool?
 
     func loadCards() async {
         guard let c = try? await service.cards(trip: id) else { return }
-        withAnimation(Theme.spring) { cards = c.filter { $0.status != "dismissed" } }
+        withAnimation(Theme.spring) { cards = c.cards.filter { $0.status != "dismissed" }; suggestionsOn = c.on }
     }
 
-    /// The weather swap: the outdoor plans go, the indoor ideas come in. Only on a tap.
-    func apply(card: ProactiveCard) async {
-        let ok = await run {
-            let c = try await service.applyCard(trip: id, card: card.id)
-            withAnimation(Theme.spring) { if let i = cards.firstIndex(where: { $0.id == card.id }) { cards[i] = c } }
-        }
-        if ok { await load() } else { await loadCards() }
+    /// The weather swap, as it was looked at: the outdoor plans go to the trip's ideas, the indoor ones come in.
+    func apply(card: ProactiveCard) async throws -> ProactiveCard {
+        put(card: try await service.applyCard(trip: id, card: card.id, stamp: card.stamp))
+    }
+
+    /// The original plan back.
+    func undo(card: ProactiveCard) async throws -> ProactiveCard { put(card: try await service.undoCard(trip: id, card: card.id)) }
+
+    private func put(card c: ProactiveCard) -> ProactiveCard {
+        withAnimation(Theme.spring) { if let i = cards.firstIndex(where: { $0.id == c.id }) { cards[i] = c } }
+        return c
     }
 
     func dismiss(card: ProactiveCard) async {

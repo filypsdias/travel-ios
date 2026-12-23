@@ -384,16 +384,21 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
     public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }
 
-    struct Cards: Decodable { var cards: [ProactiveCard] }
+    struct CardsOn: Decodable { var on: Bool }
     struct CardBox: Decodable { var card: ProactiveCard }
-    public func cards(trip: Int) async throws -> [ProactiveCard] { try await get("/api/trips/\(trip)/cards", Cards.self, key: "cards-\(trip)").cards }
-    public func applyCard(trip: Int, card: String) async throws -> ProactiveCard {
-        try await write("POST", "/api/trips/\(trip)/cards/\(Self.segment(card))/apply", [:], as: CardBox.self).card
+    public func cards(trip: Int) async throws -> TripCards { try await get("/api/trips/\(trip)/cards", TripCards.self, key: "cards-\(trip)") }
+    public func setCards(trip: Int, on: Bool) async throws -> Bool { try await write("PUT", "/api/trips/\(trip)/cards", ["on": .bool(on)], as: CardsOn.self).on }
+    public func applyCard(trip: Int, card: String, stamp: String?) async throws -> ProactiveCard {
+        try await write("POST", "/api/trips/\(trip)/cards/\(Self.segment(card))/apply", stamp.map { ["stamp": .string($0)] } ?? [:], as: CardBox.self).card
+    }
+    public func undoCard(trip: Int, card: String) async throws -> ProactiveCard {
+        try await write("POST", "/api/trips/\(trip)/cards/\(Self.segment(card))/undo", [:], as: CardBox.self).card
     }
     public func dismissCard(trip: Int, card: String) async throws { try await write("POST", "/api/trips/\(trip)/cards/\(Self.segment(card))/dismiss", [:]) }
     public func proactiveSettings() async throws -> ProactivePrefs { try await get("/api/me/proactive", ProactivePrefs.self, key: "proactive") }
     public func saveProactive(_ prefs: ProactivePrefs) async throws -> ProactivePrefs {
-        try await write("PUT", "/api/me/proactive", ["weather": .bool(prefs.weather), "gaps": .bool(prefs.gaps), "morning": .bool(prefs.morning)], as: ProactivePrefs.self)
+        try await write("PUT", "/api/me/proactive", ["weather": .bool(prefs.weather), "gaps": .bool(prefs.gaps), "morning": .bool(prefs.morning), "closures": .bool(prefs.closures), "rest": .bool(prefs.rest),
+                                                    "quiet_from": .number(Double(prefs.quietFrom)), "quiet_to": .number(Double(prefs.quietTo))], as: ProactivePrefs.self)
     }
     struct InboxBox: Decodable { var item: InboxItem }
     struct Unread: Decodable { var unread: Int }

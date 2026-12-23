@@ -203,10 +203,7 @@ struct ForecastView: View {
     // MARK: Words
 
     private func list(_ dates: [String]) -> String { dates.map(Fmt.weekdayDate).formatted(.list(type: .and).locale(Fmt.locale)) }
-    private func stamp(_ iso: String?) -> String? {
-        guard let iso, let d = ISO8601DateFormatter.withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
-        return d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Fmt.locale))
-    }
+    private func stamp(_ iso: String?) -> String? { Fmt.moment(iso) }
     private func tint(_ c: String) -> Color { switch c { case "rain", "snow": Theme.blue; case "heat", "clear": Theme.orange; default: Theme.muted } }
     private func condition(_ c: String) -> Text {
         switch c {
@@ -226,5 +223,13 @@ struct ForecastView: View {
         case "cool": String(localized: "Cool mornings or evenings")
         default: String(localized: "Heat")
         }
+    }
+}
+
+extension Fmt {
+    /// A server's moment on the phone's clock: "23 Dec, 14:05".
+    static func moment(_ iso: String?) -> String? {
+        guard let iso, let d = ISO8601DateFormatter.withFraction.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        return d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Fmt.locale))
     }
 }

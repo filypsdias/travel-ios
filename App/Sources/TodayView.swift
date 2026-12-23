@@ -13,6 +13,8 @@ struct TodayView: View {
     @State private var reminding: Item?
     @State private var moneyKind: MoneyAlerts.Kind?
     @State private var closing = false
+    @State private var reviewing: ProactiveCard?
+    @State private var choosing = false
 
     var body: some View {
         if let full = model.full {
@@ -34,8 +36,8 @@ struct TodayView: View {
                     if let c = model.closures, c.speaks {
                         Button { closing = true } label: { ClosuresNow(closures: c) }.buttonStyle(.press).padding(.horizontal, 20).accessibilityIdentifier("closuresNow")
                     }
-                    // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
-                    ProactiveFeed(go: go)
+                    // Suggestions; after the countdown so the page still opens on the trip.
+                    ProactiveFeed(go: go, openDay: openDay, review: { reviewing = $0 }, choose: { choosing = true })
                     nextUp(full)
                     tiles(full)
                 }
@@ -58,7 +60,9 @@ struct TodayView: View {
             .sheet(item: $moneyKind, onDismiss: { Task { await model.loadMoney() } }) { k in
                 MoneyAlertsView(model: model, first: k) { model.showBalances = $0; go(.budget) }
             }
-            .sheet(isPresented: $closing) { ClosuresView(model: model) { d in model.showDay = d; go(.days) } }
+            .sheet(isPresented: $closing) { ClosuresView(model: model, openDay: openDay) }
+            .sheet(item: $reviewing) { SuggestionView(model: model, card: $0, openDay: openDay) }
+            .sheet(isPresented: $choosing, onDismiss: { Task { await model.loadCards() } }) { SuggestionChoices(model: model, go: go) }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(item: $reminding) { f in
                 // The reminders close before the flight's page opens.
@@ -67,6 +71,8 @@ struct TodayView: View {
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
         }
     }
+
+    private func openDay(_ day: String) { model.showDay = day; go(.days) }
 
     func hero(_ full: TripFull) -> some View {
         let photos = Array(full.photos.prefix(3))

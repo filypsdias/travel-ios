@@ -22,6 +22,9 @@ public actor DemoService: TravelService {
     var pushPrefs = PushPrefs()
     var proactivePrefs = ProactivePrefs()
     var demoCards = DemoData.cards
+    var cardsOn = true
+    var cardsClash = false
+    var swapped: (out: [Item], added: [Int]) = ([], [])
     var demoInbox: [InboxItem]?
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
@@ -58,8 +61,9 @@ public actor DemoService: TravelService {
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false) {
         closureSample = closures
+        if suggestions { demoCards.append(DemoData.fullDay); cardsClash = true }
         self.today = today
         moneySample = moneyAlerts
         if guestTrips { followed = Self.sampleFollowed }
@@ -509,23 +513,42 @@ public actor DemoService: TravelService {
                        brief: j.total > 0 ? DemoPlanner.brief(j.draft ?? PlanDraft(), needs: plannerNeeds, must: plannerMust) : nil)
     }
 
-    // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
-    public func cards(trip: Int) async throws -> [ProactiveCard] {
-        guard trip == full.trip.id else { return [] }
-        return DemoStrings.apply(demoCards.filter { $0.status != "dismissed" })
+    // Suggestions: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
+    public func cards(trip: Int) async throws -> TripCards {
+        guard trip == full.trip.id else { return TripCards(cards: [], on: true) }
+        return TripCards(cards: cardsOn ? DemoStrings.apply(demoCards.filter { $0.status != "dismissed" }) : [], on: cardsOn)
     }
-    public func applyCard(trip: Int, card: String) async throws -> ProactiveCard {
+    public func setCards(trip: Int, on: Bool) async throws -> Bool { cardsOn = on; return on }
+    public func applyCard(trip: Int, card: String, stamp: String?) async throws -> ProactiveCard {
         guard let i = demoCards.firstIndex(where: { $0.id == card }), demoCards[i].canApply, let a = demoCards[i].action else {
             throw APIError(status: 409, message: "This card was applied already.")
         }
-        full.items.removeAll { a.remove.contains($0.id) }
+        if cardsClash {
+            // -suggestions: somebody adds a plan to that day while the swap is on the screen, once.
+            cardsClash = false
+            full.items.append(Item(id: newId(), kind: .activity, status: .planned, title: "Lunch with Grandma", startDate: demoCards[i].day, startTime: "12:30"))
+            throw APIError(status: 409, message: "The plans of that day changed. Look at it again.", reason: "plans_changed")
+        }
+        swapped = (full.items.filter { a.remove.contains($0.id) }, [])
+        for n in full.items.indices where a.remove.contains(full.items[n].id) {
+            full.items[n].status = .idea; full.items[n].startDate = nil; full.items[n].startTime = nil; full.items[n].endDate = nil; full.items[n].endTime = nil
+        }
         for idea in a.add {
             var item = Item(id: newId(), kind: .activity, status: .idea, title: idea.title, startDate: demoCards[i].day, notes: idea.notes)
             item.tripId = full.trip.id
+            swapped.added.append(item.id)
             full.items.append(item)
         }
-        demoCards[i].status = "applied"
-        return demoCards[i]
+        demoCards[i].status = "applied"; demoCards[i].canUndo = true
+        return DemoStrings.apply(demoCards[i])
+    }
+    public func undoCard(trip: Int, card: String) async throws -> ProactiveCard {
+        guard let i = demoCards.firstIndex(where: { $0.id == card }), demoCards[i].canUndo == true else { throw APIError(status: 409, message: "There's nothing to restore.") }
+        full.items.removeAll { swapped.added.contains($0.id) }
+        for was in swapped.out { if let n = full.items.firstIndex(where: { $0.id == was.id }) { full.items[n] = was } }
+        swapped = ([], [])
+        demoCards[i].status = "new"; demoCards[i].canUndo = nil
+        return DemoStrings.apply(demoCards[i])
     }
     public func dismissCard(trip: Int, card: String) async throws {
         if let i = demoCards.firstIndex(where: { $0.id == card }) { demoCards[i].status = "dismissed" }
@@ -805,6 +828,10 @@ public enum DemoData {
                       body: "Nothing is booked for the night of 1 May, before the flight home. Add a hotel when you've picked one.",
                       createdAt: "2027-04-15T09:00:00Z", gaps: .init(nights: ["2027-05-01", "2027-05-02"], missing: "hotel", daysToGo: 98)),
     ]
+
+    /// Only with -suggestions: a day with too much in it.
+    static let fullDay = ProactiveCard(id: "c_demo_rest", kind: "rest", day: "2027-04-23", title: "A full day on Friday 23 April",
+                                       body: "6 activities on the same day. No free hour between 12:00 and 16:00 for a rest.", createdAt: "2027-04-14T09:00:00Z")
 
     /// The demo's notifications: rain on a beach day an hour ago, a join yesterday, a countdown three days ago.
     static func inbox(trip: Int, title: String, now: Date) -> [InboxItem] {

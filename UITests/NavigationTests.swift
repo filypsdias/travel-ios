@@ -322,6 +322,64 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Suggestions (#32): the cards on Today, a swap on a day that changes meanwhile, the original plan back, and the choices.
+    func testSuggestions() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-suggestions", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        let rain = app.buttons["reviewCard-c_demo_rain"]
+        XCTAssertTrue(rain.waitForExistence(timeout: 8), "The rainy day")
+        for _ in 0..<4 where !rain.isHittable { app.swipeUp() }
+        pause(1); shot("120-suggestions")
+        rain.tap()
+
+        let apply = app.buttons["suggestionApply"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 8), "The swap")
+        pause(1); shot("121-suggestion-review")
+        app.swipeUp()
+        pause(1); shot("122-suggestion-review-end")
+        // Somebody adds a plan to that day meanwhile: nothing moves, and it's looked at again.
+        apply.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["suggestionChanged"].firstMatch.waitForExistence(timeout: 8), "The day changed")
+        pause(1); shot("123-suggestion-changed")
+        XCTAssertTrue(tapWhenReady(apply), "Apply")
+        XCTAssertTrue(app.descendants(matching: .any)["suggestionDone"].firstMatch.waitForExistence(timeout: 8), "Day updated")
+        pause(1); shot("124-suggestion-done")
+        let undo = app.buttons["suggestionUndo"]
+        for _ in 0..<4 where !undo.isHittable { app.swipeUp() }
+        undo.tap()
+        XCTAssertTrue(apply.waitForExistence(timeout: 8), "The original plan is back")
+        app.buttons["closeSuggestion"].tap()
+
+        // The hotel night that's missing opens the bookings; the full day opens the plan.
+        let bookings = app.buttons["cardBookings-c_demo_gap"], full = app.buttons["cardDay-c_demo_rest"]
+        XCTAssertTrue(bookings.waitForExistence(timeout: 5), "Open bookings")
+        for _ in 0..<4 where !full.isHittable { app.swipeUp() }
+        pause(1); shot("125-suggestions-more")
+
+        let choose = app.buttons["Choose"].firstMatch
+        for _ in 0..<4 where !choose.isHittable { app.swipeDown() }
+        choose.tap()
+        let on = app.switches["tripSuggestions"].firstMatch
+        XCTAssertTrue(on.waitForExistence(timeout: 8), "Choices")
+        pause(1); shot("126-suggestion-choices")
+        app.swipeUp()
+        pause(1); shot("127-quiet-hours")
+        app.swipeDown()
+        on.switches.firstMatch.exists ? on.switches.firstMatch.tap() : on.tap()
+        pause(1)
+        app.buttons["closeChoices"].tap()
+        XCTAssertTrue(app.buttons["suggestionsEmpty"].waitForExistence(timeout: 8), "Off, with a way back on")
+        pause(1); shot("128-suggestions-off")
+        app.terminate()
+    }
+
     /// Holidays and closures (#106): the way in on Today, one plan, a time that's taken, the move and its undo.
     func testClosures() {
         lang = "en"
