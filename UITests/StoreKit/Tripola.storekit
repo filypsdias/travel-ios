@@ -1,0 +1,99 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "7A1D3C20",
+  "nonRenewingSubscriptions": [
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "7A1D3C21",
+      "localizations": [
+        {
+          "description": "One trip, for everyone on it.",
+          "displayName": "Trip Pass",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.filypsdias.tripola.trippass",
+      "referenceName": "Trip Pass",
+      "type": "NonRenewingSubscription"
+    }
+  ],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "7A1D3C30",
+      "localizations": [],
+      "name": "Tripola",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "7A1D3C31",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Every trip you own, for everyone on them.",
+              "displayName": "Annual plan",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.filypsdias.tripola.annual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Annual plan",
+          "subscriptionGroupID": "7A1D3C30",
+          "type": "RecurringSubscription"
+        }
+      ]
+    },
+    {
+      "id": "7A1D3C40",
+      "localizations": [],
+      "name": "Price Watch",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "7A1D3C41",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Up to 3 flight routes, checked once a day.",
+              "displayName": "Price Watch",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.filypsdias.tripola.pricewatch.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Price Watch",
+          "subscriptionGroupID": "7A1D3C40",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

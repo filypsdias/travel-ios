@@ -820,5 +820,9 @@
  "This purchase belongs to another Tripola account. Sign in to that account to use it.": "この購入は別のTripolaアカウントのものです。利用するには、そのアカウントでサインインしてください。",
  "Your annual plan stops renewing when the account is deleted, and the time left is lost.": "アカウントを削除すると年間プランの更新は止まり、残りの期間は使えなくなります。",
  "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.": "iPhoneで購入したプランは、アカウントを削除しても更新が続きます。先に解約してください：iPhoneの「設定」→ 自分の名前 →「サブスクリプション」。",
- "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "プランの自動更新を解約できなかったため、アカウントは削除されていません。数分後にもう一度お試しください。"
+ "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "プランの自動更新を解約できなかったため、アカウントは削除されていません。数分後にもう一度お試しください。",
+ "Everyone on this trip has everything in the plan.": "この旅のメンバー全員が、プランの機能をすべて使えます。",
+ "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": "プランに入ると、この旅のメンバー全員がフライトのライブ追跡、搭乗券、オフライン利用、より多くのAIを使えます。",
+ "Bookings read": "予約の読み取り",
+ "What this trip includes": "この旅行で使える機能"
 }

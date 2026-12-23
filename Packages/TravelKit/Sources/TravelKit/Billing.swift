@@ -27,8 +27,8 @@ public struct AIAllowance: Codable, Sendable, Hashable {
 /// One trip's plan, for the person looking at it (`plan` in GET /api/trips/:id).
 public struct TripPlan: Codable, Sendable, Hashable {
     public struct Features: Codable, Sendable, Hashable {
-        public var `import`: Bool?, offline: Bool?, liveFlights: Bool?, passes: Bool?, reminders: Bool?, templates: Bool?, review: Bool?
-        public init(all on: Bool) { `import` = on; offline = on; liveFlights = on; passes = on; reminders = on; templates = on; review = on }
+        public var `import`: Bool?, offline: Bool?, liveFlights: Bool?, passes: Bool?, reminders: Bool?, templates: Bool?, review: Bool?, wardrobe: Bool?
+        public init(all on: Bool) { `import` = on; offline = on; liveFlights = on; passes = on; reminders = on; templates = on; review = on; wardrobe = on }
     }
     public struct Imports: Codable, Sendable, Hashable {
         public var used: Int, limit: Int

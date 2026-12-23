@@ -126,55 +126,55 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola nutzt die Kamera, wenn du ein Profilbild aufnimmst."
+            "value": "Tripola nutzt die Kamera, wenn du ein Profilbild oder ein Foto deiner Kleidung aufnimmst."
           }
         },
         "es-419": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola usa la cámara cuando tomas una foto de perfil."
+            "value": "Tripola usa la cámara cuando tomas una foto de perfil o de tu ropa."
           }
         },
         "es-ES": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola usa la cámara cuando haces una foto de perfil."
+            "value": "Tripola usa la cámara cuando haces una foto de perfil o de tu ropa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola utilise l’appareil photo lorsque vous prenez une photo de profil."
+            "value": "Tripola utilise l’appareil photo lorsque vous prenez une photo de profil ou de vos vêtements."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola usa la fotocamera quando scatti una foto profilo."
+            "value": "Tripola usa la fotocamera quando scatti una foto profilo o una foto dei tuoi vestiti."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola はプロフィール写真を撮るときにカメラを使います。"
+            "value": "Tripola はプロフィール写真や服の写真を撮るときにカメラを使います。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Tripola usa a câmera quando você tira uma foto de perfil."
+            "value": "O Tripola usa a câmera quando você tira uma foto de perfil ou das suas roupas."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Tripola usa a câmara quando tiras uma fotografia de perfil."
+            "value": "O Tripola usa a câmara quando tiras uma fotografia de perfil ou das tuas roupas."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tripola 会在你拍摄头像时使用相机。"
+            "value": "Tripola 会在你拍摄头像或衣物照片时使用相机。"
           }
         }
       }

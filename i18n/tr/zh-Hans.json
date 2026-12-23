@@ -820,5 +820,9 @@
  "This purchase belongs to another Tripola account. Sign in to that account to use it.": "此购买属于另一个 Tripola 账户。请登录该账户以使用。",
  "Your annual plan stops renewing when the account is deleted, and the time left is lost.": "删除账户后，年度方案将停止续订，剩余时间作废。",
  "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.": "方案是在 iPhone 上购买的，删除账户后仍会继续续订。请先取消：iPhone“设置”→ 你的姓名 →“订阅”。",
- "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "无法取消方案续订，因此账户未被删除。请几分钟后重试。"
+ "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "无法取消方案续订，因此账户未被删除。请几分钟后重试。",
+ "Everyone on this trip has everything in the plan.": "此行程的所有人均可使用方案中的全部功能。",
+ "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": "开通方案后，此行程的所有人都可使用实时航班、登机牌、离线功能和更多 AI。",
+ "Bookings read": "已读取的预订",
+ "What this trip includes": "此旅行包含的内容"
 }

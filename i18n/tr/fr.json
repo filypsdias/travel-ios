@@ -909,5 +909,9 @@
  "This purchase belongs to another Tripola account. Sign in to that account to use it.": "Cet achat appartient à un autre compte Tripola. Connectez-vous à ce compte pour l'utiliser.",
  "Your annual plan stops renewing when the account is deleted, and the time left is lost.": "Votre formule annuelle cesse de se renouveler à la suppression du compte, et le temps restant est perdu.",
  "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.": "Votre formule a été achetée sur l'iPhone et continue de se renouveler après la suppression du compte. Résiliez-la d'abord : Réglages de l'iPhone, votre nom, Abonnements.",
- "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "Impossible d'annuler le renouvellement de votre formule : le compte n'a pas été supprimé. Réessayez dans quelques minutes."
+ "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": "Impossible d'annuler le renouvellement de votre formule : le compte n'a pas été supprimé. Réessayez dans quelques minutes.",
+ "Everyone on this trip has everything in the plan.": "Toutes les personnes de ce voyage profitent de toute la formule.",
+ "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": "Une formule ajoute les vols en direct, les cartes d'embarquement, le mode hors ligne et plus d'IA pour toutes les personnes de ce voyage.",
+ "Bookings read": "Réservations lues",
+ "What this trip includes": "Ce que comprend ce voyage"
 }

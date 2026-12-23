@@ -3261,6 +3261,22 @@
   "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": {
    "source": "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.",
    "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Everyone on this trip has everything in the plan.": {
+   "source": "Everyone on this trip has everything in the plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": {
+   "source": "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Bookings read": {
+   "source": "Bookings read",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "What this trip includes": {
+   "source": "What this trip includes",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
   }
  }
 }

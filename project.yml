@@ -52,7 +52,7 @@ targets:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryUsageDescription: Tripola adds the photos you pick to your trip and attaches document scans.
-        NSCameraUsageDescription: Tripola uses the camera when you take a profile picture.
+        NSCameraUsageDescription: Tripola uses the camera when you take a profile picture or a photo of your clothes.
         NSFaceIDUsageDescription: Tripola uses Face ID to unlock the app when you turn on the lock in Account.
         ITSAppUsesNonExemptEncryption: false
         KeychainGroup: $(AppIdentifierPrefix)com.filypsdias.tripola.shared
@@ -83,6 +83,10 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+        excludes: [StoreKit]
+      # Made-up App Store products for tests: no account, no money. Not in the app itself.
+      - path: UITests/StoreKit/Tripola.storekit
+        buildPhase: resources
     dependencies:
       - target: Travel
     settings:
@@ -98,6 +102,7 @@ schemes:
         TravelUITests: [test]
     run:
       config: Debug
+      storeKitConfiguration: UITests/StoreKit/Tripola.storekit
     test:
       config: Debug
       targets: [TravelUITests]

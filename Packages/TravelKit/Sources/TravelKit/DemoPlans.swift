@@ -8,7 +8,7 @@ struct DemoPlans {
     static let apple = [PlanID.tripPass: "com.filypsdias.tripola.trippass", PlanID.annual: "com.filypsdias.tripola.annual", PlanID.priceWatch: "com.filypsdias.tripola.pricewatch.monthly"]
     static let photos = 5 << 30
 
-    func covering(trip: Int) -> Purchase? { purchases.first { $0.product == PlanID.annual || $0.tripId == trip } }
+    func covering(trip: Int) -> Purchase? { purchases.first { $0.product == PlanID.annual || ($0.product == PlanID.tripPass && $0.tripId == trip) } }
 
     func plan(trip: Int) -> TripPlan {
         guard let p = covering(trip: trip) else {
@@ -30,7 +30,7 @@ struct DemoPlans {
         return Billing(enabled: true, live: false, products: [
             PlanProduct(id: PlanID.tripPass, available: true, appleProductId: Self.apple[PlanID.tripPass], ai: 500, photoBytes: Self.photos, graceDays: 7),
             PlanProduct(id: PlanID.annual, available: true, interval: "year", appleProductId: Self.apple[PlanID.annual], ai: 300, photoBytes: Self.photos),
-            PlanProduct(id: PlanID.priceWatch, available: false, interval: "month", appleProductId: Self.apple[PlanID.priceWatch]),
+            PlanProduct(id: PlanID.priceWatch, available: true, interval: "month", appleProductId: Self.apple[PlanID.priceWatch]),
         ], annual: annual, ownAi: false,
            ai: annual == nil ? AIAllowance(source: "free", used: 10, limit: 10, left: 0) : AIAllowance(source: PlanID.annual, used: 12, limit: 300, left: 288), purchases: purchases)
     }
@@ -52,7 +52,7 @@ struct DemoPlans {
         let trip = p.appAccountToken.flatMap { intents[$0] }?.trip
         if !purchases.contains(where: { $0.product == product && $0.tripId == trip }) {
             purchases.append(Purchase(id: id, product: product, provider: "apple", test: true, tripId: trip, tripTitle: trip == nil ? nil : title, status: "active",
-                                      until: product == PlanID.tripPass ? tripEnds : "2028-01-01T00:00:00Z", renews: product == PlanID.annual, unused: product == PlanID.tripPass && trip == nil))
+                                      until: product == PlanID.tripPass ? tripEnds : product == PlanID.priceWatch ? "2027-02-01T00:00:00Z" : "2028-01-01T00:00:00Z", renews: product != PlanID.tripPass, unused: product == PlanID.tripPass && trip == nil))
         }
         return billing
     }
