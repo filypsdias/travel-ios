@@ -310,6 +310,7 @@ struct ShareCodeView: View {
     @State private var loaded = false
     @State private var newRole: Role = .viewer
     @State private var copied = false
+    @State private var confirmNew = false
     @State private var confirmOff = false
     @State private var busy = false
     @State private var cheer = 0
@@ -336,6 +337,10 @@ struct ShareCodeView: View {
                     if code != nil { Task { await setCodeRole(r) } } else { withAnimation(Motion.follow) { newRole = r } }
                 }
                 .padding(.top, 18)
+                if code != nil {
+                    Text("Changing access applies to people who join from now on.").font(Theme.small).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 8)
+                }
 
                 if let code {
                     SkyButton(title: String(localized: "Send on WhatsApp"), symbol: "message.fill", color: Theme.green) { openURL(whatsApp(code)) }
@@ -358,7 +363,7 @@ struct ShareCodeView: View {
                     .padding(.top, 12)
                     HStack(spacing: 6) {
                         Text("Ends \(ends(code.expiresAt)) ·").foregroundStyle(Theme.muted)
-                        Button("New code") { Task { await makeCode(code.role) } }.foregroundStyle(Theme.blue)
+                        Button("New code") { confirmNew = true }.foregroundStyle(Theme.blue)
                             .accessibilityIdentifier("newCode")
                         Text(verbatim: "·").foregroundStyle(Theme.muted)
                         Button("Turn off") { confirmOff = true }.foregroundStyle(Theme.red)
@@ -391,6 +396,9 @@ struct ShareCodeView: View {
         .confirmationDialog("Turn off the invite code?", isPresented: $confirmOff, titleVisibility: .visible) {
             Button("Turn off", role: .destructive) { Task { if await model.run({ try await model.service.revokeShareCode(trip: model.id) }) { withAnimation(Theme.spring) { code = nil } } } }
         } message: { Text("Nobody else can join with it. People already on the trip stay.") }
+        .confirmationDialog("Make a new code?", isPresented: $confirmNew, titleVisibility: .visible) {
+            Button("New code", role: .destructive) { if let c = code { Task { await makeCode(c.role) } } }
+        } message: { Text("The current code and link stop working. People already on the trip stay.") }
     }
 
     func message(_ c: ShareCode) -> String {
@@ -875,6 +883,18 @@ struct JoinView: View {
                         .font(.system(size: 15)).foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity).padding(.top, 20)
                 }
+                if failed {
+                    VStack(spacing: 12) {
+                        PasteButton(payloadType: String.self) { items in
+                            if let s = items.first { Task { @MainActor in raw = s } }
+                        }
+                        .buttonBorderShape(.capsule).tint(Theme.blue)
+                        Button("Your trips") { dismiss() }.font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.blue)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("joinBack")
+                    }
+                    .frame(maxWidth: .infinity).padding(.top, 14)
+                }
             }
             .padding(.horizontal, 24).padding(.bottom, 32)
         }
@@ -882,7 +902,7 @@ struct JoinView: View {
     }
 
     var buttonTitle: String {
-        guard let p = preview else { return String(localized: "Continue") }
+        guard let p = preview else { return String(localized: "Check code") }
         return p.memberRole != nil ? String(localized: "Open trip") : String(localized: "Join trip")
     }
 
