@@ -46,7 +46,7 @@ struct TripView: View {
                         NavigationStack { PlanView(part: $planPart, openChecklist: { go(.checklist) }, day: $planDay).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.money", defaultValue: "Money", comment: "Trip tab bar: the budget and expenses"), systemImage: "banknote.fill", value: TripTab.money) {
-                        NavigationStack { BudgetView().keepsTabBar() }
+                        NavigationStack { BudgetView(openShopping: { go(.shopping) }).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.lists", defaultValue: "Lists", comment: "Trip tab bar: checklist, packing and shopping"), systemImage: "checklist", value: TripTab.lists) {
                         NavigationStack { ListsView(part: $listPart).keepsTabBar() }

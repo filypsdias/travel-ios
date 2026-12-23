@@ -224,6 +224,7 @@ struct DaysView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
         }
+        .refreshable { await model.refresh() }
     }
 
     /// Turns to the new plan's day.

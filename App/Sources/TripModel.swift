@@ -38,6 +38,12 @@ final class TripModel {
         } catch { self.error = error.localizedDescription }
     }
 
+    /// Pulling down anywhere in the trip: everything fresh, the budget too.
+    func refresh() async {
+        await load()
+        if budget != nil { await loadBudget() }
+    }
+
     func loadBudget() async {
         do { let b = try await service.budget(trip: id); if let c = b.currency { Fmt.currency = c }; budget = b } catch { self.error = error.localizedDescription }
     }
@@ -259,9 +265,13 @@ final class TripModel {
     }
     func toggle(shop: ShopItem) async {
         await run { let s = try await service.updateShopping(shop.id, ["bought": .bool(!shop.bought)]); withAnimation(Theme.spring) { full?.shopping = s } }
+        // What's bought counts as spent.
+        if budget != nil { await loadBudget() }
     }
     func deleteShopping(_ id: Int) async {
+        let bought = full?.shopping?.first { $0.id == id }?.bought == true
         await run { let s = try await service.deleteShopping(id); withAnimation { full?.shopping = s } }
+        if bought, budget != nil { await loadBudget() }
     }
 
     func setShopping(_ id: Int, _ body: Fields) async {

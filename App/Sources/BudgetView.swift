@@ -4,6 +4,7 @@ import TravelKit
 /// Budget in the trip's currency: an animated ring for the whole trip, one bar per category and the expense list.
 struct BudgetView: View {
     @Environment(TripModel.self) private var model
+    var openShopping: () -> Void = {}
     @State private var adding = false
     @State private var open: Expense?
     @State private var settings = false
@@ -42,6 +43,7 @@ struct BudgetView: View {
                         ForEach(b.categories.filter { ($0.budget ?? 0) > 0 || $0.spent > 0 }) { c in category(c) }
                     }
                     .card(radius: Theme.rLg)
+                    toBuy(ToBuy(model.full?.shopping ?? [], tripCurrency: b.currency ?? Fmt.currency))
                     if model.money != nil {
                         Button { alerts = true } label: { MoneyAlertsEntry() }.buttonStyle(.press).accessibilityIdentifier("moneyAlerts")
                     }
@@ -68,6 +70,7 @@ struct BudgetView: View {
                 ProgressView().padding(60)
             }
         }
+        .refreshable { await model.refresh(); await model.loadMoney() }
         .screenBackground()
         .navigationTitle("Budget")
         .toolbar { if model.canEdit { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addExpense") } }
@@ -78,6 +81,30 @@ struct BudgetView: View {
         .task { await model.loadMoney() }
         .task { me = try? await model.service.me().user.id }
         .task { await model.loadBudget(); withAnimation(.smooth(duration: 1.1).delay(0.15)) { appeared = true } }
+    }
+
+    /// The money the shopping list still needs, as on the web. It isn't spent yet, so it's apart from the ring.
+    @ViewBuilder func toBuy(_ t: ToBuy) -> some View {
+        if t.count > 0 {
+            Button(action: openShopping) {
+                HStack(spacing: 12) {
+                    Image(systemName: "bag.fill").foregroundStyle(Theme.blue).frame(width: 40, height: 40).background(Theme.soft, in: .circle)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Shopping list").font(Theme.title).foregroundStyle(Theme.ink)
+                        Text("\(t.count) still to buy").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        ForEach(t.sums) { Text(Fmt.money($0.amount, $0.currency)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink) }
+                    }
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                }
+                .contentShape(.rect)
+                .card(radius: Theme.rLg)
+            }
+            .buttonStyle(.press)
+            .accessibilityIdentifier("budgetToBuy")
+        }
     }
 
     @ViewBuilder func expenses(_ b: BudgetData) -> some View {

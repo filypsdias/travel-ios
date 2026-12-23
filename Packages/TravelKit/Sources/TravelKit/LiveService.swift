@@ -282,7 +282,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func headerOptions(trip: Int, query: String) async throws -> HeaderOptions {
         var q = URLComponents(); q.path = "/api/trips/\(trip)/header"
         if !query.trimmingCharacters(in: .whitespaces).isEmpty { q.queryItems = [URLQueryItem(name: "q", value: query)] }
-        return try await write("GET", q.string!, nil, as: HeaderOptions.self) // a search, never kept for offline
+        // A search, never kept for offline. The photo library can be slow, so it gets longer than other reads.
+        var req = request("GET", q.string!)
+        req.timeoutInterval = 40
+        return try Coders.decoder.decode(HeaderOptions.self, from: try await raw(req))
     }
     public func setHeader(trip: Int, file: String) async throws { try await write("PUT", "/api/trips/\(trip)/header", ["file": .string(file)]) }
     public func autoHeader(trip: Int) async throws { try await write("PUT", "/api/trips/\(trip)/header", ["auto": .bool(true)]) }

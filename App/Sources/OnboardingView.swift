@@ -3,8 +3,8 @@ import TravelKit
 
 /// The first-launch intro in the Perch style: a light page with an illustration on top, the plane mascot
 /// flying along a dotted path from page to page, and a left-aligned headline over one blue button.
-/// Ends with the account choices (or, when replayed, the planner). Signed out, the first page also offers
-/// Sign in, and Skip asks which of the two you want rather than assuming a new account.
+/// Ends with the account choices (or, when replayed, the planner). Signed out, Sign up is at the top of
+/// every page, with Sign in beside it on the first, and Skip asks which of the two you want rather than assuming a new account.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -99,7 +99,20 @@ struct OnboardingView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .tint(PairView.link)
                     .frame(minWidth: 44, minHeight: 44)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                     .accessibilityIdentifier("introHeaderSignIn")
+            }
+            if !signedIn && signupOpen {
+                Button { finish(.register) } label: {
+                    Text("Sign up").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .padding(.horizontal, 14).frame(minHeight: 36)
+                        .background(PairView.link, in: .capsule)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("introHeaderSignUp")
             }
         }
         .frame(minHeight: 44)

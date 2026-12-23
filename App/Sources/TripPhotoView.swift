@@ -12,7 +12,10 @@ struct TripPhotoView: View {
     @State private var loading = true
     @State private var failed: String?
     @State private var saving: String?
-    @State private var searched = false
+    /// What the list on screen answers; nil for the trip's own place.
+    @State private var searched: String?
+    /// The search running now. A newer one takes its place.
+    @State private var finding: Task<Void, Never>?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -35,7 +38,8 @@ struct TripPhotoView: View {
             }
             .overlay(alignment: .top) { ErrorBanner(message: Binding(get: { model.error }, set: { model.error = $0 })) }
             .disabled(saving != nil)
-            .task { await find(nil) }
+            .onAppear { if finding == nil { find(nil) } }
+            .onDisappear { finding?.cancel() }
         }
     }
 
@@ -47,7 +51,7 @@ struct TripPhotoView: View {
             TextField("Search Wikimedia Commons", text: $query)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
-                .onSubmit { Task { await find(query) } }
+                .onSubmit { find(query) }
                 .accessibilityIdentifier("headerSearch")
             if loading { ProgressView().controlSize(.small) }
         }
@@ -80,9 +84,14 @@ struct TripPhotoView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("From Wikimedia Commons").font(Theme.title).foregroundStyle(Theme.ink)
             if let failed {
-                Text(failed).font(Theme.small).foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(failed).font(Theme.small).foregroundStyle(Theme.muted)
+                    Button("Try again") { find(searched) }
+                        .buttonStyle(.bordered).controlSize(.large)
+                        .accessibilityIdentifier("headerRetry")
+                }
             } else if options.isEmpty && !loading {
-                Text(searched ? "No landscape photos for “\(query)”. Try a landmark or a neighbourhood." : "No photos found for this trip yet. Search for a place.")
+                Text(searched != nil ? "No landscape photos for “\(searched ?? "")”. Try a landmark or a neighbourhood." : "No photos found for this trip yet. Search for a place.")
                     .font(Theme.small).foregroundStyle(Theme.muted)
             } else if options.isEmpty {
                 LazyVGrid(columns: columns, spacing: 14) { ForEach(0..<4, id: \.self) { _ in tile(path: nil, on: false, busy: false) } }
@@ -151,15 +160,25 @@ struct TripPhotoView: View {
         }
     }
 
-    func find(_ q: String?) async {
+    /// Photos for what was typed, or (nil, or nothing typed) for the trip's place.
+    func find(_ typed: String?) {
+        let q = typed?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        finding?.cancel()
         loading = true; failed = nil
-        defer { loading = false }
-        do {
-            let r = try await model.headerOptions(q ?? "")
-            withAnimation(Theme.spring) { options = r.options }
-            if q == nil { query = r.query } else { searched = true }
-        } catch {
-            failed = String(localized: "Couldn't search Wikimedia Commons: \(error.localizedDescription)")
+        searched = q.isEmpty ? nil : q
+        finding = Task {
+            do {
+                let r = try await model.headerOptions(q)
+                guard !Task.isCancelled else { return }
+                withAnimation(Theme.spring) { options = r.options }
+                // The place it looked for, unless they already started typing.
+                if q.isEmpty, query.isEmpty { query = r.query }
+            } catch {
+                guard !Task.isCancelled else { return }
+                failed = (error as? APIError)?.reason == "photos_busy" ? String(localized: "Photo search is busy right now. Try again in a moment.")
+                    : String(localized: "Couldn't search Wikimedia Commons: \(error.localizedDescription)")
+            }
+            loading = false
         }
     }
 
