@@ -52,7 +52,7 @@ targets:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryUsageDescription: Tripola adds the photos you pick to your trip and attaches document scans.
-        NSCameraUsageDescription: Tripola uses the camera when you take a profile picture.
+        NSCameraUsageDescription: Tripola uses the camera when you take a profile picture or a photo of your clothes.
         NSFaceIDUsageDescription: Tripola uses Face ID to unlock the app when you turn on the lock in Account.
         ITSAppUsesNonExemptEncryption: false
         KeychainGroup: $(AppIdentifierPrefix)com.filypsdias.tripola.shared

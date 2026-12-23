@@ -6,7 +6,7 @@ import Foundation
 /// goes to the section it is about. `tripId` is nil once they are no longer on the trip.
 public struct InboxItem: Codable, Sendable, Hashable, Identifiable {
     public var id: Int
-    /// changes, joined, invited, countdown, travelday, proactive, flight-…, test.
+    /// changes, joined, invited, countdown, travelday, proactive, flight-…, price-watch, test.
     public var type: String
     public var title: String
     public var body: String
@@ -32,6 +32,8 @@ public struct InboxItem: Codable, Sendable, Hashable, Identifiable {
 
     /// For proactive pushes: weather, gaps or morning.
     public var kind: String? { if case .string(let s)? = data?["kind"] { return s }; return nil }
+    /// For price alerts: the route it is about.
+    public var watchId: Int? { (data?["watch_id"] ?? data?["watchId"])?.number.map { Int($0) } }
     public var created: Date? { Fmt.instant(createdAt) }
     public var expires: Date? { Fmt.instant(expiresAt) }
 }

@@ -16,6 +16,8 @@ struct ReviewView: View {
     @State private var error: String?
     @State private var making = false
     @State private var appeared = false
+    @State private var asking = false
+    @State private var sharing = false
 
     var body: some View {
         NavigationStack {
@@ -41,10 +43,15 @@ struct ReviewView: View {
                 }
                 if let r = review, r.status != "none" {
                     ToolbarItem(placement: .topBarTrailing) {
-                        ShareLink(item: shareText(r)) { Image(systemName: "square.and.arrow.up") }.accessibilityIdentifier("shareReview")
+                        Button { sharing = true } label: { Image(systemName: "square.and.arrow.up") }
+                            .accessibilityLabel("Share a copy").accessibilityIdentifier("shareReview")
                     }
                 }
             }
+            .sheet(isPresented: $asking) {
+                if let r = review { ReviewOptions(review: r) { notes, family in Task { await make(notes: notes, family: family) } } }
+            }
+            .sheet(isPresented: $sharing) { if let r = review { ReviewCopy(review: r, title: title) } }
             .task { await load() }
         }
     }
@@ -56,14 +63,17 @@ struct ReviewView: View {
         } catch { self.error = error.localizedDescription }
     }
 
-    func make() async {
+    func make(notes: Bool, family: Bool) async {
         making = true
         defer { making = false }
         do {
-            let r = try await service.makeReview(trip: tripId)
+            let r = try await service.makeReview(trip: tripId, notes: notes, family: family)
             withAnimation(Theme.spring) { review = r }
             appeared = true
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            // The server keeps the review people already had when the new words don't come.
+            if review?.ai != nil, (error as? APIError)?.status == 502 { self.error = String(localized: "The new summary couldn't be written. Your previous review is unchanged.") } else { self.error = error.localizedDescription }
+        }
     }
 
     // MARK: - Hero
@@ -103,8 +113,9 @@ struct ReviewView: View {
                        title: r.ended ? "No review yet" : "Not over yet",
                        text: r.ended ? "A look back at the days, places, photos and spending, with a short summary written by AI. It's made once and saved for everyone on the trip."
                                      : "The review is made the day after the trip ends.")
+            if r.ended, let a = r.available { ReviewAvailable(available: a).padding(.bottom, 14) }
             if r.ended && canEdit {
-                Button { Task { await make() } } label: {
+                Button { asking = true } label: {
                     HStack(spacing: 8) {
                         if making { ProgressView().tint(.white) } else { Image(systemName: "sparkles") }
                         Text(making ? "Writing…" : "Make the review")
@@ -171,7 +182,7 @@ struct ReviewView: View {
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
                 if canEdit && r.ended && (r.regenerationsLeft > 0 || r.ai == nil) {
-                    Button { Task { await make() } } label: {
+                    Button { asking = true } label: {
                         HStack(spacing: 5) {
                             if making { ProgressView().controlSize(.mini) } else { Image(systemName: "arrow.clockwise") }
                             Text(r.ai == nil ? "Try again" : "Regenerate")
@@ -420,15 +431,6 @@ struct ReviewView: View {
 
     func snapshotNote(_ r: TripReview) -> String {
         String(localized: "Saved on \(Fmt.short(r.generatedAt)). Later changes to the trip don't change this review.")
-    }
-
-    /// What Share sends: the story and the shape of the trip, never amounts or names of who paid.
-    func shareText(_ r: TripReview) -> String {
-        var parts = [r.trip?.title ?? title]
-        if let t = r.trip { parts[0] += " · " + Fmt.range(t.startDate, t.endDate) }
-        if let s = r.ai?.summary { parts.append(s) }
-        if let route = r.route, !route.isEmpty { parts.append(route.map(\.name).joined(separator: " → ")) }
-        return parts.joined(separator: "\n\n")
     }
 }
 

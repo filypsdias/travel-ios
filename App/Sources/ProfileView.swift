@@ -364,16 +364,18 @@ struct PictureSheet: View {
     }
 }
 
-/// The camera, for "Take photo".
+/// The camera, for "Take photo": the front one with a square crop for a picture of the person, else the back one.
 struct CameraPicker: UIViewControllerRepresentable {
+    var front = true
+    var editing = true
     var picked: (UIImage?) -> Void
     @Environment(\.dismiss) private var dismiss
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let c = UIImagePickerController()
         c.sourceType = .camera
-        c.cameraDevice = .front
-        c.allowsEditing = true
+        c.cameraDevice = front ? .front : .rear
+        c.allowsEditing = editing
         c.delegate = context.coordinator
         return c
     }
