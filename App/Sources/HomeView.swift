@@ -200,19 +200,30 @@ struct HomeView: View {
     var header: some View {
         HStack(alignment: .center, spacing: 10) {
             Menu {
-                Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
-                if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
-                Button("Profile", systemImage: "person.crop.circle") { profile = true }
-                    .accessibilityIdentifier("openProfile")
-                Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
-                Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
-                Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
-                Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
-                Button("Account and data", systemImage: "person.text.rectangle") { account = true }
-                    .accessibilityIdentifier("openAccount")
-                Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    Task { await app.signOut() }
-                }.accessibilityIdentifier("walletSignOut")
+                Section {
+                    Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
+                    if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
+                    Button("Profile and photo", systemImage: "person.crop.circle") { profile = true }
+                        .accessibilityIdentifier("openProfile")
+                    Button("Settings and data", systemImage: "gearshape") { account = true }
+                        .accessibilityIdentifier("openAccount")
+                    Menu {
+                        Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
+                    } label: {
+                        Label("Help and intro", systemImage: "questionmark.circle")
+                    }
+                    .accessibilityIdentifier("openHelp")
+                }
+                Section {
+                    Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
+                    Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
+                    Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
+                }
+                Section {
+                    Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                        Task { await app.signOut() }
+                    }.accessibilityIdentifier("walletSignOut")
+                }
             } label: {
                 Group {
                     if let picture = app.userPicture, picture.kind != "initials" {

@@ -82,7 +82,7 @@ final class WalkthroughTests: XCTestCase {
     func openAccount() -> Bool {
         guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
         pause(0.8)
-        return tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier == 'openAccount' OR label == 'Account and data'")).firstMatch, timeout: 3)
+        return tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier == 'openAccount' OR label == 'Settings and data'")).firstMatch, timeout: 3)
     }
 
     /// The share sheet's own Close button, or a tap on the dimmed area above it.
