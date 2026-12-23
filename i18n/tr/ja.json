@@ -742,5 +742,6 @@
  "Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.": "旅行の場所・日程・天気からのアイデア：パスポート、ビザ、服装など。承認するまでリストには追加されません。",
  "Accepted %lld suggestions": {
   "other": "%lld件の提案を承認しました"
- }
+ },
+ "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": "現在、AI機能は停止しています。その他の機能は通常どおり使えます。旅行の設定 → AI設定で自分のAIを接続すれば、そちらも使えます。"
 }

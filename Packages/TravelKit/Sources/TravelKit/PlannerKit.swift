@@ -83,6 +83,8 @@ public struct PlanJob: Codable, Sendable {
     public var code: String?
     /// The trip brief as it stands while the days are drafted (the picks just sent), before `result` is there.
     public var brief: PlanBrief?
+    /// Refused for want of a plan (http 402).
+    public var need: PlanNeed?
 
     public init(job: String, status: String, progress: Progress? = nil, result: PlanReply? = nil, error: String? = nil, http: Int? = nil, code: String? = nil, brief: PlanBrief? = nil) {
         self.job = job; self.status = status; self.progress = progress; self.result = result; self.error = error; self.http = http; self.code = code; self.brief = brief
@@ -94,7 +96,7 @@ public struct PlanJob: Codable, Sendable {
     /// The failure as the error the app shows (like the same answer from a normal request); also a "done" without its reply.
     public var failure: APIError? {
         guard status == "failed" || (done && result == nil) else { return nil }
-        return APIError(status: http ?? 500, message: error ?? Fmt.text("The planner hit a problem. Try again."), reason: code)
+        return APIError(status: http ?? 500, message: need.flatMap(PlanNeed.words) ?? error ?? Fmt.text("The planner hit a problem. Try again."), reason: code, plan: need)
     }
 
     public init(from decoder: Decoder) throws {

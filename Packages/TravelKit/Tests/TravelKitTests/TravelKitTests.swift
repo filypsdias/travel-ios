@@ -1111,6 +1111,9 @@ final class MockURL: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) private static var _last: URLRequest?
     nonisolated(unsafe) private static var _lastBody: Data?
     nonisolated(unsafe) private static var queued: [(Int, Data)] = []
+    /// No connection: every request fails.
+    nonisolated(unsafe) private static var _fail = false
+    static var fail: Bool { get { lock.lock(); defer { lock.unlock() }; return _fail } set { lock.lock(); _fail = newValue; lock.unlock() } }
 
     static func reply(_ code: Int, _ json: String) { lock.lock(); status = code; body = Data(json.utf8); queued = []; lock.unlock() }
     /// Answers the next request with this one, before the canned reply (call after `reply`).
@@ -1122,6 +1125,7 @@ final class MockURL: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        if Self.fail { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
         // URLSession hands the body over as a stream.
         var sent = request.httpBody
         if sent == nil, let stream = request.httpBodyStream {

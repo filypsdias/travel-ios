@@ -8,6 +8,12 @@ public protocol TravelService: Sendable {
     var isDemo: Bool { get }
     func me() async throws -> Me
     func trips() async throws -> [TripSummary]
+    /// The person's plans and what's for sale (Billing.swift).
+    func billing() async throws -> Billing
+    /// Puts an unused Trip Pass on a trip.
+    func usePass(_ purchase: Int, trip: Int) async throws -> Billing
+    func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID
+    func applePurchase(transaction: String, renewal: String?) async throws -> Billing
     func trip(_ id: Int) async throws -> TripFull
     func createTrip(_ body: Body) async throws -> Int
     /// A post shared from another app: what it's about and the trip it fits. Saves nothing; `useAI: false` skips the AI.
@@ -204,7 +210,9 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public var message: String
     /// The server's short code for some refusals (for example "no_email"), so the app can say it in the phone's language.
     public var reason: String?
-    public init(status: Int, message: String, reason: String? = nil) { self.status = status; self.message = message; self.reason = reason }
+    /// Refused for want of a plan (402): what was refused and what would help.
+    public var plan: PlanNeed?
+    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
     /// An AI feature was refused because the person hasn't turned on AI features yet.
