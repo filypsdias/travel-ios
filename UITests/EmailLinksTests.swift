@@ -18,9 +18,9 @@ final class EmailLinksTests: XCTestCase {
         add(a)
     }
 
-    func launch(_ language: String, _ locale: String, link: String? = nil) {
+    func launch(_ language: String, _ locale: String, link: String? = nil, extra: [String] = []) {
         lang = language
-        app.launchArguments = ["-intro", "-mockAuth", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + (link.map { ["-openLink", $0] } ?? [])
+        app.launchArguments = ["-intro", "-mockAuth", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + (link.map { ["-openLink", $0] } ?? []) + extra
         app.launch()
     }
 
@@ -29,7 +29,7 @@ final class EmailLinksTests: XCTestCase {
             launch(language, locale)
             XCTAssertTrue(app.buttons["introNext"].waitForExistence(timeout: 15), "No intro")
             for _ in 0..<3 { app.buttons["introNext"].tap(); Thread.sleep(forTimeInterval: 1) }
-            XCTAssertTrue(app.buttons["introSignIn"].waitForExistence(timeout: 8), "No I have an account")
+            XCTAssertTrue(app.buttons["introSignIn"].waitForExistence(timeout: 8), "No Sign in on the last page")
             app.buttons["introSignIn"].tap()
             XCTAssertTrue(app.buttons["signInWithApple"].waitForExistence(timeout: 8), "No Sign in with Apple")
             let google = app.buttons["signInWithGoogle"]
@@ -37,6 +37,45 @@ final class EmailLinksTests: XCTestCase {
             XCTAssertEqual(google.label, language == "en" ? "Continue with Google" : "Continuar com o Google")
             XCTAssertGreaterThan(google.frame.minY, app.buttons["signInWithApple"].frame.minY, "Google sits under Apple")
             Thread.sleep(forTimeInterval: 1); shot("apple-sign-in")
+            app.terminate()
+        }
+    }
+
+    func testSkipAndHeaderSignIn() {
+        for (language, locale) in [("en", "en_US"), ("de", "de_DE")] {
+            launch(language, locale)
+            XCTAssertTrue(app.buttons["introHeaderSignIn"].waitForExistence(timeout: 15), "No Sign in on the first page")
+            Thread.sleep(forTimeInterval: 1); shot("intro-sign-in")
+            app.buttons["introSkip"].tap()
+            XCTAssertTrue(app.buttons["choiceSignIn"].waitForExistence(timeout: 8), "Skip offers the account choice")
+            XCTAssertTrue(app.buttons["choiceCreate"].exists)
+            XCTAssertFalse(app.textFields["regName"].exists, "Skip doesn't assume a new account")
+            Thread.sleep(forTimeInterval: 1); shot("account-choice")
+            app.buttons["choiceBack"].tap()
+            XCTAssertTrue(app.buttons["introSkip"].waitForExistence(timeout: 8), "Back to the tour")
+            app.buttons["introSkip"].tap()
+            XCTAssertTrue(app.buttons["choiceCreate"].waitForExistence(timeout: 8))
+            app.buttons["choiceCreate"].tap()
+            XCTAssertTrue(app.textFields["regName"].waitForExistence(timeout: 8), "Create account form")
+            app.terminate()
+            launch(language, locale)
+            XCTAssertTrue(app.buttons["introHeaderSignIn"].waitForExistence(timeout: 15))
+            app.buttons["introHeaderSignIn"].tap()
+            XCTAssertTrue(app.buttons["forgotPassword"].waitForExistence(timeout: 8), "Sign-in form")
+            app.terminate()
+        }
+    }
+
+    func testSignUpClosed() {
+        for (language, locale) in [("en", "en_US"), ("de", "de_DE")] {
+            launch(language, locale, extra: ["-signupClosed"])
+            XCTAssertTrue(app.buttons["introSkip"].waitForExistence(timeout: 15))
+            Thread.sleep(forTimeInterval: 2)
+            app.buttons["introSkip"].tap()
+            XCTAssertTrue(app.staticTexts["signupClosed"].waitForExistence(timeout: 8), "Skip goes straight to sign-in")
+            XCTAssertFalse(app.buttons["segRegister"].exists, "No registration tab")
+            XCTAssertFalse(app.buttons["toRegister"].exists)
+            Thread.sleep(forTimeInterval: 1); shot("sign-up-closed")
             app.terminate()
         }
     }
