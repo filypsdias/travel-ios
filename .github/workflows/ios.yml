@@ -37,7 +37,8 @@ jobs:
   app:
     name: Build, UI test and record (iPhone simulator)
     runs-on: macos-26
-    timeout-minutes: 60
+    # The screen tests alone take about 55 minutes: at 60 a passing run was stopped while uploading its screenshots.
+    timeout-minutes: 100
     env:
       FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) || startsWith(github.ref, 'refs/tags/v') || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
     steps:
