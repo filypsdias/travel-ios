@@ -196,6 +196,8 @@ struct ExpenseForm: View {
         _payment = State(initialValue: expense?.payment ?? "card")
         _date = State(initialValue: Fmt.date(expense?.date) ?? Date())
     }
+    /// The server adds 3.5% IOF to card and cash purchases in dollars.
+    var hasIOF: Bool { payment != "other" }
 
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
     var value: Double? { Amount.parse(amount) }
@@ -232,7 +234,11 @@ struct ExpenseForm: View {
                         .accessibilityIdentifier("expensePayment")
                     }
                     if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
-                        Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                        if hasIOF {
+                            Text("≈ \(Fmt.money(a * r * 1.035)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
+                        } else {
+                            Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                        }
                     }
                 }
                 if let info, let draft = Binding($split) { SplitEditor(info: info, me: me, draft: draft, amount: value ?? 0, currency: currency) }
