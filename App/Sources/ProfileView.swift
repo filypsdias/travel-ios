@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import AVFoundation
 import TravelKit
 
 // The profile (server src/profile.mjs): the picture, name and travel numbers, About you, the account, and Sign out.
@@ -104,6 +105,8 @@ struct ProfileView: View {
     @State private var error: String?
     @State private var editing = false
     @State private var choosing = false
+    /// The picture was just removed: say so under the initials that replaced it.
+    @State private var removed = false
 
     var user: User? { info?.user }
 
@@ -177,6 +180,18 @@ struct ProfileView: View {
             .padding(.bottom, 4)
             Text(verbatim: user?.name ?? app.userName).font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
+            Button("Change picture") { choosing = true }
+                .font(.system(size: 15, weight: .semibold))
+                .buttonStyle(.borderless)
+                .frame(minHeight: 44)
+                .disabled(info == nil)
+                .accessibilityIdentifier("profileChangePicture")
+            if removed {
+                Label("Picture removed. Your initials are visible.", systemImage: "checkmark.circle")
+                    .font(Theme.small).foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("pictureRemoved")
+            }
             if let line = subtitle {
                 Text(verbatim: line).font(.system(size: 14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             }
@@ -251,6 +266,7 @@ struct ProfileView: View {
     }
 
     func saved(_ p: ProfileInfo) {
+        if let was = info?.user.picture?.kind { removed = was != "initials" && p.user.picture?.kind == "initials" }
         info = p
         app.userName = p.user.name
         app.userPicture = p.user.picture
@@ -269,7 +285,12 @@ struct PictureSheet: View {
     @State private var avatars = false
     @State private var busy = false
     @State private var error: String?
+    @State private var cameraDenied = false
+    @State private var confirmingInitials = false
+    @Environment(\.openURL) private var openURL
 
+    /// UI tests (-cameraDenied): the simulator has no camera to refuse.
+    static var testDenied: Bool { ProcessInfo.processInfo.arguments.contains("-cameraDenied") }
     var kind: String { info.user.picture?.kind ?? "initials" }
 
     var body: some View {
@@ -278,10 +299,28 @@ struct PictureSheet: View {
                 Section {
                     HStack { Spacer(); PersonAvatar(picture: info.user.picture, name: info.user.name, size: 84); Spacer() }
                         .listRowBackground(Color.clear)
+                } footer: {
+                    Text("People on your trips see your picture. Photos are cropped to a circle and made smaller before they're saved.")
+                }
+                if cameraDenied {
+                    Section {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("Camera unavailable", systemImage: "exclamationmark.circle.fill")
+                                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.red)
+                            Text("To take a photo, allow camera access in iPhone Settings. Your picture hasn't changed.")
+                                .font(Theme.small).foregroundStyle(Theme.ink)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("cameraDenied")
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                        .accessibilityIdentifier("cameraSettings")
+                    }
                 }
                 Section {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button { camera = true } label: { option("camera.fill", Theme.blue, "Take photo") }
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) || Self.testDenied {
+                        Button { Task { await takePhoto() } } label: { option("camera.fill", Theme.blue, "Take photo") }
                             .accessibilityIdentifier("pictureCamera")
                     }
                     PhotosPicker(selection: $item, matching: .images) { option("photo.on.rectangle", Color(hex: 0x30B158), "Choose from library") }
@@ -290,21 +329,11 @@ struct PictureSheet: View {
                         option("face.smiling", Color(hex: 0xFF9F0A), "Pick an avatar", detail: String(localized: "\(Picture.avatars.count) avatars"))
                     }
                     .accessibilityIdentifier("pictureAvatar")
-                    Button { Task { await run { try await service.useInitials() } } } label: {
-                        option("textformat", Color(hex: 0x8E8E93), "Use my initials")
+                    Button { confirmingInitials = true } label: {
+                        option("textformat", Color(hex: 0x8E8E93), kind == "initials" ? "Use my initials" : "Remove and use initials")
                     }
                     .disabled(kind == "initials")
                     .accessibilityIdentifier("pictureInitials")
-                } footer: {
-                    Text("People on your trips see your picture. Photos are cropped to a circle and made smaller before they're saved.")
-                }
-                if kind != "initials" {
-                    Section {
-                        Button(role: .destructive) { Task { await run { try await service.useInitials() } } } label: {
-                            Text("Remove picture").frame(maxWidth: .infinity)
-                        }
-                        .accessibilityIdentifier("pictureRemove")
-                    }
                 }
                 if busy || error != nil {
                     Section {
@@ -314,6 +343,7 @@ struct PictureSheet: View {
                 }
             }
             .disabled(busy)
+            .navigationDestination(isPresented: $confirmingInitials) { initialsPreview }
             .navigationTitle("Profile picture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -336,6 +366,52 @@ struct PictureSheet: View {
         }
         .presentationDetents([.large])
         .accessibilityIdentifier("photoSheet")
+    }
+
+    /// What removing the picture leaves, before it happens.
+    var initialsPreview: some View {
+        List {
+            Section {
+                VStack(spacing: 12) {
+                    Text("Use initials instead?").font(.system(size: 22, weight: .bold)).foregroundStyle(Theme.ink)
+                    Text("People on your trips will see this.").font(Theme.small).foregroundStyle(Theme.muted)
+                    PersonAvatar(picture: Picture(kind: "initials", initials: Picture.initials(info.user.name), color: info.user.picture?.color), name: info.user.name, size: 104)
+                        .padding(.vertical, 8)
+                    Text("Your current picture will be removed.").font(Theme.small).foregroundStyle(Theme.ink)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
+            Section {
+                Button(role: .destructive) { Task { await run { try await service.useInitials() } } } label: {
+                    Text("Remove and use initials").frame(maxWidth: .infinity)
+                }
+                .accessibilityIdentifier("pictureRemove")
+                Button { confirmingInitials = false } label: { Text("Cancel").fontWeight(.semibold).frame(maxWidth: .infinity) }
+                    .accessibilityIdentifier("initialsCancel")
+            }
+            if busy || error != nil {
+                Section {
+                    if busy { HStack { ProgressView(); Text("Saving…").foregroundStyle(Theme.muted) } }
+                    if let error { Label(error, systemImage: "exclamationmark.circle.fill").font(Theme.small).foregroundStyle(Theme.red) }
+                }
+            }
+        }
+        .disabled(busy)
+        .navigationTitle("Profile picture")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The camera if iOS allows it (asking the first time); otherwise say how to allow it and leave the picture alone.
+    func takePhoto() async {
+        if Self.testDenied { withAnimation { cameraDenied = true }; return }
+        let allowed: Bool = switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: true
+        case .notDetermined: await AVCaptureDevice.requestAccess(for: .video)
+        default: false
+        }
+        if allowed { camera = true } else { withAnimation { cameraDenied = true } }
     }
 
     func option(_ symbol: String, _ tint: Color, _ title: LocalizedStringKey, detail: String? = nil) -> some View {
