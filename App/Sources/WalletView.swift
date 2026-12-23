@@ -24,6 +24,23 @@ enum Wallet {
         return upcoming + past
     }
 
+    /// From this many trips the wallet offers a search.
+    static let searchFrom = 4
+
+    /// Trips whose dates include today. A trip without dates is never one of them.
+    static func happening(_ trips: [TripSummary], today: String = Fmt.today()) -> [TripSummary] {
+        trips.filter { t in
+            guard let start = t.startDate else { return false }
+            return start <= today && today <= (t.endDate ?? start)
+        }
+    }
+
+    /// Matches the trip's name or cities, ignoring case and accents. An empty search matches everything.
+    static func matches(_ t: TripSummary, _ query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return q.isEmpty || [t.title, t.destinations ?? "", t.passRoute.toCity ?? ""].contains { $0.localizedStandardContains(q) }
+    }
+
     static var monthYear: DateFormatter { Fmt.formatter(template: "MMMyyyy") }
 
     /// The pass's small line: dates, past, or whose trip it is.
@@ -765,4 +782,73 @@ struct PassShareSheet: View {
 
 extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
+}
+
+/// A trip in a list: name, dates and, for someone else's trip, whose it is.
+struct TripChoiceRow: View {
+    var trip: TripSummary
+
+    var detail: String {
+        let dates = Fmt.tripDates(trip.startDate, trip.endDate, month: trip.month)
+        let owner = trip.role == .owner ? "" : trip.members?.first.map { String(localized: "\($0)'s trip") } ?? ""
+        return [dates, owner].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 10).fill(Covers.gradient(seed: trip.id)).frame(width: 36, height: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(trip.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(2)
+                if !detail.isEmpty { Text(detail).font(Theme.small).foregroundStyle(Theme.muted) }
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        }
+        .frame(minHeight: 44)
+        .padding(12)
+        .background(.white, in: .rect(cornerRadius: 18))
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Search the trips already on this iPhone by name or city, current and past apart. Works offline.
+struct FindTripSheet: View {
+    var trips: [TripSummary]
+    var pick: (TripSummary) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        NavigationStack {
+            let found = trips.filter { Wallet.matches($0, query) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 9) {
+                    if found.isEmpty { EmptyState(symbol: "magnifyingglass", title: "No trips found", text: "Try another name or city.") }
+                    section("Current and upcoming", found.filter { !Wallet.isPast($0) })
+                    section("Past", found.filter { Wallet.isPast($0) })
+                }
+                .padding(20)
+            }
+            .screenBackground()
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Trip name or city"))
+            .autocorrectionDisabled()
+            .navigationTitle("Find a trip")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+    }
+
+    @ViewBuilder func section(_ title: LocalizedStringKey, _ list: [TripSummary]) -> some View {
+        if !list.isEmpty {
+            Text(title).textCase(.uppercase).font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
+                .padding(.top, 8)
+            ForEach(list) { t in
+                Button { pick(t) } label: { TripChoiceRow(trip: t) }
+                    .buttonStyle(.press)
+                    .accessibilityIdentifier("found-\(t.id)")
+            }
+        }
+    }
 }
