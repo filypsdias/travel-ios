@@ -4,6 +4,7 @@ import TravelKit
 /// Ask AI about the trip. Suggestions come back as cards; nothing changes until you tap Apply.
 struct AskView: View {
     @Environment(TripModel.self) private var model
+    var openMoney: () -> Void = {}
     @State private var text = ""
     @State private var thinking = false
     @FocusState private var focused: Bool
@@ -14,6 +15,7 @@ struct AskView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    AskMoneyCard(openMoney: openMoney)
                     if model.chat.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Image(systemName: "sparkles").font(.system(size: 30)).foregroundStyle(Theme.blue).symbolEffect(.breathe)
@@ -47,7 +49,7 @@ struct AskView: View {
         .navigationTitle("Ask AI")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if !model.chat.isEmpty { Button("Clear") { withAnimation { model.chat = [] } } }
+            if !model.chat.isEmpty { Button("Clear") { withAnimation { model.chat = []; model.costTests = [] } } }
         }
         .safeAreaInset(edge: .bottom) { inputBar }
     }

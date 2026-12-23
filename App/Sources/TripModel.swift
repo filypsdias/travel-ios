@@ -11,6 +11,8 @@ final class TripModel {
     var error: String?
     var loading = false
     var chat: [ChatMessage] = []
+    /// Costs tried out on the Ask screen, kept until the trip is closed or the conversation cleared.
+    var costTests: [CostTest] = []
     /// The last Concierge decision, for Undo.
     var undo: UndoNote?
 

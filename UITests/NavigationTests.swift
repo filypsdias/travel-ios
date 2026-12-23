@@ -186,6 +186,35 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Ask: how much is left, then one more cost tried out and kept, with nothing recorded.
+    func testAskAboutMoney() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["askBalance"]), "How much is left")
+        XCTAssertTrue(app.descendants(matching: .any)["moneyLeft"].firstMatch.waitForExistence(timeout: 8), "The amount")
+        pause(1); shot("66-money-left")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["askAfford"]), "Can we afford it")
+        let more = app.buttons["affordMore"]
+        XCTAssertTrue(more.waitForExistence(timeout: 8), "A cost to try")
+        for _ in 0..<3 where !more.isHittable { app.swipeUp() }
+        more.tap(); more.tap()
+        pause(1); shot("67-afford")
+        let keep = app.buttons["keepTest"]
+        for _ in 0..<4 where !keep.isHittable { app.swipeUp() }
+        keep.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["costTest"].firstMatch.waitForExistence(timeout: 5), "Kept on the Ask screen")
+        pause(1); shot("68-kept")
+        app.terminate()
+    }
+
     /// Money › Balances: who owes whom, settled and undone. Then a dinner split two ways, seen in the list, and deleted.
     func testSplitAndSettle() {
         lang = "en"

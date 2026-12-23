@@ -580,6 +580,8 @@ public struct BudgetData: Codable, Sendable {
     public var currency: String? = nil
     /// Who owes whom (Split.swift). nil from a server without it.
     public var split: SplitInfo? = nil
+    /// Booked plans that could be added as expenses.
+    public var offers: [BudgetOffer]? = nil
 }
 
 public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {
