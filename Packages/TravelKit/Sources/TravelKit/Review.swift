@@ -20,6 +20,16 @@ public struct TripReview: Codable, Sendable, Hashable {
     public var money: Money?
     public var people: [Person]?
     public var ai: AI?
+    /// What there is to write from (nil from an older server).
+    public var available: Available?
+
+    public struct Available: Codable, Sendable, Hashable {
+        public var days: Int
+        public var photos: Int
+        public var expenses: Int
+        public var notes: Int
+        public var children: Int
+    }
 
     public struct Trip: Codable, Sendable, Hashable {
         public var title: String

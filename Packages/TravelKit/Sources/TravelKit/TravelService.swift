@@ -125,7 +125,8 @@ public protocol TravelService: Sendable {
     /// The end-of-trip review, saved once on the server (status "none" until it's made).
     func review(trip: Int) async throws -> TripReview
     /// Make the review, or remake it (editors only, once the trip has ended; a few times at most).
-    func makeReview(trip: Int) async throws -> TripReview
+    /// The trip's notes and the children's moments go to the AI only when asked for here.
+    func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview
     /// Where a review photo's small picture lives (demo trips point at bundled pictures).
     func reviewPhoto(_ id: Int) -> String
 
@@ -163,6 +164,17 @@ public protocol TravelService: Sendable {
     func deletePriceWatch(_ id: Int) async throws
     /// 0–17, or nil for an adult.
     func setTravellerAge(_ id: Int, age: Int?) async throws -> [Traveller]
+
+    // Rest times and family places (Family.swift).
+    /// One rest per traveller and one for everyone: traveller_id (null = everyone), from, to, protect.
+    func setRest(trip: Int, _ body: Body) async throws -> FamilyTimes
+    func removeRest(trip: Int, id: Int) async throws -> FamilyTimes
+    /// New times somebody approved. Returns the moves that undo them. Bookings are refused.
+    func movePlans(trip: Int, _ moves: [PlanMove]) async throws -> [PlanMove]
+    /// Near the stay, or near a plan of the trip.
+    func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces
+    /// Added to a day as an idea.
+    func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
     func signOut() async
 
     /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.

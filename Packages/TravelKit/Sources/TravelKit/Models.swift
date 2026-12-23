@@ -469,6 +469,8 @@ public struct TripFull: Codable, Sendable {
     public var shopLists: [ShopList]?
     /// The trip's plan and what's left of it; nil while payments are off.
     public var plan: TripPlan? = nil
+    /// Rest times and the plans that overlap them (Family.swift); nil from a server without them.
+    public var family: FamilyTimes? = nil
 }
 
 // MARK: Sharing

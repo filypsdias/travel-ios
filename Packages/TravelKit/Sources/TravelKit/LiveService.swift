@@ -203,7 +203,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func deleteItem(_ id: Int) async throws { try await write("DELETE", "/api/items/\(id)", nil) }
 
     public func review(trip: Int) async throws -> TripReview { try await get("/api/trips/\(trip)/review", TripReview.self, key: "review-\(trip)") }
-    public func makeReview(trip: Int) async throws -> TripReview { try await write("POST", "/api/trips/\(trip)/review", as: TripReview.self) }
+    public func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview {
+        try await write("POST", "/api/trips/\(trip)/review", ["notes": .bool(notes), "family": .bool(family)], as: TripReview.self)
+    }
     public func budget(trip: Int) async throws -> BudgetData { try await get("/api/trips/\(trip)/budget", BudgetData.self, key: "budget-\(trip)") }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData { try await write("POST", "/api/trips/\(trip)/expenses", body, as: BudgetData.self) }
     public func deleteExpense(_ id: Int) async throws -> BudgetData { try await write("DELETE", "/api/expenses/\(id)", nil, as: BudgetData.self) }
