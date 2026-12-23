@@ -85841,6 +85841,64 @@
           }
         }
       }
+    },
+    "≈ %@ at today's rate, with 3.5%% IOF": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ pela cotação de hoje, com 3,5%% de IOF"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ à taxa de hoje, com 3,5%% de IOF"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ al cambio de hoy, con un 3,5%% de IOF"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ al cambio de hoy, con un 3,5%% de IOF"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ au taux du jour, avec 3,5 %% d’IOF"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ zum heutigen Kurs, inkl. 3,5 %% IOF"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@ al cambio di oggi, con IOF del 3,5%%"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@（本日のレート、IOF 3.5%%込み）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "≈ %@（按今日汇率，含 3.5%% IOF）"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

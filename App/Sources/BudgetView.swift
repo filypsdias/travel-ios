@@ -128,6 +128,11 @@ struct ExpenseForm: View {
     @State private var category = "food"
     @State private var payment = "card"
     @State private var date = Date()
+    /// Sent with every attempt from this form, so trying again after a lost reply doesn't add the expense twice.
+    @State private var once = UUID().uuidString
+    @State private var saving = false
+    /// The server adds 3.5% IOF to card and cash purchases in dollars.
+    var hasIOF: Bool { payment != "other" }
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
     var value: Double? { Amount.parse(amount) }
 
@@ -157,7 +162,11 @@ struct ExpenseForm: View {
                     .accessibilityIdentifier("expensePayment")
                 }
                 if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
-                    Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                    if hasIOF {
+                        Text("≈ \(Fmt.money(a * r * 1.035)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
+                    } else {
+                        Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                    }
                 }
             }
             .navigationTitle("New expense").navigationBarTitleDisplayMode(.inline)
@@ -165,13 +174,16 @@ struct ExpenseForm: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("cancelExpense") }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
+                        guard !saving else { return }
+                        saving = true
                         Task {
-                            let ok = await model.addExpense(["title": .string(title), "amount": .num(value),
+                            let ok = await model.addExpense(["title": .string(title), "amount": .num(value), "once": .string(once),
                                                              "currency": .string(currency), "category": .string(category), "date": .string(Fmt.ymd(date)), "payment": .string(payment)])
+                            saving = false
                             if ok { dismiss() }
                         }
                     }
-                    .disabled(title.isEmpty || value == nil)
+                    .disabled(saving || title.isEmpty || value == nil)
                     .accessibilityIdentifier("saveExpense")
                 }
             }
