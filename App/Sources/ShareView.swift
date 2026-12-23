@@ -462,6 +462,8 @@ struct PeopleView: View {
     @State private var confirmLeave = false
     @State private var handOver: Member?
     @State private var removing: Member?
+    /// nil offline, or on a server without them: then nothing about guests shows.
+    @State private var guests: GuestList?
     @FocusState private var emailFocused: Bool
     /// Off when this screen was opened from the code screen itself.
     var showsCodeLink = true
@@ -510,6 +512,7 @@ struct PeopleView: View {
                     Text("Tap someone's access to change it, make them owner or remove them.")
                         .font(Theme.small).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity).padding(.top, 22)
+                    if let list = Binding($guests) { GuestsSection(list: list).padding(.top, 26) }
                 } else if model.trip != nil {
                     Button("Leave trip") { confirmLeave = true }
                         .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.red)
@@ -529,6 +532,7 @@ struct PeopleView: View {
         .task {
             meId = try? await model.service.me().user.id
             if model.isOwner && showsCodeLink { code = try? await model.service.shareCode(trip: model.id) }
+            if model.isOwner { guests = try? await model.service.guests(trip: model.id) }
         }
         .confirmationDialog("Leave this trip?", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Leave trip", role: .destructive) {

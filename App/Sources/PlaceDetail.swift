@@ -34,7 +34,14 @@ enum MealLabel {
     }
 }
 
-/// ★ 4.6 (1,234) · $$ — stars only when the server sent a rating, never made up.
+extension PlaceInfo {
+    /// Whose score it is, for next to it. The demo's are invented and say so.
+    var ratingSourceName: String? {
+        switch ratingSource { case "google": "Google Maps"; case "demo": String(localized: "Example"); default: nil }
+    }
+}
+
+/// ★ 4.6 Google Maps · $$ — stars only when the server sent a rating, never made up, and with whose they are.
 struct RatingLine: View {
     var info: PlaceInfo?
 
@@ -47,6 +54,7 @@ struct RatingLine: View {
                     Text(verbatim: "★ \(stars)").foregroundStyle(Theme.ink)
                         .accessibilityLabel(Text("Rated \(stars)"))
                         .accessibilityIdentifier("placeRating")
+                    if let source = info?.ratingSourceName { Text(verbatim: source).font(.system(size: 12)).foregroundStyle(Theme.muted) }
                 }
                 if stars != nil && price != nil { Text(verbatim: "·").foregroundStyle(Theme.muted) }
                 if let price {

@@ -214,18 +214,14 @@ struct DayReview: View {
                 if let error { Section { Text(verbatim: error).font(Theme.small).foregroundStyle(Theme.red) } }
             }
             .tint(Theme.blue)
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 6) {
-                    if !can.isEmpty {
-                        Button { apply() } label: { Text("Move \(picked.count) plans").frame(maxWidth: .infinity) }
-                            .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
-                            .disabled(busy || picked.isEmpty)
-                            .accessibilityIdentifier("applyDay")
-                    }
-                    Button { dismiss() } label: { Text("Keep the original day").frame(maxWidth: .infinity, minHeight: 36) }
-                        .buttonStyle(.glass).accessibilityIdentifier("keepDay")
+            .bottomAction(on: .form) {
+                if !can.isEmpty {
+                    Button { apply() } label: { Text("Move \(picked.count) plans") }
+                        .disabled(busy || picked.isEmpty)
+                        .accessibilityIdentifier("applyDay")
                 }
-                .padding(.horizontal, 20).padding(.vertical, 10)
+                Button { dismiss() } label: { Text("Keep the original day") }
+                    .buttonStyle(.glass).accessibilityIdentifier("keepDay")
             }
             .navigationTitle("Review the day")
             .navigationBarTitleDisplayMode(.inline)
@@ -406,12 +402,10 @@ struct RestForm: View {
         }
         .tint(Theme.blue)
         .onChange(of: who) { _, new in age = people.first { $0.id == new }?.age }
-        .safeAreaInset(edge: .bottom) {
-            Button { save() } label: { Text("Save").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
+        .bottomAction(on: .form) {
+            Button { save() } label: { Text("Save").frame(minWidth: 96) }
                 .disabled(busy)
                 .accessibilityIdentifier("saveRest")
-                .padding(.horizontal, 20).padding(.vertical, 10)
         }
         .navigationTitle(rest == nil ? "Add a rest time" : "Edit rest time")
         .navigationBarTitleDisplayMode(.inline)

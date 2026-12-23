@@ -41,7 +41,7 @@ struct TripView: View {
                         NavigationStack { TodayView(go: go, askOpen: $askOpen, close: close).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.plan", defaultValue: "Plan", comment: "Trip tab bar: the days and the bookings"), systemImage: "map.fill", value: TripTab.plan) {
-                        NavigationStack { PlanView(part: $planPart).keepsTabBar() }
+                        NavigationStack { PlanView(part: $planPart) { go(.checklist) }.keepsTabBar() }
                     }
                     Tab(String(localized: "tab.money", defaultValue: "Money", comment: "Trip tab bar: the budget and expenses"), systemImage: "banknote.fill", value: TripTab.money) {
                         NavigationStack { BudgetView().keepsTabBar() }
@@ -76,7 +76,7 @@ struct TripView: View {
         }
         .environment(model)
         .sheet(isPresented: $askOpen) {
-            NavigationStack { AskView() }
+            NavigationStack { AskView(openMoney: { askOpen = false; go(.budget) }, openPacking: { askOpen = false; go(.packing) }) }
                 .environment(model)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))

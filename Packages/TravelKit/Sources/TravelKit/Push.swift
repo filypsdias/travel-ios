@@ -33,6 +33,8 @@ public enum PushRoute: Hashable, Sendable {
     case planner
     /// A push the server kept in the notifications inbox: its details, with Open in trip.
     case inbox(Int)
+    /// Not from a notification: a trip just made from inside another one, on one of its sections ("days", "concierge") or Today.
+    case made(Int, section: String?)
 
     /// From a notification's payload: the server's pushes carry `type` and `trip_id`; the phone's own flight alerts `tripId`.
     /// Trip cards (type weather, gaps or morning, with `card_id`) open the trip too; its Today shows the card.

@@ -10,6 +10,11 @@ struct TodayView: View {
     var close: () -> Void
     @State private var openItem: Item?
     @State private var pickingPhoto = false
+    @State private var reminding: Item?
+    @State private var moneyKind: MoneyAlerts.Kind?
+    @State private var closing = false
+    @State private var reviewing: ProactiveCard?
+    @State private var choosing = false
 
     var body: some View {
         if let full = model.full {
@@ -19,8 +24,20 @@ struct TodayView: View {
                     titleBlock(full)
                     countdown(full)
                     if PushCenter.shared.offer { NotifyOffer().padding(.horizontal, 20).transition(.opacity) }
-                    // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
-                    ProactiveFeed(go: go)
+                    if full.plan?.features.liveFlights != false {
+                        ForEach(FlightReminders.ahead(full.items, days: 3)) { f in
+                            Button { reminding = f } label: { FlightRemindersEntry(item: f, named: true) }.buttonStyle(.press).padding(.horizontal, 20)
+                                .accessibilityIdentifier("todayReminders-\(f.id)")
+                        }
+                    }
+                    if let m = model.money, model.isNear(m), !m.now(model.rate).isEmpty {
+                        MoneyNow(money: m, rate: model.rate) { moneyKind = $0 }.padding(.horizontal, 20)
+                    }
+                    if let c = model.closures, c.speaks {
+                        Button { closing = true } label: { ClosuresNow(closures: c) }.buttonStyle(.press).padding(.horizontal, 20).accessibilityIdentifier("closuresNow")
+                    }
+                    // Suggestions; after the countdown so the page still opens on the trip.
+                    ProactiveFeed(go: go, openDay: openDay, review: { reviewing = $0 }, choose: { choosing = true })
                     nextUp(full)
                     tiles(full)
                 }
@@ -36,12 +53,26 @@ struct TodayView: View {
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
             }
-            .refreshable { await model.load(); await model.loadCards() }
+            .refreshable { await model.load(); await model.loadCards(); await model.loadMoney(); await model.loadClosures() }
             .task { await model.loadCards() }
+            .task { await model.loadMoney() }
+            .task { await model.loadClosures(wait: true) }
+            .sheet(item: $moneyKind, onDismiss: { Task { await model.loadMoney() } }) { k in
+                MoneyAlertsView(model: model, first: k) { model.showBalances = $0; go(.budget) }
+            }
+            .sheet(isPresented: $closing) { ClosuresView(model: model, openDay: openDay) }
+            .sheet(item: $reviewing) { SuggestionView(model: model, card: $0, openDay: openDay) }
+            .sheet(isPresented: $choosing, onDismiss: { Task { await model.loadCards() } }) { SuggestionChoices(model: model, go: go) }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(item: $reminding) { f in
+                // The reminders close before the flight's page opens.
+                FlightRemindersView(model: model, item: f, edit: model.canEdit ? { Task { try? await Task.sleep(for: .milliseconds(600)); openItem = f } } : nil)
+            }
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
         }
     }
+
+    private func openDay(_ day: String) { model.showDay = day; go(.days) }
 
     func hero(_ full: TripFull) -> some View {
         let photos = Array(full.photos.prefix(3))

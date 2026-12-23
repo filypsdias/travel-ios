@@ -6,6 +6,7 @@ import TravelKit
 /// and a sliding pager of the day's plans.
 struct DaysView: View {
     @Environment(TripModel.self) private var model
+    var openChecklist: () -> Void
     @State private var day: String = ""
     @State private var camera: MapCameraPosition = .automatic
     @State private var progress: Double = 0
@@ -17,6 +18,7 @@ struct DaysView: View {
     /// The moves that undo the last change, kept while this screen is open.
     @State private var moved: (day: String, undo: [PlanMove])?
     @State private var undoing = false
+    @State private var finding = false
     @Namespace private var chipNS
 
     var body: some View {
@@ -56,11 +58,17 @@ struct DaysView: View {
                 }
             }
             .onAppear { if day.isEmpty { day = full.currentDay() ?? full.planDays.first ?? "" } }
+            .onChange(of: model.showDay, initial: true) { _, d in
+                guard let d else { return }
+                if full.planDays.contains(d) { day = d }
+                model.showDay = nil
+            }
             // QA F-71: run again when a plan's pin arrives (the server places it a few seconds after saving).
             .task(id: pins(full)) {
                 if let f = model.full { await flyRoute(f) }
             }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(isPresented: $finding) { FindPlaceView(model: model, day: day) { d in finding = false; withAnimation(Theme.spring) { day = d } } }
             .sheet(isPresented: $family) { FamilyView(model: model, day: day.hasPrefix("#") || day.isEmpty ? nil : day) }
             .sheet(isPresented: $reviewing) {
                 DayReview(model: model, day: day, conflicts: full.conflicts(on: day)) { undo in withAnimation(Theme.spring) { moved = (day, undo) } }
@@ -187,6 +195,13 @@ struct DaysView: View {
                     case .rest(let rest):
                         RestRow(rest: rest, full: full)
                     }
+                }
+                DayTasks(day: d, openChecklist: openChecklist).padding(.top, 8)
+                if model.canEdit, full.family != nil, !d.hasPrefix("#") {
+                    Button { finding = true } label: { FindPlaceEntry() }
+                        .buttonStyle(.press)
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("findPlace")
                 }
                 // Not there with a server that doesn't have family times yet.
                 if let times = full.family, model.canEdit || !times.rests.isEmpty {

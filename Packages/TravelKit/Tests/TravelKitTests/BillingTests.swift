@@ -59,6 +59,36 @@ final class BillingTests: XCTestCase {
         XCTAssertEqual(MockURL.last?.url?.path, "/api/billing/passes/1")
     }
 
+    func testSaysWhatAPlanMeansBeforePaying() async throws {
+        MockURL.reply(200, #"{"product":"trip_pass","amount_minor":2990,"currency":"BRL","interval":null,"trip":{"id":3,"title":"NY"},"blocked":{"code":"already_covered","via":"annual","until":"2028-01-01T00:00:00Z","mine":false,"by":"Ana"},"renews_at":null,"until":null}"#)
+        let q = try await live().billingQuote(product: PlanID.tripPass, trip: 3)
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/billing/quote")
+        XCTAssertEqual(MockURL.last?.url?.query, "product=trip_pass&trip_id=3")
+        XCTAssertEqual(q?.blocked, .init(code: "already_covered", until: "2028-01-01T00:00:00Z", mine: false, by: "Ana"))
+
+        MockURL.reply(200, #"{"product":"annual","interval":"year","trip":null,"blocked":null,"renews_at":"2027-12-23T10:00:00Z","until":null}"#)
+        let year = try await live().billingQuote(product: PlanID.annual, trip: nil)
+        XCTAssertEqual(MockURL.last?.url?.query, "product=annual")
+        XCTAssertEqual(year?.renewsAt, "2027-12-23T10:00:00Z"); XCTAssertNil(year?.blocked)
+
+        // A server that can't say yet, and one that refuses for another reason.
+        MockURL.reply(404, #"{"error":"Not found."}"#)
+        let none = try await live().billingQuote(product: PlanID.annual, trip: nil)
+        XCTAssertNil(none)
+        MockURL.reply(403, #"{"error":"Plans aren't available yet.","code":"feature_off"}"#)
+        do { _ = try await live().billingQuote(product: PlanID.annual, trip: nil); XCTFail("refused") } catch let e as APIError { XCTAssertEqual(e.status, 403) }
+    }
+
+    func testTheDemoNeverSellsATripTwice() {
+        var d = DemoPlans()
+        XCTAssertEqual(d.quote(product: PlanID.tripPass, trip: 1, tripEnds: "2028-01-20T23:59:59Z").until, "2028-01-20T23:59:59Z")
+        XCTAssertNotNil(d.quote(product: PlanID.annual, trip: nil, tripEnds: nil).renewsAt)
+        d.purchases = [Purchase(id: 1, product: PlanID.tripPass, provider: "apple", tripId: 1, status: "active", until: "2028-01-20T23:59:59Z")]
+        XCTAssertEqual(d.quote(product: PlanID.tripPass, trip: 1, tripEnds: nil).blocked?.code, "already_covered")
+        XCTAssertNil(d.quote(product: PlanID.tripPass, trip: 2, tripEnds: nil).blocked)
+        XCTAssertNil(d.quote(product: PlanID.annual, trip: nil, tripEnds: nil).blocked)
+    }
+
     func testAPlanNeededIsOfferedOnceThenRetried() async throws {
         let asked = Asked()
         PlanGate.shared.ask = { need in asked.add(need); return true }

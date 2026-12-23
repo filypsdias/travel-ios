@@ -160,6 +160,7 @@ struct BookingDetail: View {
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var choosingMaps = false
+    @State private var reminding = false
 
     var current: Item { model.full?.items.first { $0.id == item.id } ?? item }
 
@@ -194,6 +195,9 @@ struct BookingDetail: View {
                         ForEach(detailRows(item), id: \.0) { k, v in row("info.circle", k, v) }
                     }
                     .card(radius: Theme.rLg, padding: 0)
+                    if model.full?.plan?.features.liveFlights != false, !FlightReminders.ahead([item]).isEmpty {
+                        Button { reminding = true } label: { FlightRemindersEntry(item: item) }.buttonStyle(.press).accessibilityIdentifier("flightReminders")
+                    }
                     if let n = item.notes, !n.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Notes").font(Theme.title)
@@ -226,6 +230,10 @@ struct BookingDetail: View {
             }
             .safeAreaInset(edge: .bottom) { bottomBar(item) }
             .sheet(isPresented: $editing) { PlanForm(item: item, defaultDate: item.startDate).environment(model) }
+            .sheet(isPresented: $reminding) {
+                // The reminders close before the flight's form opens.
+                FlightRemindersView(model: model, item: item, edit: model.canEdit ? { Task { try? await Task.sleep(for: .milliseconds(600)); editing = true } } : nil)
+            }
             .confirmationDialog("Delete \(item.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { Task { await model.delete(item: item.id); dismiss() } }
             }

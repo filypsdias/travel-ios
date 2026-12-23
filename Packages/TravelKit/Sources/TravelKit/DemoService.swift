@@ -6,11 +6,25 @@ public actor DemoService: TravelService {
     public nonisolated var isDemo: Bool { true }
     var full: TripFull
     var budgetData: BudgetData
+    var split = DemoSplit()
+    var myPixKey: PixKey?
     var settings: AISettings
     var notifyPrefs = NotifyPrefs()
+    /// Each flight's own reminders, and those already checked in (FlightReminders.swift).
+    var flightChoices: [Int: FlightReminders.Choices] = [:]
+    var flightsCheckedIn: Set<Int> = []
+    /// Money alerts (MoneyAlerts.swift): the choices, and whether to show a made-up day over its target.
+    var moneyPrefs = MoneyAlerts.Prefs()
+    var moneySample = false
+    /// Holidays and closures (Closures.swift): whether to show the made-up ones, and the ones hidden.
+    var closureSample = false
+    var closuresHidden: Set<String> = []
     var pushPrefs = PushPrefs()
     var proactivePrefs = ProactivePrefs()
     var demoCards = DemoData.cards
+    var cardsOn = true
+    var cardsClash = false
+    var swapped: (out: [Item], added: [Int]) = ([], [])
     var demoInbox: [InboxItem]?
     var nextId = 1000
     var planned: [Int: TripFull] = [:]
@@ -41,11 +55,18 @@ public actor DemoService: TravelService {
     var closet = DemoWardrobe()
     /// Rest times (DemoFamily.swift): none until one is set.
     var rests: [RestTime] = []
+    /// Relatives following Alex's trip (Guests.swift), and trips Alex follows (UI tests: -guestTrips).
+    var relatives: [Guest] = []
+    var followed: [SharedTrip] = []
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false) {
+        closureSample = closures
+        if suggestions { demoCards.append(DemoData.fullDay); cardsClash = true }
         self.today = today
+        moneySample = moneyAlerts
+        if guestTrips { followed = Self.sampleFollowed }
         fares = DemoPriceWatch(today: today, sample: priceWatch)
         if plans || priceWatch { self.plans = DemoPlans() }
         if priceWatch { self.plans?.purchases = [DemoPriceWatch.addOn] }
@@ -103,6 +124,8 @@ public actor DemoService: TravelService {
     public func updateTrip(_ id: Int, _ body: Body) async throws {
         if let n = body["notes"]?.string { full.trip.notes = n }
         if let t = body["title"]?.string { full.trip.title = t }
+        if case .bool(let on) = body["split_on"] { split.on = on }
+        if let m = body["split_mode"]?.string.flatMap(SplitMode.init(rawValue:)) { split.mode = m }
         if let v = body["cover_photo_id"] {
             // One of the trip's own photos on the cover, or none: back to the automatic one (src/trips.mjs).
             if let pid = v.number.map(Int.init), let p = full.photos.first(where: { $0.id == pid }) {
@@ -163,17 +186,21 @@ public actor DemoService: TravelService {
     }
     public func deleteItem(_ id: Int) async throws { full.items.removeAll { $0.id == id } }
 
-    public func budget(trip: Int) async throws -> BudgetData { DemoStrings.apply(budgetData) }
+    public func budget(trip: Int) async throws -> BudgetData { demoBudget() }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData {
-        let amount = body["amount"]?.number ?? 0, cur = body["currency"]?.string ?? "BRL"
-        let brl = cur == "USD" ? amount * (full.fx?.rate ?? 5.4) * 1.035 : amount
-        let cat = body["category"]?.string ?? "other"
-        budgetData.expenses.insert(Expense(id: newId(), category: cat, title: body["title"]?.string ?? "Expense", date: body["date"]?.string, amount: amount, currency: cur, payment: body["payment"]?.string, brl: brl, notes: nil, createdByName: "Alex"), at: 0)
-        if let i = budgetData.categories.firstIndex(where: { $0.id == cat }) { budgetData.categories[i].spent += brl }
-        budgetData.totalSpent = (budgetData.totalSpent ?? 0) + brl
-        return budgetData
+        let m = Self.money(body, rate: full.fx?.rate ?? 5.4)
+        var e = Expense(id: newId(), category: body["category"]?.string ?? "other", title: body["title"]?.string ?? "Expense", date: body["date"]?.string,
+                        amount: m.amount, currency: m.currency, payment: body["payment"]?.string, brl: m.total, notes: nil, createdByName: "Alex", createdBy: 1)
+        Self.splitting(&e, body)
+        budgetData.expenses.insert(e, at: 0)
+        count(e, 1)
+        return demoBudget()
     }
-    public func deleteExpense(_ id: Int) async throws -> BudgetData { budgetData.expenses.removeAll { $0.id == id }; return budgetData }
+    public func deleteExpense(_ id: Int) async throws -> BudgetData {
+        if let e = budgetData.expenses.first(where: { $0.id == id }) { count(e, -1) }
+        budgetData.expenses.removeAll { $0.id == id }
+        return demoBudget()
+    }
 
     // Tasks and shopping live on the family trip (owner) or on Maria's shared trip, where Alex is a viewer and the
     // server's rules apply: Alex's own items are private, and on shared items Alex can only tick.
@@ -209,6 +236,7 @@ public actor DemoService: TravelService {
                 t.tasks[i].done = d
             }
             if let v = body["title"]?.string { t.tasks[i].title = v }
+            if let v = body["due_date"] { t.tasks[i].dueDate = v.string }
             Self.retotal(&t)
             return t.tasks.filter { $0.ai != .dismissed }
         }
@@ -397,8 +425,10 @@ public actor DemoService: TravelService {
         try? await Task.sleep(nanoseconds: 900_000_000)
         let q = messages.last?.content.lowercased() ?? ""
         if q.contains("car seat") || q.contains("to-do") || q.contains("todo") {
-            return AskReply(reply: "You rented the SUV from Sunshine Cars for R$ 4.280,00, picked up on 22 Apr at MIA. I can add a to-do to book two toddler car seats with the rental.",
-                            actions: [AIAction(type: "add_task", task: ["title": "Book two toddler car seats with the rental", "list": "todo", "due_date": "2027-03-15"])])
+            return AskReply(reply: "You rented the SUV from Sunshine Cars for R$ 4.280,00, picked up on 22 Apr at MIA. Here is what I'd add to your lists.",
+                            actions: [AIAction(type: "add_task", task: ["title": "Book two toddler car seats with the rental", "list": "todo", "due_date": "2027-03-15"]),
+                                      AIAction(type: "add_task", task: ["title": "Car seat covers", "list": "packing", "due_date": "2027-04-21"]),
+                                      AIAction(type: "add_shopping", item: ["title": "Window shades for the car", "price": 15, "currency": "USD"])])
         }
         return AskReply(reply: "Day 3 is Zoo Miami in the morning, with lunch nearby and a nap back at the hotel. Plan indoor time after 2 pm: April afternoons often bring rain.", actions: [])
     }
@@ -483,23 +513,42 @@ public actor DemoService: TravelService {
                        brief: j.total > 0 ? DemoPlanner.brief(j.draft ?? PlanDraft(), needs: plannerNeeds, must: plannerMust) : nil)
     }
 
-    // Proactive cards: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
-    public func cards(trip: Int) async throws -> [ProactiveCard] {
-        guard trip == full.trip.id else { return [] }
-        return DemoStrings.apply(demoCards.filter { $0.status != "dismissed" })
+    // Suggestions: a rainy day with an indoor swap and a night without a stay, on the Miami trip.
+    public func cards(trip: Int) async throws -> TripCards {
+        guard trip == full.trip.id else { return TripCards(cards: [], on: true) }
+        return TripCards(cards: cardsOn ? DemoStrings.apply(demoCards.filter { $0.status != "dismissed" }) : [], on: cardsOn)
     }
-    public func applyCard(trip: Int, card: String) async throws -> ProactiveCard {
+    public func setCards(trip: Int, on: Bool) async throws -> Bool { cardsOn = on; return on }
+    public func applyCard(trip: Int, card: String, stamp: String?) async throws -> ProactiveCard {
         guard let i = demoCards.firstIndex(where: { $0.id == card }), demoCards[i].canApply, let a = demoCards[i].action else {
             throw APIError(status: 409, message: "This card was applied already.")
         }
-        full.items.removeAll { a.remove.contains($0.id) }
+        if cardsClash {
+            // -suggestions: somebody adds a plan to that day while the swap is on the screen, once.
+            cardsClash = false
+            full.items.append(Item(id: newId(), kind: .activity, status: .planned, title: "Lunch with Grandma", startDate: demoCards[i].day, startTime: "12:30"))
+            throw APIError(status: 409, message: "The plans of that day changed. Look at it again.", reason: "plans_changed")
+        }
+        swapped = (full.items.filter { a.remove.contains($0.id) }, [])
+        for n in full.items.indices where a.remove.contains(full.items[n].id) {
+            full.items[n].status = .idea; full.items[n].startDate = nil; full.items[n].startTime = nil; full.items[n].endDate = nil; full.items[n].endTime = nil
+        }
         for idea in a.add {
             var item = Item(id: newId(), kind: .activity, status: .idea, title: idea.title, startDate: demoCards[i].day, notes: idea.notes)
             item.tripId = full.trip.id
+            swapped.added.append(item.id)
             full.items.append(item)
         }
-        demoCards[i].status = "applied"
-        return demoCards[i]
+        demoCards[i].status = "applied"; demoCards[i].canUndo = true
+        return DemoStrings.apply(demoCards[i])
+    }
+    public func undoCard(trip: Int, card: String) async throws -> ProactiveCard {
+        guard let i = demoCards.firstIndex(where: { $0.id == card }), demoCards[i].canUndo == true else { throw APIError(status: 409, message: "There's nothing to restore.") }
+        full.items.removeAll { swapped.added.contains($0.id) }
+        for was in swapped.out { if let n = full.items.firstIndex(where: { $0.id == was.id }) { full.items[n] = was } }
+        swapped = ([], [])
+        demoCards[i].status = "new"; demoCards[i].canUndo = nil
+        return DemoStrings.apply(demoCards[i])
     }
     public func dismissCard(trip: Int, card: String) async throws {
         if let i = demoCards.firstIndex(where: { $0.id == card }) { demoCards[i].status = "dismissed" }
@@ -610,12 +659,14 @@ public actor DemoService: TravelService {
         return PlacesInfo(source: "demo", places: places.prefix(20).map { q in
             let seed = q.name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
             let slug = q.name.lowercased().filter { $0.isLetter || $0.isNumber }
+            // One place nobody has rated, to see that too.
+            if q.name == "Corner Bakery House" { return PlaceInfo(name: q.name, area: q.area) }
             return PlaceInfo(name: q.name, area: q.area, photo: covers[seed % covers.count], photoCredit: "Tripola demo",
                              rating: 4.1 + Double(seed % 8) / 10, reviews: 120 + seed % 4800, priceLevel: 1 + seed % 3,
                              website: "https://example.com/\(slug)", phone: "+1 407 555 01\(10 + seed % 89)", address: q.area.isEmpty ? destination : q.area,
                              lat: q.lat, lng: q.lng, googleMapsUrl: nil, wikiUrl: "https://en.wikipedia.org/wiki/\(q.name.replacingOccurrences(of: " ", with: "_"))",
                              summary: Fmt.text("A favourite with families: easy to reach, with space for a stroller."),
-                             openHours: ["Mon–Fri 9:00 – 18:00", "Sat–Sun 10:00 – 17:00"])
+                             openHours: ["Mon–Fri 9:00 – 18:00", "Sat–Sun 10:00 – 17:00"], ratingSource: "demo")
         })
     }
 
@@ -778,6 +829,10 @@ public enum DemoData {
                       createdAt: "2027-04-15T09:00:00Z", gaps: .init(nights: ["2027-05-01", "2027-05-02"], missing: "hotel", daysToGo: 98)),
     ]
 
+    /// Only with -suggestions: a day with too much in it.
+    static let fullDay = ProactiveCard(id: "c_demo_rest", kind: "rest", day: "2027-04-23", title: "A full day on Friday 23 April",
+                                       body: "6 activities on the same day. No free hour between 12:00 and 16:00 for a rest.", createdAt: "2027-04-14T09:00:00Z")
+
     /// The demo's notifications: rain on a beach day an hour ago, a join yesterday, a countdown three days ago.
     static func inbox(trip: Int, title: String, now: Date) -> [InboxItem] {
         let iso = ISO8601DateFormatter()
@@ -882,8 +937,8 @@ public enum DemoData {
         let travellers = [
             Traveller(id: 10, name: "Alex", sort: 0, userId: 1, documents: docs(100, have: true)),
             Traveller(id: 11, name: "Maria", sort: 1, userId: 2, documents: docs(110, have: true)),
-            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, documents: docs(120, have: false)),
-            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, documents: docs(130, have: false)),
+            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, splitOut: true, documents: docs(120, have: false)),
+            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, splitOut: true, documents: docs(130, have: false)),
         ]
         let tasks = [
             TripTask(id: 40, list: .todo, title: "Renew Theo's passport", dueDate: "2027-02-01", remindDate: "2027-01-20", remindTime: "09:00", done: false),
@@ -942,8 +997,8 @@ public enum DemoData {
                      BudgetCategory(id: "transport", budget: 5_000, spent: 4_280), BudgetCategory(id: "activities", budget: 5_000, spent: 3_590),
                      BudgetCategory(id: "food", budget: 6_000, spent: 840), BudgetCategory(id: "shopping", budget: 3_000, spent: 135), BudgetCategory(id: "other", budget: nil, spent: 0)],
         totalBudget: 54_000, totalSpent: 42_505,
-        expenses: [Expense(id: 80, category: "food", title: "Groceries · Publix", date: "2026-12-10", amount: 155, currency: "USD", payment: "card", brl: 840, notes: nil, createdByName: "Maria"),
-                   Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex")])
+        expenses: [Expense(id: 80, category: "food", title: "Groceries · Publix", date: "2026-12-10", amount: 155, currency: "USD", payment: "card", brl: 840, notes: nil, createdByName: "Maria", createdBy: 2),
+                   Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex", createdBy: 1)])
 }
 
 

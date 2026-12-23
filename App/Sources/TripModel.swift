@@ -11,6 +11,8 @@ final class TripModel {
     var error: String?
     var loading = false
     var chat: [ChatMessage] = []
+    /// Costs tried out on the Ask screen, kept until the trip is closed or the conversation cleared.
+    var costTests: [CostTest] = []
     /// The last Concierge decision, for Undo.
     var undo: UndoNote?
 
@@ -49,22 +51,62 @@ final class TripModel {
         }
     }
 
-    // MARK: Proactive cards
-    /// Weather, missing bookings and the morning brief, newest first. A server without cards (or offline) just shows none.
+    // MARK: Money alerts
+    /// Today's target, the dollar and open balances. Nil from a server without them, offline, or far from the trip: then nothing shows.
+    var money: MoneyAlerts?
+    var rate: MoneyRate?
+    /// The Money tab is on its balances, not its expenses.
+    var showBalances = false
+
+    /// On the trip, or close to it on either side.
+    func isNear(_ m: MoneyAlerts) -> Bool { m.state == "during" || MoneyAlerts.near(start: trip?.startDate, end: trip?.endDate) }
+
+    func loadMoney() async {
+        guard let m = try? await service.moneyAlerts(trip: id) else { return }
+        withAnimation(Theme.spring) { money = m }
+        guard m.dollars, m.prefs.rate, m.state != "ended", isNear(m) else { return }
+        if let r = try? await service.moneyRate(trip: id) { withAnimation(Theme.spring) { rate = r } }
+    }
+
+    // MARK: Holidays and closures
+    /// Plans to check and the trip's holidays. Nil from a server without them, offline, or far from the trip: then nothing shows.
+    var closures: Closures?
+    /// A day another screen asked the Days page to open on; it takes it and clears it.
+    var showDay: String?
+
+    /// The first look at a trip may still be reading its lists: with `wait`, asks twice more.
+    func loadClosures(wait: Bool = false) async {
+        guard Closures.near(start: trip?.startDate, end: trip?.endDate) else { return }
+        for left in (wait ? [2, 1, 0] : [0]) {
+            guard let c = try? await service.closures(trip: id), !Task.isCancelled else { return }
+            withAnimation(Theme.spring) { closures = c }
+            guard c.checking == true, left > 0 else { return }
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+        }
+    }
+
+    // MARK: Suggestions
+    /// Weather, closed venues, full days, missing bookings and the morning brief, what matters first. Offline it just shows none.
     var cards: [ProactiveCard] = []
+    /// Whether this person wants them for this trip; nil until known, and from a server that can't turn them off per trip.
+    var suggestionsOn: Bool?
 
     func loadCards() async {
         guard let c = try? await service.cards(trip: id) else { return }
-        withAnimation(Theme.spring) { cards = c.filter { $0.status != "dismissed" } }
+        withAnimation(Theme.spring) { cards = c.cards.filter { $0.status != "dismissed" }; suggestionsOn = c.on }
     }
 
-    /// The weather swap: the outdoor plans go, the indoor ideas come in. Only on a tap.
-    func apply(card: ProactiveCard) async {
-        let ok = await run {
-            let c = try await service.applyCard(trip: id, card: card.id)
-            withAnimation(Theme.spring) { if let i = cards.firstIndex(where: { $0.id == card.id }) { cards[i] = c } }
-        }
-        if ok { await load() } else { await loadCards() }
+    /// The weather swap, as it was looked at: the outdoor plans go to the trip's ideas, the indoor ones come in.
+    func apply(card: ProactiveCard) async throws -> ProactiveCard {
+        put(card: try await service.applyCard(trip: id, card: card.id, stamp: card.stamp))
+    }
+
+    /// The original plan back.
+    func undo(card: ProactiveCard) async throws -> ProactiveCard { put(card: try await service.undoCard(trip: id, card: card.id)) }
+
+    private func put(card c: ProactiveCard) -> ProactiveCard {
+        withAnimation(Theme.spring) { if let i = cards.firstIndex(where: { $0.id == c.id }) { cards[i] = c } }
+        return c
     }
 
     func dismiss(card: ProactiveCard) async {
@@ -108,7 +150,8 @@ final class TripModel {
     }
 
     // MARK: Checklist
-    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false) async {
+    @discardableResult
+    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false) async -> Bool {
         await run {
             var body: Fields = ["title": .string(title), "list": .string(list.rawValue), "due_date": .text(due)]
             if onlyMe { body["private"] = .bool(true) }
@@ -116,19 +159,33 @@ final class TripModel {
             withAnimation(Theme.spring) { full?.tasks = tasks }
         }
     }
-    func updateTask(_ id: Int, _ body: Fields) async {
+    @discardableResult
+    func updateTask(_ id: Int, _ body: Fields) async -> Bool {
         await run {
             let tasks = try await service.updateTask(id, body)
             withAnimation(Theme.spring) { full?.tasks = tasks }
             await Reminders.sync(tasks: tasks, tripTitle: trip?.title ?? String(localized: "Trip"))
         }
     }
-    func toggle(task: TripTask) async {
-        if let i = full?.tasks.firstIndex(where: { $0.id == task.id }) { withAnimation(Theme.spring) { full?.tasks[i].done.toggle() } }
-        await updateTask(task.id, ["done": .bool(!task.done)])
+    @discardableResult
+    func toggle(task: TripTask) async -> Bool {
+        func show(_ done: Bool) {
+            if let i = full?.tasks.firstIndex(where: { $0.id == task.id }) { withAnimation(Theme.spring) { full?.tasks[i].done = done } }
+        }
+        show(!task.done)
+        let ok = await updateTask(task.id, ["done": .bool(!task.done)])
+        // Not saved: the tick goes back to what the list has.
+        if !ok { show(task.done) }
+        return ok
     }
-    func deleteTask(_ id: Int) async {
+    @discardableResult
+    func deleteTask(_ id: Int) async -> Bool {
         await run { let t = try await service.deleteTask(id); withAnimation { full?.tasks = t } }
+    }
+    /// The packing list changed on the server.
+    func packed(_ tasks: [TripTask]) async {
+        withAnimation(Theme.spring) { full?.tasks = tasks }
+        await Reminders.sync(tasks: tasks, tripTitle: trip?.title ?? String(localized: "Trip"))
     }
 
     // AI-suggested checklist
@@ -325,6 +382,20 @@ final class TripModel {
     func addExpense(_ body: Fields) async -> Bool {
         await run { let b = try await service.addExpense(trip: id, body); withAnimation(Theme.spring) { budget = b } }
     }
+    func updateExpense(_ id: Int, _ body: Fields) async -> Bool {
+        await run { let b = try await service.updateExpense(id, body); withAnimation(Theme.spring) { budget = b } }
+    }
+    /// Writes a payment down if the balance is still `seen`. When it changed, nothing is written: the balances are read again
+    /// and `now` is the new amount.
+    func settle(_ body: Fields, seen: Double) async -> (ok: Bool, now: Double?) {
+        var fields = body; fields["expected"] = .number(seen)
+        do { let b = try await service.addSettlement(trip: id, fields); withAnimation(Theme.spring) { budget = b }; return (true, nil) }
+        catch let e as APIError where e.reason == "balance_changed" { await loadBudget(); return (false, e.amount ?? 0) }
+        catch { withAnimation { self.error = error.localizedDescription }; return (false, nil) }
+    }
+    func undoSettlement(_ settlement: Int) async {
+        await run { let b = try await service.deleteSettlement(settlement); withAnimation(Theme.spring) { budget = b } }
+    }
     func deleteExpense(_ id: Int) async {
         await run { let b = try await service.deleteExpense(id); withAnimation { budget = b } }
     }
@@ -375,6 +446,26 @@ final class TripModel {
         guard ok else { return }
         if let m = chat.firstIndex(where: { $0.id == message.id }) { withAnimation(Theme.spring) { _ = chat[m].applied.insert(index) } }
         await load()
+    }
+
+    /// Puts the ticked suggestions on their lists. Returns the ones that were there already, nil when it failed.
+    func addPicks(in message: UUID) async -> [String]? {
+        guard let m = chat.first(where: { $0.id == message }) else { return nil }
+        let sent = m.picks.chosen
+        var done: PicksAdded?
+        guard await run({ done = try await service.addPicks(trip: id, sent.map { $0.body(m.actions.indices.contains($0.ai) ? m.actions[$0.ai] : nil) }) }), let done else { return nil }
+        if let i = chat.firstIndex(where: { $0.id == message }) { withAnimation(Theme.spring) { chat[i].picks.mark(sent: sent, added: done.added) } }
+        await load()
+        return done.kept.map(\.title)
+    }
+    /// Takes the added ones back. Returns those that changed since and so stay, nil when it failed.
+    func undoPicks(in message: UUID) async -> [String]? {
+        let sent = chat.first { $0.id == message }?.picks.compactMap(\.added) ?? []
+        var done: PicksUndone?
+        guard await run({ done = try await service.undoPicks(trip: id, sent) }), let done else { return nil }
+        if let i = chat.firstIndex(where: { $0.id == message }) { withAnimation(Theme.spring) { chat[i].picks.unmark(sent, left: done.left) } }
+        await load()
+        return done.left.map(\.title)
     }
 }
 typealias Fields = [String: JSON]

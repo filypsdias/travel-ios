@@ -365,7 +365,8 @@ final class TravelKitTests: XCTestCase {
         """#
         let (api, _) = mocked()
         MockURL.reply(200, json)
-        let cards = try await api.cards(trip: 1)
+        let feed = try await api.cards(trip: 1), cards = feed.cards
+        XCTAssertNil(feed.on, "An older server can't turn them off per trip")
         XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/1/cards")
         XCTAssertEqual(cards.count, 3)
         XCTAssertEqual(cards[0].weather?.precipPct, 80)
@@ -378,7 +379,7 @@ final class TravelKitTests: XCTestCase {
         XCTAssertNil(cards[2].weather?.attribution)
 
         MockURL.reply(200, #"{"card":{"id":"c_1","kind":"weather","title":"Rain likely","body":"Swap?","status":"applied"}}"#)
-        let applied = try await api.applyCard(trip: 1, card: "c_1")
+        let applied = try await api.applyCard(trip: 1, card: "c_1", stamp: nil)
         XCTAssertEqual(applied.status, "applied")
         XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/1/cards/c_1/apply")
         XCTAssertEqual(MockURL.last?.httpMethod, "POST")
@@ -400,18 +401,25 @@ final class TravelKitTests: XCTestCase {
 
     func testDemoCardsApplySwapsThePlans() async throws {
         let demo = DemoService(today: Fmt.date("2027-01-01")!)
-        let cards = try await demo.cards(trip: 1)
+        let cards = try await demo.cards(trip: 1).cards
         let rain = try XCTUnwrap(cards.first { $0.kind == "weather" })
         XCTAssertNotNil(rain.weather?.attribution)
         let before = try await demo.trip(1).items
-        let applied = try await demo.applyCard(trip: 1, card: rain.id)
+        let applied = try await demo.applyCard(trip: 1, card: rain.id, stamp: rain.stamp)
         XCTAssertEqual(applied.status, "applied")
         let after = try await demo.trip(1).items
-        XCTAssertFalse(after.contains { rain.action!.remove.contains($0.id) })
-        XCTAssertEqual(after.count, before.count - rain.action!.remove.count + rain.action!.add.count)
-        do { _ = try await demo.applyCard(trip: 1, card: rain.id); XCTFail("applies once") } catch {}
+        // The outdoor plans stay, as ideas without a day.
+        let out = after.filter { rain.action!.remove.contains($0.id) }
+        XCTAssertEqual(out.map(\.status), [.idea])
+        XCTAssertNil(out.first?.startDate)
+        XCTAssertEqual(after.count, before.count + rain.action!.add.count)
+        do { _ = try await demo.applyCard(trip: 1, card: rain.id, stamp: nil); XCTFail("applies once") } catch {}
+        let undone = try await demo.undoCard(trip: 1, card: rain.id)
+        XCTAssertTrue(undone.canApply)
+        let back = try await demo.trip(1).items
+        XCTAssertEqual(back, before)
         try await demo.dismissCard(trip: 1, card: rain.id)
-        let left = try await demo.cards(trip: 1)
+        let left = try await demo.cards(trip: 1).cards
         XCTAssertFalse(left.contains { $0.id == rain.id })
     }
 

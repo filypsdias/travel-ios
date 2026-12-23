@@ -296,7 +296,7 @@ final class WalkthroughTests: XCTestCase {
                 field.tap()
                 field.typeText("Add a to-do to book car seats")
                 app.buttons["askSend"].tap()
-                let apply = app.buttons["applyAction"]
+                let apply = app.buttons["addPicks"]
                 if apply.waitForExistence(timeout: 10) {
                     pause(); shot("14-ask-ai")
                     apply.tap(); pause(2); shot("15-ask-applied")
