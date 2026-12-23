@@ -136,7 +136,7 @@ final class PlansTests: XCTestCase {
         tap("buy-trip_pass", "Buy the Trip Pass", timeout: 15)
         XCTAssertTrue(any("planBought").waitForExistence(timeout: 20), "The plan is in place")
         tap("closePlans", "Done")
-        XCTAssertTrue(app.buttons["applyAction"].waitForExistence(timeout: 15), "The question is answered without asking again")
+        XCTAssertTrue(app.buttons["addPicks"].waitForExistence(timeout: 15), "The question is answered without asking again")
         pause(); shot("09-ask-answered")
     }
 

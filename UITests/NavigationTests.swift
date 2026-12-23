@@ -215,6 +215,44 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// The suggestions of an answer: untick one, change another's date, add the rest together, and take them back.
+    func testPickSuggestedTasks() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
+        let agree = app.buttons["aiConsentAgree"]
+        if agree.waitForExistence(timeout: 3) { agree.tap() }
+        let field = app.textFields["askField"].waitForExistence(timeout: 5) ? app.textFields["askField"] : app.textViews["askField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Ask field")
+        field.tap(); field.typeText("Add a to-do to book car seats")
+        app.buttons["askSend"].tap()
+        let add = app.buttons["addPicks"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15), "The suggestions to pick from")
+        XCTAssertTrue(add.label.contains("3"), "All ticked at first")
+        pause(1); shot("69-picks")
+        for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+        app.buttons["pick-1"].tap()
+        XCTAssertTrue(add.label.contains("2"), "One unticked")
+        app.buttons["editPick-0"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["pickTitle"].firstMatch.waitForExistence(timeout: 5), "Its details")
+        pause(1); shot("70-pick-edit")
+        app.buttons["donePick"].tap()
+        XCTAssertTrue(tapWhenReady(add), "Add the ticked ones")
+        let undo = app.buttons["undoPicks"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 8), "Added, with a way back")
+        pause(1); shot("71-picks-added")
+        for _ in 0..<3 where !undo.isHittable { app.swipeUp() }
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 8), "Taken back")
+        app.terminate()
+    }
+
     /// Money › Balances: who owes whom, settled and undone. Then a dinner split two ways, seen in the list, and deleted.
     func testSplitAndSettle() {
         lang = "en"

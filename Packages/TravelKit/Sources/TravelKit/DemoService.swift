@@ -406,8 +406,10 @@ public actor DemoService: TravelService {
         try? await Task.sleep(nanoseconds: 900_000_000)
         let q = messages.last?.content.lowercased() ?? ""
         if q.contains("car seat") || q.contains("to-do") || q.contains("todo") {
-            return AskReply(reply: "You rented the SUV from Sunshine Cars for R$ 4.280,00, picked up on 22 Apr at MIA. I can add a to-do to book two toddler car seats with the rental.",
-                            actions: [AIAction(type: "add_task", task: ["title": "Book two toddler car seats with the rental", "list": "todo", "due_date": "2027-03-15"])])
+            return AskReply(reply: "You rented the SUV from Sunshine Cars for R$ 4.280,00, picked up on 22 Apr at MIA. Here is what I'd add to your lists.",
+                            actions: [AIAction(type: "add_task", task: ["title": "Book two toddler car seats with the rental", "list": "todo", "due_date": "2027-03-15"]),
+                                      AIAction(type: "add_task", task: ["title": "Car seat covers", "list": "packing", "due_date": "2027-04-21"]),
+                                      AIAction(type: "add_shopping", item: ["title": "Window shades for the car", "price": 15, "currency": "USD"])])
         }
         return AskReply(reply: "Day 3 is Zoo Miami in the morning, with lunch nearby and a nap back at the hotel. Plan indoor time after 2 pm: April afternoons often bring rain.", actions: [])
     }

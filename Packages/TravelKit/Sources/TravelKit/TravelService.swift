@@ -53,6 +53,10 @@ public protocol TravelService: Sendable {
     func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem]
     func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem]
     func deleteShopping(_ id: Int) async throws -> [ShopItem]
+    /// The suggestions somebody picked, on their lists together or not at all.
+    func addPicks(trip: Int, _ items: [JSON]) async throws -> PicksAdded
+    /// Takes that batch back, except what was ticked, bought or changed since.
+    func undoPicks(trip: Int, _ added: [Picked]) async throws -> PicksUndone
 
     // AI Concierge (owner and editors change; everyone sees).
     /// A new goal; the server starts its search at once (status "working"). Poll `goal` until it's done.

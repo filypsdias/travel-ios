@@ -618,6 +618,8 @@ public struct AIAction: Codable, Sendable, Hashable {
         default: type
         }
     }
+    /// Goes in the list to pick from instead of getting its own Apply.
+    public var isPick: Bool { type == "add_task" || type == "add_shopping" }
     public var symbol: String {
         switch type {
         case "add_plan", "update_plan": "calendar.badge.plus"
@@ -634,6 +636,10 @@ public struct ChatMessage: Codable, Sendable, Hashable, Identifiable {
     public var content: String
     public var actions: [AIAction]
     public var applied: Set<Int>
+    /// The suggested tasks as the person left them, so closing Ask keeps the choices. Never sent with the conversation.
+    public var picks: [TaskPick] { get { picked ?? [TaskPick](suggested: actions) } set { picked = newValue } }
+    /// Optional, so planner chats saved by older versions still open.
+    var picked: [TaskPick]?
     public init(role: String, content: String, actions: [AIAction] = [], applied: Set<Int> = []) {
         self.role = role; self.content = content; self.actions = actions; self.applied = applied
     }

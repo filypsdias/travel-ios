@@ -407,6 +407,26 @@ final class TripModel {
         if let m = chat.firstIndex(where: { $0.id == message.id }) { withAnimation(Theme.spring) { _ = chat[m].applied.insert(index) } }
         await load()
     }
+
+    /// Puts the ticked suggestions on their lists. Returns the ones that were there already, nil when it failed.
+    func addPicks(in message: UUID) async -> [String]? {
+        guard let m = chat.first(where: { $0.id == message }) else { return nil }
+        let sent = m.picks.chosen
+        var done: PicksAdded?
+        guard await run({ done = try await service.addPicks(trip: id, sent.map { $0.body(m.actions.indices.contains($0.ai) ? m.actions[$0.ai] : nil) }) }), let done else { return nil }
+        if let i = chat.firstIndex(where: { $0.id == message }) { withAnimation(Theme.spring) { chat[i].picks.mark(sent: sent, added: done.added) } }
+        await load()
+        return done.kept.map(\.title)
+    }
+    /// Takes the added ones back. Returns those that changed since and so stay, nil when it failed.
+    func undoPicks(in message: UUID) async -> [String]? {
+        let sent = chat.first { $0.id == message }?.picks.compactMap(\.added) ?? []
+        var done: PicksUndone?
+        guard await run({ done = try await service.undoPicks(trip: id, sent) }), let done else { return nil }
+        if let i = chat.firstIndex(where: { $0.id == message }) { withAnimation(Theme.spring) { chat[i].picks.unmark(sent, left: done.left) } }
+        await load()
+        return done.left.map(\.title)
+    }
 }
 typealias Fields = [String: JSON]
 

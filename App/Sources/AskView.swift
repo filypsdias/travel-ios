@@ -96,7 +96,8 @@ struct AskView: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(mine ? Theme.blue : .white, in: .rect(cornerRadius: 18))
                 .textSelection(.enabled)
-            ForEach(Array(m.actions.enumerated()), id: \.offset) { i, a in
+            if model.canEdit, !m.picks.isEmpty { PickTasks(message: m) }
+            ForEach(Array(m.actions.enumerated()).filter { !(model.canEdit && $0.element.isPick) }, id: \.offset) { i, a in
                 let done = m.applied.contains(i)
                 HStack(spacing: 12) {
                     Image(systemName: a.symbol).foregroundStyle(Theme.blue)
