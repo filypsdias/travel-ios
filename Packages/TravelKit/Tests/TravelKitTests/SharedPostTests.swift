@@ -217,4 +217,108 @@ final class SharedPostTests: XCTestCase {
         XCTAssertEqual(saved.trip.title, "New York")
         XCTAssertEqual(saved.items.map(\.title), ["Statue of Liberty", "Oculus", "Juliana's Pizza"])
     }
+
+    // MARK: Something to buy
+
+    static let shop = "https://shop.example.com/p/travel-pillow"
+    static func shopAnswer(product: Bool, places: String = #"{"title":"shop.example.com","kind":"note"}"#, trip: String = "null") -> String {
+        #"{"status":"no_places","post":{"url":"\#(shop)","network":"web"},"places":[\#(places)],"trip_id":\#(trip),"trips":[{"id":2,"title":"Old","past":true},{"id":5,"title":"Rio","past":false},{"id":9,"title":"Rome"}]"#
+            + (product ? #","product":{"url":"\#(shop)","title":"Travel pillow","store":"Example Shop","price":24.95,"currency":"USD"}}"# : "}")
+    }
+
+    func testAShopsPageGoesOnTheShoppingListOfTheNextTrip() async {
+        MockURL.reply(200, Self.shopAnswer(product: true))
+        let flow = SharePostFlow(service: live(), shared: [Self.shop])
+        await flow.start()
+        XCTAssertEqual(flow.purpose, .shopping)
+        XCTAssertEqual(flow.trip?.title, "Rio", "The next trip, not a past one")
+        XCTAssertEqual(flow.buyTitle, "Travel pillow")
+        XCTAssertEqual(Amount.parse(flow.buyPrice), 24.95)
+        XCTAssertEqual(flow.buyCurrency, "USD")
+        flow.buyPrice = "abc"
+        XCTAssertFalse(flow.canSave, "Not a price")
+        flow.buyPrice = ""
+        XCTAssertTrue(flow.canSave, "The price can stay out")
+        flow.buyPrice = Amount.input(20); flow.buyQuantity = 2
+
+        MockURL.reply(200, #"{"shopping":[]}"#)
+        await flow.save()
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/trips/5/shopping")
+        XCTAssertEqual(MockURL.lastBody?["title"]?.string, "Travel pillow")
+        XCTAssertEqual(MockURL.lastBody?["url"]?.string, Self.shop)
+        XCTAssertEqual(MockURL.lastBody?["price"]?.number, 20)
+        XCTAssertEqual(MockURL.lastBody?["qty"]?.number, 2)
+        guard case .done(let s) = flow.phase else { return XCTFail("\(flow.phase)") }
+        XCTAssertEqual(s.title, "Rio")
+    }
+
+    func testAPlaceSoldLikeAProductStaysAPlace() async {
+        MockURL.reply(200, Self.shopAnswer(product: true, places: #"{"title":"Boat tour","kind":"activity"},{"title":"Harbour","kind":"activity"}"#, trip: "9").replacingOccurrences(of: "no_places", with: "ok"))
+        let flow = SharePostFlow(service: live(), shared: [Self.shop])
+        await flow.start()
+        XCTAssertEqual(flow.purpose, .places)
+        XCTAssertEqual(flow.tripId, 9)
+        flow.choose(.shopping)
+        XCTAssertEqual(flow.tripId, 9, "The trip that goes there")
+        XCTAssertEqual(flow.buyTitle, "Travel pillow", "Ready when they switch")
+    }
+
+    /// Some shops refuse to be read, and older servers name no product: the person can still switch and type it.
+    func testAPageWithoutAProductCanStillBeBought() async {
+        MockURL.reply(200, Self.shopAnswer(product: false))
+        let flow = SharePostFlow(service: live(), shared: [Self.shop])
+        await flow.start()
+        XCTAssertEqual(flow.purpose, .places)
+        XCTAssertNil(flow.tripId)
+        XCTAssertTrue(flow.canBuy)
+        flow.choose(.shopping)
+        XCTAssertEqual(flow.tripId, 5)
+        XCTAssertFalse(flow.canSave, "What is it?")
+        flow.buyTitle = "Pillow"
+        XCTAssertTrue(flow.canSave)
+        flow.choose(trip: 9); flow.choose(.places)
+        XCTAssertEqual(flow.tripId, 9, "A trip picked by hand stays")
+
+        MockURL.reply(200, Self.answer)
+        let post = SharePostFlow(service: live(), shared: [Self.link])
+        await post.start()
+        XCTAssertFalse(post.canBuy, "A social post is never a shop")
+    }
+
+    /// The answer to the first try got lost, but the thing was saved: trying again finds it instead of adding a second.
+    func testALostAnswerDoesNotAddTheThingTwice() async {
+        MockURL.reply(200, Self.shopAnswer(product: true))
+        let flow = SharePostFlow(service: live(), shared: [Self.shop])
+        await flow.start()
+        MockURL.reply(502, #"{"error":"Bad gateway"}"#)
+        await flow.save()
+        XCTAssertEqual(flow.phase, .choose)
+        XCTAssertNotNil(flow.error)
+        MockURL.reply(200, #"{"trip":{"id":5,"title":"Rio"},"members":[],"items":[],"photos":[],"travellers":[],"tasks":[],"shopping":[{"id":1,"title":"Travel pillow","bought":false}]}"#)
+        await flow.save()
+        XCTAssertEqual(MockURL.last?.httpMethod, "GET", "Looked, and added nothing")
+        guard case .done = flow.phase else { return XCTFail("\(flow.phase)") }
+    }
+
+    func testWhatIsStillToBuy() async throws {
+        let items = try Coders.decoder.decode([ShopItem].self, from: Data(#"""
+        [{"id":1,"title":"A","price":10,"currency":"USD","qty":2,"bought":false},{"id":2,"title":"B","price":50,"currency":"BRL","bought":false},
+         {"id":3,"title":"C","price":5,"currency":"EUR","bought":false},{"id":4,"title":"D","bought":false},{"id":5,"title":"E","price":9,"currency":"USD","bought":true},
+         {"id":6,"title":"F","price":9,"currency":"USD","bought":false,"private":true},{"id":7,"title":"G","price":9,"currency":"USD","bought":false,"ai":"pending"}]
+        """#.utf8))
+        let t = ToBuy(items, tripCurrency: "BRL")
+        XCTAssertEqual(t.count, 4)
+        XCTAssertEqual(t.unpriced, 1)
+        XCTAssertEqual(t.sums, [.init(currency: "BRL", amount: 50), .init(currency: "EUR", amount: 5), .init(currency: "USD", amount: 20)])
+
+        XCTAssertEqual(ShopLink.address(" https://www.amazon.com/dp/B0 "), "https://www.amazon.com/dp/B0")
+        for no in ["", "pillow", "https://", "https://www", "https://www.", "see https://a.com/x"] { XCTAssertNil(ShopLink.address(no), no) }
+
+        MockURL.reply(200, #"{"url":"https://a.com/x","title":"Pillow","store":"A","price":3.5,"currency":"EUR"}"#)
+        let p = try await live().previewLink("https://a.com/x")
+        XCTAssertEqual(MockURL.last?.url?.path, "/api/shopping/preview")
+        XCTAssertEqual(p.price, 3.5)
+        let demo = try await DemoService().previewLink(Self.shop)
+        XCTAssertEqual(demo.title, "Travel pillow")
+    }
 }

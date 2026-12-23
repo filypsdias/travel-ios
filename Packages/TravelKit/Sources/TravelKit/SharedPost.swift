@@ -103,8 +103,11 @@ public struct PostReading: Codable, Sendable, Hashable {
     /// What a new trip would be called.
     public var newTrip: NewTrip?
     public var trips: [PostTrip]
+    /// What a shop's page sells; nil for a post, and from a server that doesn't say.
+    public var product: ShopLink?
 
-    public init(status: Status, post: SharedPost, places: [PostPlace], tripId: Int?, newTrip: NewTrip?, trips: [PostTrip]) {
+    public init(status: Status, post: SharedPost, places: [PostPlace], tripId: Int?, newTrip: NewTrip?, trips: [PostTrip], product: ShopLink? = nil) {
+        self.product = product
         self.status = status; self.post = post; self.places = places; self.tripId = tripId; self.newTrip = newTrip; self.trips = trips
     }
 }
@@ -157,6 +160,10 @@ extension DemoService {
             PostTrip(id: t.id, title: t.title, destinations: t.destinations, startDate: t.startDate, endDate: t.endDate, past: (t.endDate ?? t.startDate ?? "9999") < today)
         }
         let trips = all.filter { $0.past != true } + all.filter { $0.past == true }
+        // A shop's page, for the UI tests: something to buy.
+        if url.contains("/p/travel-pillow") {
+            return PostReading(status: .noPlaces, post: SharedPost(url: url, network: "web", text: Self.demoProduct.title), places: [PostPlace(title: "shop.example.com", kind: .note)], tripId: nil, newTrip: nil, trips: trips, product: Self.demoProduct)
+        }
         // A post without a caption, for the UI tests: only the post itself to keep.
         if url.contains("/no-caption"), note == nil {
             return PostReading(status: .noPlaces, post: SharedPost(url: url, network: "instagram", author: "Mia Carter"), places: [PostPlace(title: "Instagram · Mia Carter", kind: .note)], tripId: nil, newTrip: nil, trips: trips)

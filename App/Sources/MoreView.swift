@@ -116,6 +116,7 @@ struct ChecklistView: View {
         }
         .animation(Theme.spring, value: all.map(\.done))
         .animation(Theme.spring, value: all.map(\.ai))
+        .refreshable { await model.refresh() }
         .task(id: model.trip?.id) { await model.autoSuggestTasks() }
         .overlay(alignment: .bottom) { UndoToast() }
         .sheet(item: $reminderFor) { t in ReminderSheet(task: t).environment(model) }
@@ -315,6 +316,7 @@ struct ShoppingView: View {
             }
         }
         .animation(Theme.spring, value: all)
+        .refreshable { await model.refresh() }
         .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
         .sheet(isPresented: $adding) { ShopForm(listId: listFilter == 0 ? nil : listFilter).environment(model) }
         .alert("New list", isPresented: $naming) {
@@ -396,18 +398,36 @@ struct ShopForm: View {
     @State private var onlyMe = false
     @State var listId: Int?
     @State private var weight = ""
+    /// Reading the pasted link's page; what it gave is replaced by the next link's, what was typed isn't.
+    @State private var reading = false
+    @State private var unread: String?
+    @State private var tries = 0
+    @State private var filled = ShopLink()
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
     var badPrice: Bool { !price.trimmingCharacters(in: .whitespaces).isEmpty && Amount.parse(price) == nil }
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("What to buy", text: $title)
+                Section {
+                    HStack {
+                        TextField("Link (optional)", text: $url).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .accessibilityIdentifier("shopLink")
+                        if reading { ProgressView().controlSize(.small) }
+                    }
+                    if let unread {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(unread).font(.footnote).foregroundStyle(Theme.muted)
+                            Button("Try again") { tries += 1 }.font(.footnote.weight(.semibold)).frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("shopLinkFailed")
+                    }
+                } footer: { Text("Paste a store's link to fill in the name, store and price.") }
+                TextField("What to buy", text: $title).accessibilityIdentifier("shopTitle")
                 TextField("Store", text: $store)
-                TextField("Link (optional)", text: $url).keyboardType(.URL).textInputAutocapitalization(.never)
                 TextField("For whom", text: $who)
                 HStack {
-                    TextField("Price", text: $price).keyboardType(.decimalPad)
+                    TextField("Price", text: $price).keyboardType(.decimalPad).accessibilityIdentifier("shopPrice")
                     CurrencyPicker(selection: $currency)
                 }
                 if badPrice { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("shopPriceInvalid") }
@@ -450,6 +470,36 @@ struct ShopForm: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .task(id: "\(tries) \(ShopLink.address(url) ?? "")") { await read() }
+    }
+
+    private func read() async {
+        unread = nil; reading = false
+        guard let link = ShopLink.address(url) else { return }
+        // Still typing: wait for the whole address.
+        do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        reading = true
+        defer { if !Task.isCancelled { reading = false } }
+        do {
+            let p = try await model.service.previewLink(link)
+            guard !Task.isCancelled else { return }
+            fill(p)
+            if p.price == nil { unread = String(localized: "The store doesn't show the price. Type it here.") }
+        } catch {
+            guard !Task.isCancelled else { return }
+            unread = error.localizedDescription
+        }
+    }
+
+    /// Fills what's empty or came from the link before; what the person typed stays.
+    private func fill(_ p: ShopLink) {
+        if let t = p.title, !t.isEmpty, title.isEmpty || title == filled.title { title = t }
+        if let s = p.store, !s.isEmpty, store.isEmpty || store == filled.store { store = s }
+        if price.isEmpty || price == Amount.input(filled.price) {
+            price = Amount.input(p.price)
+            if p.price != nil, let c = p.currency, Currencies.codes.contains(c) { currency = c }
+        }
+        filled = p
     }
 }
 

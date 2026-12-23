@@ -87,7 +87,8 @@ struct SharePostView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let post = flow.post { postCard(post) }
-                placesSection
+                if flow.canBuy { purpose }
+                if flow.purpose == .shopping { buySection } else { placesSection }
                 tripSection
             }
             .padding(16)
@@ -130,6 +131,47 @@ struct SharePostView: View {
         .card()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("sharePostCard")
+    }
+
+    /// A web page can be a place to go or a thing to buy; a shop's page starts on Shopping.
+    var purpose: some View {
+        Picker("Add as", selection: Binding { flow.purpose } set: { flow.choose($0) }) {
+            Text("Places").tag(SharePostFlow.Purpose.places)
+            Text("Shopping").tag(SharePostFlow.Purpose.shopping)
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        .accessibilityIdentifier("sharePostPurpose")
+    }
+
+    var buySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header("Shopping")
+            VStack(spacing: 0) {
+                field("What to buy", $flow.buyTitle, id: "sharePostBuyTitle")
+                Divider().padding(.leading, 16)
+                HStack(spacing: 0) {
+                    field("Price", $flow.buyPrice, id: "sharePostBuyPrice").keyboardType(.decimalPad)
+                    Picker("Currency", selection: $flow.buyCurrency) {
+                        ForEach(currencies, id: \.self) { c in Text(verbatim: "\(Fmt.currencySymbol(c)) · \(c)").tag(c) }
+                    }
+                    .labelsHidden().frame(minHeight: 44).padding(.trailing, 6)
+                    .accessibilityIdentifier("sharePostBuyCurrency")
+                }
+                if flow.badPrice {
+                    Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 10)
+                }
+                Divider().padding(.leading, 16)
+                Stepper("Quantity: \(flow.buyQuantity)", value: $flow.buyQuantity, in: 1...99)
+                    .padding(.horizontal, 16).frame(minHeight: 56)
+            }
+            .card(padding: 0)
+        }
+    }
+
+    var currencies: [String] {
+        let first = [flow.buyCurrency, Fmt.currency].reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return first + Currencies.codes.filter { !first.contains($0) }
     }
 
     @ViewBuilder var placesSection: some View {
@@ -279,7 +321,8 @@ struct SharePostView: View {
             Text("Added to \(s.title)").font(Theme.display(24)).foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("sharePostDone")
             Group {
-                if s.added == 0 { Text("These places were already on this trip. Find them in Plan › Days › Saved ideas.") }
+                if flow.purpose == .shopping { Text("Find it in Lists › Shopping. Money shows what's still to buy.") }
+                else if s.added == 0 { Text("These places were already on this trip. Find them in Plan › Days › Saved ideas.") }
                 else { Text("\(s.added) ideas saved. Find them in Plan › Days › Saved ideas, with the link to the post.") }
             }
             .font(Theme.body).foregroundStyle(Theme.muted)

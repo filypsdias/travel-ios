@@ -866,6 +866,67 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Build 148 feedback: pulling down refreshes the trip instead of closing it, the profile picture opens a drawer, and a
+    /// store's link fills in what to buy and shows in Money.
+    func feedback148(_ language: String, _ locale: String) {
+        lang = language
+        app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        XCTAssertTrue(tapWhenReady(app.buttons["accountMenu"], timeout: 15), "Profile picture")
+        XCTAssertTrue(app.buttons["openProfile"].waitForExistence(timeout: 5), "The drawer")
+        pause(1); shot("150-drawer")
+        app.buttons["closeDrawer"].tap()
+        XCTAssertTrue(app.buttons["openProfile"].waitForNonExistence(timeout: 5), "Close puts it away")
+        app.buttons["accountMenu"].tap()
+        XCTAssertTrue(app.buttons["openProfile"].waitForExistence(timeout: 5))
+        pause(0.6)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["openProfile"].waitForNonExistence(timeout: 5), "So does a tap beside it")
+
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Today")
+        pause(1)
+        for i in 0..<5 {
+            app.tabBars.buttons.element(boundBy: i).tap()
+            pause(0.8)
+            for _ in 0..<2 {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+                pause(1)
+            }
+            XCTAssertTrue(app.tabBars.buttons.element(boundBy: i).exists, "Pulling down in tab \(i + 1) keeps the trip open")
+            XCTAssertFalse(app.buttons["openTrip"].exists, "Not back at the pass")
+        }
+
+        app.tabBars.buttons.element(boundBy: 2).tap()
+        let toBuy = app.buttons["budgetToBuy"]
+        for _ in 0..<4 where !(toBuy.exists && toBuy.isHittable) { app.swipeUp() }
+        XCTAssertTrue(toBuy.exists, "What's still to buy, in Money")
+        pause(0.6); shot("151-money-to-buy")
+        let before = toBuy.label
+        toBuy.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["addShopping"]), "It opens Shopping")
+        let link = app.textFields["shopLink"]
+        XCTAssertTrue(tapWhenReady(link), "The link comes first")
+        link.typeText("https://shop.example.com/p/travel-pillow")
+        let title = app.textFields["shopTitle"]
+        expectation(for: NSPredicate(format: "value == 'Travel pillow'"), evaluatedWith: title)
+        waitForExpectations(timeout: 10)
+        pause(0.5); shot("152-shop-link")
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Add', 'Hinzufügen'}")).firstMatch.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 8), "Added")
+        app.tabBars.buttons.element(boundBy: 2).tap()
+        XCTAssertTrue(toBuy.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(toBuy.label, before, "Money counts it right away")
+        shot("153-money-after")
+        app.terminate()
+    }
+
+    func testFeedback148() { feedback148("en", "en_US") }
+    func testFeedback148German() { feedback148("de", "de_DE") }
+
     func testPriceWatch() { priceWatch("en", "en_US") }
     func testPriceWatchGerman() { priceWatch("de", "de_DE") }
 

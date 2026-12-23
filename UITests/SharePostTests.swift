@@ -19,11 +19,11 @@ final class SharePostTests: XCTestCase {
         add(a)
     }
 
-    func open(_ language: String, _ locale: String, _ more: [String] = []) {
+    func open(_ language: String, _ locale: String, _ more: [String] = [], first: String = "sharePostPlace") {
         lang = language
         app.launchArguments = ["-demo", "-sharePost", "-AppleLanguages", "(\(language))", "-AppleLocale", locale] + more
         app.launch()
-        XCTAssertTrue(app.buttons["sharePostPlace"].firstMatch.waitForExistence(timeout: 20), "The post's places")
+        XCTAssertTrue(app.descendants(matching: .any)[first].firstMatch.waitForExistence(timeout: 20), "What the link gave")
         Thread.sleep(forTimeInterval: 0.8)
     }
 
@@ -76,6 +76,27 @@ final class SharePostTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["sharePostDone"].waitForExistence(timeout: 5), "Added")
         app.terminate()
     }
+
+    /// A shop's page: its name and price are filled in, and it goes on the next trip's shopping list.
+    func product(_ language: String, _ locale: String) {
+        open(language, locale, ["-product"], first: "sharePostBuyTitle")
+        XCTAssertEqual(app.textFields["sharePostBuyTitle"].value as? String, "Travel pillow")
+        XCTAssertTrue((app.textFields["sharePostBuyPrice"].value as? String ?? "").hasPrefix("24"), "The shop's price")
+        shot("7-product")
+        let kinds = app.segmentedControls["sharePostPurpose"].buttons
+        kinds.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["sharePostPlace"].firstMatch.waitForExistence(timeout: 5), "It can be a place instead")
+        kinds.element(boundBy: 1).tap()
+        let save = app.buttons["sharePostSave"]
+        XCTAssertTrue(save.isEnabled, "A trip is already picked")
+        save.tap()
+        XCTAssertTrue(app.staticTexts["sharePostDone"].waitForExistence(timeout: 5), "Added")
+        Thread.sleep(forTimeInterval: 0.6); shot("8-product-added")
+        app.terminate()
+    }
+
+    func testProduct() { product("en", "en_US") }
+    func testProductGerman() { product("de", "de_DE") }
 
     func testEnglish() { flow("en", "en_US") }
     func testGerman() { flow("de", "de_DE") }

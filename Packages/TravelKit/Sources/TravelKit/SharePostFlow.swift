@@ -18,6 +18,9 @@ public final class SharePostFlow {
         case failed(String)
     }
 
+    /// What the link becomes: ideas for the trip, or one thing on its shopping list.
+    public enum Purpose: Hashable, Sendable { case places, shopping }
+
     public private(set) var phase: Phase = .reading
     public private(set) var post: SharedPost?
     public private(set) var status: PostReading.Status = .ok
@@ -36,6 +39,14 @@ public final class SharePostFlow {
     public private(set) var lookingUp = false
     public var error: String?
 
+    public private(set) var purpose: Purpose = .places
+    /// The thing to buy, as the shop's page says, for the person to correct.
+    public var buyTitle = ""
+    public var buyPrice = ""
+    public var buyCurrency = Fmt.currency
+    public var buyQuantity = 1
+    public private(set) var store = ""
+
     let service: (any TravelService)?
     let link: String?
     let text: String?
@@ -46,6 +57,10 @@ public final class SharePostFlow {
     private var tripChosen = false
     private var note: String?
     private var sent: (content: [String], key: String)?
+    /// The new trip already made for a thing to buy, when adding the thing itself failed.
+    private var made: (title: String, destinations: String, id: Int)?
+    /// The last try to add the thing had no answer: it may be on the list.
+    private var unsure = false
 
     /// The most places one post can add (the server's limit too).
     public static let maxPlaces = 12
@@ -92,6 +107,7 @@ public final class SharePostFlow {
     }
 
     private func show(_ r: PostReading) {
+        let first = post == nil
         post = r.post
         status = r.status
         // What was typed or found before stays; new places come after, ticked.
@@ -102,7 +118,15 @@ public final class SharePostFlow {
         if status != .ok, places.count == 1, places[0].kind == .note { placeholder = places[0].id } else if places.count > 1 { dropPlaceholder() }
         trips = r.trips
         suggested = r.tripId
-        if !tripChosen { tripId = r.tripId }
+        if first, let p = r.product {
+            buyTitle = p.title ?? ""
+            buyPrice = Amount.input(p.price)
+            if let c = p.currency, Currencies.codes.contains(c) { buyCurrency = c }
+            store = p.store ?? ""
+            // A tour or a hotel can be sold like a product too: then the places it names come first.
+            if noPlaceYet { purpose = .shopping }
+        }
+        suggestTrip()
         if newTitle.isEmpty { newTitle = r.newTrip?.title ?? "" }
         if newDestinations.isEmpty { newDestinations = r.newTrip?.destinations ?? "" }
         phase = .choose
@@ -113,6 +137,49 @@ public final class SharePostFlow {
         places.removeAll { $0.id == id }
         picked.remove(id)
         placeholder = nil
+    }
+
+    // MARK: Something to buy
+
+    /// Any web page may be a shop's, also one that refuses to be read. A social post isn't.
+    public var canBuy: Bool { post?.network == "web" }
+
+    public func choose(_ p: Purpose) { purpose = p; suggestTrip() }
+
+    /// Until the person picks one: the trip that goes there, and for a thing to buy otherwise the next trip.
+    private func suggestTrip() {
+        guard !tripChosen else { return }
+        tripId = suggested ?? (purpose == .shopping ? trips.first { $0.past != true }?.id : nil)
+    }
+
+    public var badPrice: Bool { !buyPrice.trimmingCharacters(in: .whitespaces).isEmpty && Amount.parse(buyPrice) == nil }
+    private var thing: String { buyTitle.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func buy(_ service: any TravelService, _ post: SharedPost) async throws -> PostSaved {
+        let id: Int, name: String
+        if let tripId {
+            id = tripId
+            name = trip?.title ?? ""
+        } else {
+            let places = newDestinations.trimmingCharacters(in: .whitespacesAndNewlines)
+            name = title
+            if let made, made.title == title, made.destinations == places { id = made.id } else {
+                id = try await service.createTrip(["title": .string(title), "destinations": .text(places)])
+                made = (title, places, id)
+            }
+        }
+        let saved = PostSaved(tripId: id, title: name, created: tripId == nil, added: 1, already: 0)
+        // The answer to the last try got lost: don't add it twice.
+        if unsure, let list = try await service.trip(id).shopping, list.contains(where: { $0.title == thing && !$0.bought }) { return saved }
+        unsure = false
+        do {
+            _ = try await service.addShopping(trip: id, ["title": .string(thing), "store": .text(store), "url": .string(post.url), "price": .num(Amount.parse(buyPrice)),
+                                                         "currency": .string(buyCurrency), "qty": .number(Double(buyQuantity))])
+        } catch {
+            unsure = true
+            throw error
+        }
+        return saved
     }
 
     // MARK: AI consent
@@ -160,7 +227,9 @@ public final class SharePostFlow {
     public var trip: PostTrip? { trips.first { $0.id == tripId } }
 
     var title: String { newTitle.trimmingCharacters(in: .whitespacesAndNewlines) }
-    public var canSave: Bool { phase == .choose && !lookingUp && !picked.isEmpty && (tripId != nil || !title.isEmpty) }
+    public var canSave: Bool {
+        phase == .choose && !lookingUp && (tripId != nil || !title.isEmpty) && (purpose == .shopping ? !thing.isEmpty && !badPrice : !picked.isEmpty)
+    }
 
     // MARK: Saving
 
@@ -171,7 +240,8 @@ public final class SharePostFlow {
         phase = .saving
         error = nil
         do {
-            phase = .done(try await service.savePost(url: post.url, places: chosen, to: target, key: key(for: target, chosen)))
+            if purpose == .shopping { phase = .done(try await buy(service, post)) }
+            else { phase = .done(try await service.savePost(url: post.url, places: chosen, to: target, key: key(for: target, chosen))) }
         } catch let e as APIError where e.isSignedOut {
             phase = .signedOut
         } catch let e as APIError where e.reason == "feature_off" {

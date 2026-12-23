@@ -50,6 +50,8 @@ public protocol TravelService: Sendable {
     /// earlier pending ones; dismissed suggestions never come back.
     func suggestTasks(trip: Int) async throws -> TaskSuggestions
 
+    /// Name, store and price from a shop's page. Saves nothing.
+    func previewLink(_ url: String) async throws -> ShopLink
     func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem]
     func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem]
     func deleteShopping(_ id: Int) async throws -> [ShopItem]
@@ -354,7 +356,8 @@ public final class AIConsentGate: @unchecked Sendable {
 public extension TravelService {
     func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
 
-    /// Test fakes don't read posts.
+    /// Test fakes don't read shops or posts.
+    func previewLink(_ url: String) async throws -> ShopLink { throw APIError(status: 404, message: "Not found") }
     func readPost(url: String, text: String?, note: String?, useAI: Bool) async throws -> PostReading { throw APIError(status: 404, message: "Not found") }
     func savePost(url: String, places: [PostPlace], to target: PostTarget, key: String) async throws -> PostSaved { throw APIError(status: 404, message: "Not found") }
 

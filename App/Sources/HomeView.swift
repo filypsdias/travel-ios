@@ -2,12 +2,11 @@ import SwiftUI
 import TravelKit
 
 /// Trips list as a travel wallet: each trip is a pass in a stitched pocket, the next one at the front.
-/// Tapping a pass pulls it out as a boarding pass; Open trip zooms into the full trip.
+/// Tapping a pass pulls it out as a boarding pass; Open trip opens the full trip.
 struct HomeView: View {
     var service: any TravelService
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var zoom
     @Namespace private var wallet
     @State private var trips: [TripSummary] = []
     @State private var loaded = false
@@ -24,6 +23,8 @@ struct HomeView: View {
     /// The + asks how to start. What was picked opens once that sheet is gone.
     @State private var choosing = false
     @State private var chosen: StartChoice?
+    /// The drawer behind the profile picture.
+    @State private var menu = false
     @State private var account = false
     @State private var profile = false
     @State private var invites: [PendingInvite] = []
@@ -53,11 +54,17 @@ struct HomeView: View {
                     BoardingPassScreen(trip: current, ordered: ordered, service: service, ns: wallet, matched: !reduceMotion, codeVersion: codeVersion,
                                        back: { put() }, open: { open = current }, share: { sharing = current },
                                        switchTo: { t in withAnimation(motion) { self.pulled = t } })
-                        .matchedTransitionSource(id: current.id, in: zoom)
                         .transition(.opacity)
                         .zIndex(1)
                 } else {
                     list.transition(.opacity)
+                }
+            }
+            .accessibilityHidden(menu)
+            .overlay {
+                if menu {
+                    AccountDrawer(service: service, close: { withAnimation(motion) { menu = false } }) { pick($0) }
+                        .transition(.opacity)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -66,7 +73,7 @@ struct HomeView: View {
             .onChange(of: app.pendingJoin, initial: true) { _, code in
                 guard let code else { return }
                 app.pendingJoin = nil
-                open = nil; pulled = nil
+                open = nil; pulled = nil; menu = false
                 linkCode = code
                 joining = true
             }
@@ -80,6 +87,7 @@ struct HomeView: View {
             .onChange(of: PushCenter.shared.route, initial: true) { _, route in
                 guard let route else { return }
                 PushCenter.shared.route = nil
+                menu = false
                 switch route {
                 case .trip(let id):
                     if open?.id == id { return }
@@ -155,10 +163,10 @@ struct HomeView: View {
             .fullScreenCover(isPresented: Bindable(app).replayIntro) {
                 OnboardingView(signedIn: true) { Task { try? await Task.sleep(nanoseconds: 450_000_000); newTrip = true } }
             }
+            // No zoom out of the pass: it comes with a swipe down that closes the trip, where people pull to refresh it.
             // Captured here so the body reads openAt: read only inside the cover, it came through stale (nil, so Today).
             .fullScreenCover(item: $open) { [openAt] trip in
                 TripView(model: TripModel(id: trip.id, service: service), summary: trip, start: openAt) { open = nil; pulled = nil; self.openAt = nil; Task { await load() } }
-                    .navigationTransition(.zoom(sourceID: trip.id, in: zoom))
             }
         }
     }
@@ -270,32 +278,7 @@ struct HomeView: View {
 
     var header: some View {
         HStack(alignment: .center, spacing: 10) {
-            Menu {
-                Section {
-                    Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
-                    if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
-                    Button("Profile and photo", systemImage: "person.crop.circle") { profile = true }
-                        .accessibilityIdentifier("openProfile")
-                    Button("Settings and data", systemImage: "gearshape") { account = true }
-                        .accessibilityIdentifier("openAccount")
-                    Menu {
-                        Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
-                    } label: {
-                        Label("Help and intro", systemImage: "questionmark.circle")
-                    }
-                    .accessibilityIdentifier("openHelp")
-                }
-                Section {
-                    Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
-                    Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
-                    Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
-                }
-                Section {
-                    Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                        Task { await app.signOut() }
-                    }.accessibilityIdentifier("walletSignOut")
-                }
-            } label: {
+            Button { withAnimation(motion) { menu = true } } label: {
                 Group {
                     if let picture = app.userPicture, picture.kind != "initials" {
                         PersonAvatar(picture: picture, name: app.userName, size: 36)
@@ -305,7 +288,10 @@ struct HomeView: View {
                 .foregroundStyle(.white)
                 .frame(width: 40, height: 40)
                 .glassEffect(.regular.tint(.white.opacity(0.2)).interactive(), in: .rect(cornerRadius: 11))
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
             }
+            .buttonStyle(.press)
             .accessibilityLabel("Account")
             .accessibilityIdentifier("accountMenu")
 
@@ -357,6 +343,18 @@ struct HomeView: View {
         .padding(.top, 8)
     }
 
+    /// The drawer slides away while what was picked opens over it.
+    func pick(_ choice: AccountDrawer.Choice) {
+        withAnimation(motion) { menu = false }
+        switch choice {
+        case .profile: profile = true
+        case .settings: account = true
+        case .intro: app.replayIntro = true
+        case .start(let c): start(c)
+        case .signOut: Task { await app.signOut() }
+        }
+    }
+
     func start(_ choice: StartChoice) {
         switch choice {
         case .manual: manualTrip = true
@@ -368,7 +366,7 @@ struct HomeView: View {
     /// Put the pulled-out pass back in the wallet.
     func put() { withAnimation(motion) { pulled = nil } }
 
-    /// A trip was just made or joined: refresh, then zoom into it once the planner has slid away.
+    /// A trip was just made or joined: refresh, then open it once the planner has slid away.
     /// The first time, that's when the app asks to send trip notifications.
     /// `created`: the server already made this trip, so if the list can't show it yet, offer a refresh, never a second create.
     func opened(_ id: Int, ask: Bool = true, created: Bool = false) {
