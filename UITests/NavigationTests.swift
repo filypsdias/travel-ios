@@ -198,7 +198,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["trip-People"]), "People")
         let add = app.buttons["addGuest"]
         XCTAssertTrue(add.waitForExistence(timeout: 5), "Share with a relative")
-        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        reveal(add)
         pause(1); shot("63-guests-people")
         add.tap()
         let email = app.textFields["guestEmail"]
@@ -451,10 +451,12 @@ final class NavigationTests: XCTestCase {
         for _ in 0..<4 where !now.isHittable { app.swipeUp() }
         XCTAssertTrue(app.buttons["moneyNow-rate"].exists, "The dollar moved")
         pause(1); shot("100-money-today")
+        // Scrolled down, the tab bar is small; back up, it has all its tabs.
+        for _ in 0..<4 where !(tab("Money").exists && tab("Money").isHittable) { app.swipeDown() }
         tab("Money").tap()
         let entry = app.buttons["moneyAlerts"]
         XCTAssertTrue(entry.waitForExistence(timeout: 8), "Money alerts on the Money tab")
-        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        reveal(entry)
         pause(1); shot("101-money-entry")
         entry.tap()
 
@@ -572,6 +574,7 @@ final class NavigationTests: XCTestCase {
         tab("Money").tap()
         let parts = app.segmentedControls["moneyTabs"]
         XCTAssertTrue(parts.waitForExistence(timeout: 8), "Expenses and Balances switch")
+        reveal(parts)
         parts.buttons.element(boundBy: 1).tap()
 
         // The phone's region is Brazil: Pix is only offered when the trip's money is in reais.
@@ -581,7 +584,7 @@ final class NavigationTests: XCTestCase {
         // Pix: the code to copy, then on to writing the payment down.
         let pix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pix-'")).firstMatch
         XCTAssertTrue(pix.waitForExistence(timeout: 5), "Pay with Pix, for a trip in reais")
-        for _ in 0..<4 where !pix.isHittable { app.swipeUp() }
+        reveal(pix)
         pix.tap()
         XCTAssertTrue(app.buttons["pixCopy"].waitForExistence(timeout: 8), "The code to pay with")
         app.buttons["pixToggleQR"].tap()
@@ -593,7 +596,7 @@ final class NavigationTests: XCTestCase {
         app.navigationBars.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(app.buttons["markSettled"].waitForNonExistence(timeout: 5), "Nothing recorded yet")
         let myKey = app.buttons["pixKey"]
-        for _ in 0..<3 where !myKey.isHittable { app.swipeUp() }
+        reveal(myKey)
         myKey.tap()
         XCTAssertTrue(app.textFields["pixKeyField"].waitForExistence(timeout: 5), "My own key")
         pause(1); shot("65-pix-key")
@@ -608,11 +611,12 @@ final class NavigationTests: XCTestCase {
         pause(1); shot("62-settled")
         let undo = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'undoSettle-'")).firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "The settle-up can be undone")
-        for _ in 0..<3 where !undo.isHittable { app.swipeUp() }
+        reveal(undo)
         undo.tap()
         XCTAssertTrue(settle.waitForExistence(timeout: 8), "Owed again")
 
         for _ in 0..<3 where !parts.isHittable { app.swipeDown() }
+        reveal(parts)
         parts.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["addExpense"].firstMatch), "New expense")
         let title = app.textFields["expenseTitle"]
@@ -628,7 +632,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["saveExpense"].waitForNonExistence(timeout: 8), "Saved")
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expense-' AND label CONTAINS 'Pizza by the lake'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "In the list")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        reveal(row)
         row.tap()
         XCTAssertTrue(app.buttons["editExpense"].waitForExistence(timeout: 5), "Its details")
         pause(1); shot("64-expense")
@@ -779,7 +783,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["remindersPass"].waitForExistence(timeout: 5), "The boarding pass is next")
         pause(1); shot("95-reminders-checked")
         let off = app.buttons["remindersOff"]
-        for _ in 0..<4 where !off.isHittable { app.swipeUp() }
+        reveal(off)
         off.tap()
         XCTAssertTrue(app.staticTexts["No reminders for this flight."].waitForExistence(timeout: 5), "Turned off")
         pause(1); shot("96-reminders-off")
@@ -866,6 +870,15 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Scrolls slowly until it's clear of the Ask bar and the tab bar: under them it still counts as hittable, and a tap goes to the bar.
+    func reveal(_ e: XCUIElement) {
+        for _ in 0..<10 where !(e.exists && e.isHittable && e.frame.maxY < app.frame.height * 0.82) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.38)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        pause(0.4)
+    }
+
     /// Build 148 feedback: pulling down refreshes the trip instead of closing it, the profile picture opens a drawer, and a
     /// store's link fills in what to buy and shows in Money.
     func feedback148(_ language: String, _ locale: String) {
@@ -902,7 +915,7 @@ final class NavigationTests: XCTestCase {
 
         app.tabBars.buttons.element(boundBy: 2).tap()
         let toBuy = app.buttons["budgetToBuy"]
-        for _ in 0..<4 where !(toBuy.exists && toBuy.isHittable) { app.swipeUp() }
+        reveal(toBuy)
         XCTAssertTrue(toBuy.exists, "What's still to buy, in Money")
         pause(0.6); shot("151-money-to-buy")
         let before = toBuy.label
