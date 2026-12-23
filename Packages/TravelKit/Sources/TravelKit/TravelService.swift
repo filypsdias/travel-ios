@@ -57,6 +57,8 @@ public protocol TravelService: Sendable {
     func addPicks(trip: Int, _ items: [JSON]) async throws -> PicksAdded
     /// Takes that batch back, except what was ticked, bought or changed since.
     func undoPicks(trip: Int, _ added: [Picked]) async throws -> PicksUndone
+    /// The forecast for the trip days it reaches, and what to pack for it. Needs no AI.
+    func forecast(trip: Int) async throws -> TripForecast
 
     // AI Concierge (owner and editors change; everyone sees).
     /// A new goal; the server starts its search at once (status "working"). Poll `goal` until it's done.

@@ -39,7 +39,7 @@ public extension LiveService {
         return p
     }
     /// Read now or not at all: an old payment code must never come back from the phone's saved copies.
-    private func fresh<T: Decodable>(_ path: String, _ type: T.Type) async throws -> T {
+    func fresh<T: Decodable>(_ path: String, _ type: T.Type) async throws -> T {
         var req = request("GET", path)
         req.cachePolicy = .reloadIgnoringLocalCacheData
         do { return try Coders.decoder.decode(T.self, from: try await raw(req)) } catch is URLError { throw APIError.offline }

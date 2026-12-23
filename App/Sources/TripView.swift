@@ -76,7 +76,7 @@ struct TripView: View {
         }
         .environment(model)
         .sheet(isPresented: $askOpen) {
-            NavigationStack { AskView(openMoney: { askOpen = false; go(.budget) }) }
+            NavigationStack { AskView(openMoney: { askOpen = false; go(.budget) }, openPacking: { askOpen = false; go(.packing) }) }
                 .environment(model)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))

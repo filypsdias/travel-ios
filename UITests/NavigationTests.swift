@@ -215,6 +215,43 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// The trip's forecast from Ask: untick one thing, add the rest, take it back, add again and open Packing.
+    func testWeatherAndPacking() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["forecastEntry"]), "Weather and packing")
+        let umbrella = app.buttons["forecast-umbrella"]
+        XCTAssertTrue(umbrella.waitForExistence(timeout: 8), "What to pack")
+        pause(1); shot("72-forecast")
+        for _ in 0..<4 where !umbrella.isHittable { app.swipeUp() }
+        umbrella.tap()
+        let add = app.buttons["addForecast"]
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        pause(1); shot("73-forecast-items")
+        add.tap()
+        let undo = app.buttons["undoForecast"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 8), "Added, with Undo")
+        pause(1); shot("74-forecast-added")
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 8), "Taken back")
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        add.tap()
+        let open = app.buttons["openPacking"]
+        XCTAssertTrue(open.waitForExistence(timeout: 8), "Open Packing")
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        open.tap()
+        XCTAssertTrue(app.buttons["wardrobeEntry"].waitForExistence(timeout: 8), "The packing list")
+        pause(1); shot("75-forecast-packing")
+        app.terminate()
+    }
+
     /// The suggestions of an answer: untick one, change another's date, add the rest together, and take them back.
     func testPickSuggestedTasks() {
         lang = "en"

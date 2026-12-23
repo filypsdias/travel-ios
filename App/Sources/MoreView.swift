@@ -11,6 +11,7 @@ struct ChecklistView: View {
     @State private var onlyMe = false
     @State private var wardrobe = false
     @State private var packing = false
+    @State private var forecast = false
     @State private var editing: TripTask?
     @FocusState private var adding: Bool
 
@@ -52,6 +53,7 @@ struct ChecklistView: View {
                         .accessibilityIdentifier("packingEntry")
                     entry("Plan outfits for your trip", "What to wear each day, from the weather and your plans", symbol: "tshirt.fill", color: Theme.blue) { wardrobe = true }
                         .accessibilityIdentifier("wardrobeEntry")
+                    Button { forecast = true } label: { ForecastRow() }.buttonStyle(.plain).accessibilityIdentifier("forecastEntry")
                 }
             }
             if !tasks.isEmpty {
@@ -120,6 +122,7 @@ struct ChecklistView: View {
         .sheet(item: $editing) { TaskSheet(task: $0).environment(model) }
         .sheet(isPresented: $wardrobe) { WardrobeView(trip: model) }
         .sheet(isPresented: $packing) { PackingView(trip: model) }
+        .sheet(isPresented: $forecast) { ForecastView().environment(model) }
     }
 
     private func entry(_ title: LocalizedStringKey, _ text: LocalizedStringKey, symbol: String, color: Color, open: @escaping () -> Void) -> some View {
