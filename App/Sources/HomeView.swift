@@ -23,6 +23,9 @@ struct HomeView: View {
     @State private var account = false
     @State private var profile = false
     @State private var invites: [PendingInvite] = []
+    /// Trips I follow without being on them.
+    @State private var followed: [SharedTrip] = []
+    @State private var following: SharedTrip?
     @State private var joining = false
     @State private var answering: PendingInvite?
     @State private var inbox: InboxSheet?
@@ -110,6 +113,7 @@ struct HomeView: View {
                     if let id { opened(id) }
                 }
             }
+            .sheet(item: $following) { t in SharedTripView(trip: t, service: service) { Task { await load() } } }
             .sheet(item: $sharing, onDismiss: { codeVersion += 1 }) { t in
                 PassShareSheet(model: TripModel(id: t.id, service: service), done: { sharing = nil },
                                left: { sharing = nil; pulled = nil; Task { await load() } })
@@ -161,7 +165,7 @@ struct HomeView: View {
                 }
                 .padding(.top, 26)
 
-                if !invites.isEmpty {
+                if !invites.isEmpty || !followed.isEmpty {
                     Text("Shared with you").textCase(.uppercase)
                         .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
                         .padding(.leading, 4).padding(.top, 28).padding(.bottom, 9)
@@ -170,6 +174,7 @@ struct HomeView: View {
                             InviteCard(invite: i) { answering = i }
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
+                        ForEach(followed) { t in SharedTripCard(trip: t) { following = t } }
                     }
                 }
                 if loaded && !ordered.isEmpty {
@@ -286,7 +291,8 @@ struct HomeView: View {
             let t = try await service.trips()
             // Invites are extra: a failure here shouldn't hide the trips.
             let inv = (try? await service.pendingInvites()) ?? invites
-            withAnimation(Theme.spring) { trips = t; invites = inv; loaded = true }
+            let shared = await service.sharedTrips()
+            withAnimation(Theme.spring) { trips = t; invites = inv; followed = shared; loaded = true }
             await loadUnread()
             if let p = try? await service.profile() { app.userPicture = p.user.picture }
         } catch {

@@ -108,6 +108,19 @@ public protocol TravelService: Sendable {
     func joinPreview(code: String) async throws -> JoinPreview
     func join(code: String) async throws -> JoinResult
 
+    // Relatives who follow a trip without joining it (owner only), and the trips I follow.
+    func guests(trip: Int) async throws -> GuestList
+    /// Exactly what they would see. Nothing is saved or sent.
+    func previewGuest(trip: Int, _ access: GuestAccess) async throws -> GuestView
+    /// Saves it and emails the invitation.
+    func addGuest(trip: Int, _ access: GuestAccess) async throws -> [Guest]
+    func updateGuest(trip: Int, guest: Int, _ access: GuestAccess) async throws -> [Guest]
+    func removeGuest(trip: Int, guest: Int) async throws -> [Guest]
+    /// Trips shared with me, view only. Call it after `trips()`: they come in the same answer.
+    func sharedTrips() async -> [SharedTrip]
+    func sharedTrip(_ id: Int) async throws -> GuestView
+    func leaveSharedTrip(_ id: Int) async throws
+
     // Trip photo (owner only). Using one of the trip's own photos is `updateTrip` with "cover_photo_id".
     /// Landscape photos for the cover: of the trip's place and sights, or of `query` when the owner typed something.
     func headerOptions(trip: Int, query: String) async throws -> HeaderOptions

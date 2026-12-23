@@ -161,6 +161,67 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Relatives who follow without joining (travel #131): the owner looks at exactly what they'll see and sends it,
+    /// then changes and removes it; and the other side, a trip I follow and one whose access has ended.
+    func testGuests() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-guestTrips", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips wallet")
+        let followed = app.buttons["shared-601"], ended = app.buttons["shared-602"]
+        for _ in 0..<5 where !(ended.exists && ended.isHittable) { app.swipeUp() }
+        pause(1); shot("60-guest-trips")
+        XCTAssertTrue(tapWhenReady(followed), "A trip I follow")
+        XCTAssertTrue(app.descendants(matching: .any)["guestTrip"].firstMatch.waitForExistence(timeout: 5), "Its days")
+        pause(1); shot("61-guest-view")
+        app.buttons["closeShared"].tap()
+        XCTAssertTrue(tapWhenReady(ended), "One that ended")
+        XCTAssertTrue(app.staticTexts["sharedEnded"].waitForExistence(timeout: 5), "Nothing of it shows")
+        pause(1); shot("62-guest-ended")
+        app.buttons["closeShared"].tap()
+        pause(1)
+
+        let pass = app.buttons["trip-1"]
+        for _ in 0..<6 where !(pass.exists && pass.isHittable) { app.swipeDown() }
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Trip").tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["trip-People"]), "People")
+        let add = app.buttons["addGuest"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Share with a relative")
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        pause(1); shot("63-guests-people")
+        add.tap()
+        let email = app.textFields["guestEmail"]
+        XCTAssertTrue(email.waitForExistence(timeout: 5), "Who and what they see")
+        app.buttons["previewGuest"].tap()
+        let error = app.staticTexts["guestError"]
+        for _ in 0..<4 where !error.exists { app.swipeUp() }
+        XCTAssertTrue(error.exists, "An address is missing")
+        for _ in 0..<4 where !email.isHittable { app.swipeDown() }
+        email.tap(); email.typeText("rosa@example.com")
+        app.textFields["guestName"].tap(); app.textFields["guestName"].typeText("Grandma Rosa\n")
+        pause(1); shot("64-guest-form")
+        app.buttons["previewGuest"].tap()
+        XCTAssertTrue(app.buttons["sendGuest"].waitForExistence(timeout: 5), "Exactly what they'll see")
+        pause(1); shot("65-guest-preview")
+        app.buttons["sendGuest"].tap()
+        XCTAssertTrue(app.staticTexts["guestSent"].waitForExistence(timeout: 5), "Sent")
+        pause(1); shot("66-guest-sent")
+        app.buttons["guestDone"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'guest-'")).firstMatch
+        XCTAssertTrue(tapWhenReady(row), "On the list")
+        let remove = app.buttons["removeGuest"]
+        for _ in 0..<5 where !(remove.exists && remove.isHittable) { app.swipeUp() }
+        pause(1); shot("67-guest-edit")
+        remove.tap()
+        pause(1); shot("68-guest-remove")
+        app.buttons.matching(NSPredicate(format: "label == 'Remove access' AND identifier != 'removeGuest'")).firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "Gone from the list")
+    }
+
     /// Lists › Packing › Packing for a child: the quantities for the youngest, added and undone. Then Plan › a day: something
     /// to do that day is added, renamed, ticked and deleted.
     func testChildPackingAndDayChecklist() {

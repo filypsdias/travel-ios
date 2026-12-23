@@ -43,11 +43,15 @@ public actor DemoService: TravelService {
     var closet = DemoWardrobe()
     /// Rest times (DemoFamily.swift): none until one is set.
     var rests: [RestTime] = []
+    /// Relatives following Alex's trip (Guests.swift), and trips Alex follows (UI tests: -guestTrips).
+    var relatives: [Guest] = []
+    var followed: [SharedTrip] = []
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false) {
         self.today = today
+        if guestTrips { followed = Self.sampleFollowed }
         fares = DemoPriceWatch(today: today, sample: priceWatch)
         if plans || priceWatch { self.plans = DemoPlans() }
         if priceWatch { self.plans?.purchases = [DemoPriceWatch.addOn] }
