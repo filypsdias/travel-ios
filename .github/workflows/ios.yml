@@ -5,7 +5,7 @@ on:
 jobs:
   app:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 80
     env:
       FULL: false
     steps:
@@ -67,7 +67,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Plans.xcresult \
-            -only-testing:TravelUITests/NavigationTests/testFlightReminders -only-testing:TravelUITests/NavigationTests/testPlanAgain -only-testing:TravelUITests/NavigationTests/testGuests -only-testing:TravelUITests/NavigationTests/testFindPlace -only-testing:TravelUITests/NavigationTests/testChildPackingAndDayChecklist > plans.log 2>&1
+            -only-testing:TravelUITests/NavigationTests -only-testing:TravelUITests/PlansTests > plans.log 2>&1
           STATUS=$?
           grep -E "error:|XCTAssert|failed" plans.log | head -40
           tail -60 plans.log
