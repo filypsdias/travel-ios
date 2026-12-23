@@ -6,6 +6,7 @@ import TravelKit
 /// and a sliding pager of the day's plans.
 struct DaysView: View {
     @Environment(TripModel.self) private var model
+    var openChecklist: () -> Void
     @State private var day: String = ""
     @State private var camera: MapCameraPosition = .automatic
     @State private var progress: Double = 0
@@ -188,6 +189,7 @@ struct DaysView: View {
                         RestRow(rest: rest, full: full)
                     }
                 }
+                DayTasks(day: d, openChecklist: openChecklist).padding(.top, 8)
                 // Not there with a server that doesn't have family times yet.
                 if let times = full.family, model.canEdit || !times.rests.isEmpty {
                     Button { family = true } label: { FamilyEntry(full: full) }

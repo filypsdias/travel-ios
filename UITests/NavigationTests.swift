@@ -122,6 +122,70 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Lists › Packing › Packing for a child: the quantities for the youngest, added and undone. Then Plan › a day: something
+    /// to do that day is added, renamed, ticked and deleted.
+    func testChildPackingAndDayChecklist() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Lists").tap()
+        let lists = app.segmentedControls["listPart"]
+        XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
+        lists.buttons.element(boundBy: 1).tap()
+
+        XCTAssertTrue(tapWhenReady(app.buttons["packingEntry"]), "Packing for a child on the packing list")
+        XCTAssertTrue(app.buttons["packingPreview"].waitForExistence(timeout: 5), "Who, how old and what kind of trip")
+        pause(1); shot("50-child-packing")
+        app.buttons["packingPreview"].tap()
+        XCTAssertTrue(app.buttons["packingAdd"].waitForExistence(timeout: 8), "The quantities")
+        let shirts = app.steppers.firstMatch
+        XCTAssertTrue(shirts.waitForExistence(timeout: 5), "A number to change")
+        shirts.buttons.element(boundBy: 1).tap()
+        pause(1); shot("51-child-packing-quantities")
+        app.buttons["packingAdd"].tap()
+        XCTAssertTrue(app.staticTexts["packingAdded"].waitForExistence(timeout: 8), "What was added")
+        pause(1); shot("52-child-packing-added")
+        XCTAssertTrue(tapWhenReady(app.buttons["packingUndo"]), "Undo")
+        XCTAssertTrue(app.staticTexts["packingUndone"].waitForExistence(timeout: 8), "Undone")
+        XCTAssertTrue(tapWhenReady(app.buttons["openPackingList"]), "Back to the packing list")
+        XCTAssertTrue(app.buttons["packingEntry"].waitForExistence(timeout: 5), "On the packing list again")
+
+        tab("Plan").tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["day-2"], timeout: 8), "A day")
+        pause(1)
+        let add = app.buttons["addDayTask"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "To do this day, under the day's plans")
+        for _ in 0..<4 where !add.isHittable { app.swipeUp() }
+        add.tap()
+        let title = app.descendants(matching: .any)["taskTitle"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "What to do")
+        title.tap(); title.typeText("Book the boat")
+        app.buttons["saveTask"].tap()
+        let task = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'editDayTask-'")).firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 8), "On the day")
+        pause(1); shot("53-day-checklist")
+        for _ in 0..<4 where !task.isHittable { app.swipeUp() }
+        task.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Its words and date")
+        pause(1); shot("54-edit-task")
+        title.tap(); title.typeText(" tour")
+        app.buttons["saveTask"].tap()
+        XCTAssertTrue(app.buttons["saveTask"].waitForNonExistence(timeout: 8), "Renamed")
+        XCTAssertTrue(tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'dayTask-'")).firstMatch), "Tick it")
+        pause(1); shot("55-day-checklist-done")
+        XCTAssertTrue(tapWhenReady(task), "Open it again")
+        XCTAssertTrue(tapWhenReady(app.buttons["deleteTask"]), "Delete")
+        XCTAssertTrue(tapWhenReady(app.buttons["confirmDeleteTask"].firstMatch), "Sure")
+        XCTAssertTrue(task.waitForNonExistence(timeout: 8), "Gone from the day")
+        app.terminate()
+    }
+
     /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
     func testFamilyDay() {
         lang = "en"

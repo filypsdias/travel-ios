@@ -209,6 +209,7 @@ public actor DemoService: TravelService {
                 t.tasks[i].done = d
             }
             if let v = body["title"]?.string { t.tasks[i].title = v }
+            if let v = body["due_date"] { t.tasks[i].dueDate = v.string }
             Self.retotal(&t)
             return t.tasks.filter { $0.ai != .dismissed }
         }

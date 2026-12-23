@@ -10,6 +10,8 @@ struct ChecklistView: View {
     @State private var reminderFor: TripTask?
     @State private var onlyMe = false
     @State private var wardrobe = false
+    @State private var packing = false
+    @State private var editing: TripTask?
     @FocusState private var adding: Bool
 
     var body: some View {
@@ -44,7 +46,14 @@ struct ChecklistView: View {
             if !model.isOwner, model.trip != nil {
                 Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
-            if list == .packing { Section { wardrobeRow } }
+            if list == .packing {
+                Section {
+                    entry("Packing for a child", "Quantities by age, days and washes", symbol: "suitcase.fill", color: Theme.orange) { packing = true }
+                        .accessibilityIdentifier("packingEntry")
+                    entry("Plan outfits for your trip", "What to wear each day, from the weather and your plans", symbol: "tshirt.fill", color: Theme.blue) { wardrobe = true }
+                        .accessibilityIdentifier("wardrobeEntry")
+                }
+            }
             if !tasks.isEmpty {
                 Section {
                     ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
@@ -108,18 +117,20 @@ struct ChecklistView: View {
         .task(id: model.trip?.id) { await model.autoSuggestTasks() }
         .overlay(alignment: .bottom) { UndoToast() }
         .sheet(item: $reminderFor) { t in ReminderSheet(task: t).environment(model) }
+        .sheet(item: $editing) { TaskSheet(task: $0).environment(model) }
         .sheet(isPresented: $wardrobe) { WardrobeView(trip: model) }
+        .sheet(isPresented: $packing) { PackingView(trip: model) }
     }
 
-    private var wardrobeRow: some View {
-        Button { wardrobe = true } label: {
+    private func entry(_ title: LocalizedStringKey, _ text: LocalizedStringKey, symbol: String, color: Color, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
             HStack(spacing: 14) {
-                Image(systemName: "tshirt.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
+                Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(color)
                     .frame(width: 40, height: 40)
-                    .background(Theme.soft, in: .rect(cornerRadius: 11, style: .continuous))
+                    .background(color.opacity(0.12), in: .rect(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Plan outfits for your trip").font(Theme.body.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text("What to wear each day, from the weather and your plans").font(Theme.small).foregroundStyle(Theme.muted)
+                    Text(title).font(Theme.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text(text).font(Theme.small).foregroundStyle(Theme.muted)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -128,7 +139,6 @@ struct ChecklistView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("wardrobeEntry")
     }
 
     func add() {
@@ -149,26 +159,39 @@ struct ChecklistView: View {
             .buttonStyle(.plain)
             .sensoryFeedback(.success, trigger: t.done) { _, new in new }
             .accessibilityIdentifier("task-\(t.id)")
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
-                    if t.isPrivate { OnlyYouBadge() }
-                }
-                if let g = t.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
-                HStack(spacing: 8) {
-                    if let d = t.dueDate { Label("Due \(Fmt.short(d))", systemImage: "calendar") }
-                    if let r = t.remindDate { Label("\(Fmt.short(r)) \(Fmt.time(t.remindTime))", systemImage: "bell.fill").foregroundStyle(Theme.blue) }
-                    if let i = t.itemTitle { Label(i, systemImage: "link") }
-                }
-                .font(.system(size: 12)).foregroundStyle(Theme.muted)
-            }
+            if model.canChange(t) {
+                Button { editing = t } label: { words(t) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Edit"))
+                    .accessibilityIdentifier("editTask-\(t.id)")
+            } else { words(t) }
         }
         .swipeActions {
             if model.canChange(t) {
                 Button(role: .destructive) { Task { await model.deleteTask(t.id) } } label: { Label("Delete", systemImage: "trash") }
                 Button { reminderFor = t } label: { Label("Remind", systemImage: "bell") }.tint(Theme.blue)
+                Button { editing = t } label: { Label("Edit", systemImage: "pencil") }.tint(Theme.muted)
             }
         }
+    }
+
+    private func words(_ t: TripTask) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(verbatim: t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
+                if t.isPrivate { OnlyYouBadge() }
+            }
+            if let g = t.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
+            HStack(spacing: 8) {
+                if let d = t.dueDate { Label("Due \(Fmt.short(d))", systemImage: "calendar") }
+                if let r = t.remindDate { Label("\(Fmt.short(r)) \(Fmt.time(t.remindTime))", systemImage: "bell.fill").foregroundStyle(Theme.blue) }
+                if let i = t.itemTitle { Label(i, systemImage: "link") }
+            }
+            .font(.system(size: 12)).foregroundStyle(Theme.muted)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
     }
 }
 

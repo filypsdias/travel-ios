@@ -175,6 +175,16 @@ public protocol TravelService: Sendable {
     func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces
     /// Added to a day as an idea.
     func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
+
+    // Packing for a child (Packing.swift).
+    /// The quantities to look over, with what's on the list already. Nothing is added.
+    func previewPacking(trip: Int, _ details: PackingDetails) async throws -> PackingPreview
+    func addPacking(trip: Int, _ details: PackingDetails, items: [PackingPick]) async throws -> PackingAdded
+    /// Takes the additions back, except what somebody packed or edited since.
+    func undoPacking(trip: Int, _ undo: PackingUndo) async throws -> PackingUndone
+    /// Whether a traveller shares the trip's costs.
+    func setTravellerSplitOut(_ id: Int, _ out: Bool) async throws -> [Traveller]
+
     func signOut() async
 
     /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.

@@ -108,7 +108,8 @@ final class TripModel {
     }
 
     // MARK: Checklist
-    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false) async {
+    @discardableResult
+    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false) async -> Bool {
         await run {
             var body: Fields = ["title": .string(title), "list": .string(list.rawValue), "due_date": .text(due)]
             if onlyMe { body["private"] = .bool(true) }
@@ -116,19 +117,33 @@ final class TripModel {
             withAnimation(Theme.spring) { full?.tasks = tasks }
         }
     }
-    func updateTask(_ id: Int, _ body: Fields) async {
+    @discardableResult
+    func updateTask(_ id: Int, _ body: Fields) async -> Bool {
         await run {
             let tasks = try await service.updateTask(id, body)
             withAnimation(Theme.spring) { full?.tasks = tasks }
             await Reminders.sync(tasks: tasks, tripTitle: trip?.title ?? String(localized: "Trip"))
         }
     }
-    func toggle(task: TripTask) async {
-        if let i = full?.tasks.firstIndex(where: { $0.id == task.id }) { withAnimation(Theme.spring) { full?.tasks[i].done.toggle() } }
-        await updateTask(task.id, ["done": .bool(!task.done)])
+    @discardableResult
+    func toggle(task: TripTask) async -> Bool {
+        func show(_ done: Bool) {
+            if let i = full?.tasks.firstIndex(where: { $0.id == task.id }) { withAnimation(Theme.spring) { full?.tasks[i].done = done } }
+        }
+        show(!task.done)
+        let ok = await updateTask(task.id, ["done": .bool(!task.done)])
+        // Not saved: the tick goes back to what the list has.
+        if !ok { show(task.done) }
+        return ok
     }
-    func deleteTask(_ id: Int) async {
+    @discardableResult
+    func deleteTask(_ id: Int) async -> Bool {
         await run { let t = try await service.deleteTask(id); withAnimation { full?.tasks = t } }
+    }
+    /// The packing list changed on the server.
+    func packed(_ tasks: [TripTask]) async {
+        withAnimation(Theme.spring) { full?.tasks = tasks }
+        await Reminders.sync(tasks: tasks, tripTitle: trip?.title ?? String(localized: "Trip"))
     }
 
     // AI-suggested checklist

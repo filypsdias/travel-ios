@@ -244,11 +244,12 @@ struct TripSettingsView: View {
 /// The Plan tab: the days with their map, and the bookings, one segmented control apart.
 struct PlanView: View {
     @Binding var part: PlanPart
+    var openChecklist: () -> Void
 
     var body: some View {
         Group {
             switch part {
-            case .days: DaysView()
+            case .days: DaysView(openChecklist: openChecklist)
             case .bookings: BookingsView()
             }
         }
