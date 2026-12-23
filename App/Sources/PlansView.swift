@@ -6,8 +6,9 @@ import TravelKit
 private enum PlanStep: Hashable {
     /// Which trip a Trip Pass is for.
     case pick
-    /// Everything about one purchase, before Apple asks for the payment.
-    case review(String)
+    /// Everything about one purchase, before Apple asks for the payment. A pass brings its trip along: read from the
+    /// sheet's state, the page could open before the choice arrived there, with no trip and no way to buy.
+    case review(String, trip: Int?)
 }
 
 /// Choose a plan, then the trip a pass is for, then a review of exactly what is about to be paid. Opens by itself when
@@ -42,7 +43,7 @@ struct PlansSheet: View {
             .navigationDestination(for: PlanStep.self) { step in
                 switch step {
                 case .pick: page(String(localized: "Which trip is it for?")) { pick }
-                case .review(let id): page(PlanWords.name(id)) { review(id) }
+                case .review(let id, let trip): page(PlanWords.name(id)) { review(id, tripId: trip) }
                 }
             }
         }
@@ -93,7 +94,7 @@ struct PlansSheet: View {
 
     private func planRow(_ p: PlanProduct, _ symbol: String, _ text: String, current: Bool) -> some View {
         Button {
-            path.append(p.id == PlanID.tripPass && tripId == nil ? .pick : .review(p.id))
+            path.append(p.id == PlanID.tripPass && tripId == nil ? .pick : .review(p.id, trip: tripId))
         } label: {
             row(symbol: symbol, name: PlanWords.name(p.id), price: store.products[p.id].map { PlanWords.each($0.displayPrice, p) }, text: text, current: current, opens: true)
         }
@@ -169,7 +170,7 @@ struct PlansSheet: View {
                     if t.id != open.first?.id { Divider() }
                     Button {
                         tripId = t.id
-                        path.append(.review(PlanID.tripPass))
+                        path.append(.review(PlanID.tripPass, trip: t.id))
                     } label: {
                         row(symbol: "suitcase", name: t.title, text: t.startDate == nil ? String(localized: "No dates yet") : Fmt.range(t.startDate, t.endDate), current: false, opens: true)
                     }
@@ -181,7 +182,8 @@ struct PlansSheet: View {
         }
     }
 
-    private func review(_ id: String) -> some View {
+    private func review(_ id: String, tripId: Int?) -> some View {
+        let trip = trips.first { $0.id == tripId }
         // Asked for one trip: the pass is for that one.
         let another: (() -> Void)? = id == PlanID.tripPass && need.tripId == nil && open.count > 1 ? { path = [.pick] } : nil
         return PlanReview(id: id, trip: id == PlanID.tripPass ? trip : nil,
