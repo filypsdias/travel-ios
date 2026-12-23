@@ -29,6 +29,13 @@ final class UIFixesTests: XCTestCase {
         e.tap(); return true
     }
 
+    /// While a trip opens, iOS builds the tab bar and can list a tab twice for a moment, so a tap by name finds two buttons.
+    /// Waits for the five tabs, each there once, and fails if the bar never settles.
+    func waitForTabBar(timeout: Double = 10) {
+        let five = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 5"), object: app.tabBars.buttons)
+        XCTAssertEqual(XCTWaiter().wait(for: [five], timeout: timeout), .completed, "Five tabs, each once (got \(app.tabBars.buttons.count))")
+    }
+
     var pocketTabs: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")) }
 
     func run(_ language: String, _ locale: String, inviteLabel: String, listsTitle: String, bookingsTitle: String, tabs: [String]) {
@@ -131,6 +138,7 @@ final class UIFixesTests: XCTestCase {
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        waitForTabBar()
         app.tabBars.buttons[tabs[3]].tap()
         XCTAssertTrue(app.segmentedControls["listPart"].waitForExistence(timeout: 5), "Lists")
         XCTAssertTrue(app.navigationBars[listsTitle].waitForExistence(timeout: 3), "Lists has its title")
