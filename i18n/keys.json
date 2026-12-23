@@ -2949,6 +2949,334 @@
   "Accepted %lld suggestions": {
    "source": "Accepted %lld suggestions",
    "note": "Undo bar after Accept all on the checklist's AI suggestions"
+  },
+  "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": {
+   "source": "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.",
+   "note": "Error when the server's AI switch is off. Use the same words as the Trip settings and AI settings screens."
+  },
+  "Choose a plan": {
+   "source": "Choose a plan",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Plans can't be bought here right now.": {
+   "source": "Plans can't be bought here right now.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Test mode: no real money is charged.": {
+   "source": "Test mode: no real money is charged.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "One trip, for everyone on it, until %@ days after it ends.": {
+   "source": "One trip, for everyone on it, until %@ days after it ends.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "One payment. It doesn't renew.": {
+   "source": "One payment. It doesn't renew.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Use the pass you already have": {
+   "source": "Use the pass you already have",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "%@ a year": {
+   "source": "%@ a year",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Every trip you own, for everyone on them.": {
+   "source": "Every trip you own, for everyone on them.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Renews every year until you cancel. Cancel at least a day before it renews, in the iPhone's Settings: your name, then Subscriptions.": {
+   "source": "Renews every year until you cancel. Cancel at least a day before it renews, in the iPhone's Settings: your name, then Subscriptions.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Buy for %@": {
+   "source": "Buy for %@",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Waiting for approval. The plan starts as soon as the purchase is approved.": {
+   "source": "Waiting for approval. The plan starts as soon as the purchase is approved.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "AI requests: %@ for a trip with the Trip Pass, %@ a month with the annual plan": {
+   "source": "AI requests: %@ for a trip with the Trip Pass, %@ a month with the annual plan",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Bookings read from PDFs and screenshots": {
+   "source": "Bookings read from PDFs and screenshots",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Live flights and boarding passes": {
+   "source": "Live flights and boarding passes",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Trips saved for use without internet": {
+   "source": "Trips saved for use without internet",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Smart reminders": {
+   "source": "Smart reminders",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Suggested checklists for weather, packing and toddlers": {
+   "source": "Suggested checklists for weather, packing and toddlers",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "AI trip review": {
+   "source": "AI trip review",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "%@ of photos per trip": {
+   "source": "%@ of photos per trip",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "The App Store isn't answering right now. Try again in a few minutes.": {
+   "source": "The App Store isn't answering right now. Try again in a few minutes.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Your purchases are restored.": {
+   "source": "Your purchases are restored.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "There's nothing to restore on this Apple Account.": {
+   "source": "There's nothing to restore on this Apple Account.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "%@ of %@": {
+   "source": "%@ of %@",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Starts again on %@": {
+   "source": "Starts again on %@",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Not used yet": {
+   "source": "Not used yet",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Refunded": {
+   "source": "Refunded",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Renews on %@": {
+   "source": "Renews on %@",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Until %@": {
+   "source": "Until %@",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Ended": {
+   "source": "Ended",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "A plan works for everyone on the trip, on the web and on the iPhone.": {
+   "source": "A plan works for everyone on the trip, on the web and on the iPhone.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Create a trip first, then buy its pass.": {
+   "source": "Create a trip first, then buy its pass.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "You have this plan.": {
+   "source": "You have this plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This trip belongs to someone else, so only a Trip Pass unlocks it. The annual plan covers the trips you own.": {
+   "source": "This trip belongs to someone else, so only a Trip Pass unlocks it. The annual plan covers the trips you own.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Both plans include": {
+   "source": "Both plans include",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Free, always: trips, itinerary, map, notes, bookings added by hand, invites and expense splitting.": {
+   "source": "Free, always: trips, itinerary, map, notes, bookings added by hand, invites and expense splitting.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "With your own AI key, AI requests have no limit on any plan.": {
+   "source": "With your own AI key, AI requests have no limit on any plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Restore purchases": {
+   "source": "Restore purchases",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Everything in your plan is unlocked, here and on the web.": {
+   "source": "Everything in your plan is unlocked, here and on the web.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "No limit (your own AI key)": {
+   "source": "No limit (your own AI key)",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "AI requests": {
+   "source": "AI requests",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "See plans": {
+   "source": "See plans",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Use this pass on": {
+   "source": "Use this pass on",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Manage subscription": {
+   "source": "Manage subscription",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Your purchases": {
+   "source": "Your purchases",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "The annual plan was bought on the website. You can change or cancel it there.": {
+   "source": "The annual plan was bought on the website. You can change or cancel it there.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Your plan": {
+   "source": "Your plan",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Gift": {
+   "source": "Gift",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Test": {
+   "source": "Test",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "The App Store has your payment, but Tripola couldn't unlock the plan yet. It tries again by itself when you open the app.": {
+   "source": "The App Store has your payment, but Tripola couldn't unlock the plan yet. It tries again by itself when you open the app.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Trip Pass": {
+   "source": "Trip Pass",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Annual plan": {
+   "source": "Annual plan",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Price Watch": {
+   "source": "Price Watch",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Free plan": {
+   "source": "Free plan",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This needs %@ AI requests and only %@ are left.": {
+   "source": "This needs %@ AI requests and only %@ are left.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "This plan's %@ AI requests are used up.": {
+   "source": "This plan's %@ AI requests are used up.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "You've used your %@ free AI requests.": {
+   "source": "You've used your %@ free AI requests.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "You've used the free booking import. A plan reads as many as its AI requests allow; adding bookings by hand stays free.": {
+   "source": "You've used the free booking import. A plan reads as many as its AI requests allow; adding bookings by hand stays free.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This trip's %@ of free photo space is full.": {
+   "source": "This trip's %@ of free photo space is full.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "This trip's %@ of photo space is full. Delete some photos to add more.": {
+   "source": "This trip's %@ of photo space is full. Delete some photos to add more.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website. %@ is a price, number, size or date."
+  },
+  "Boarding passes are part of a plan.": {
+   "source": "Boarding passes are part of a plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Live flight tracking is part of a plan.": {
+   "source": "Live flight tracking is part of a plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "The AI trip review is part of a plan.": {
+   "source": "The AI trip review is part of a plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Suggested checklists are part of a plan. Adding your own items stays free.": {
+   "source": "Suggested checklists are part of a plan. Adding your own items stays free.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Saving a trip for offline use is part of a plan.": {
+   "source": "Saving a trip for offline use is part of a plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This is part of a plan.": {
+   "source": "This is part of a plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Plans aren't available yet.": {
+   "source": "Plans aren't available yet.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This plan isn't available yet.": {
+   "source": "This plan isn't available yet.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Choose the trip this pass is for.": {
+   "source": "Choose the trip this pass is for.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This trip already has a plan.": {
+   "source": "This trip already has a plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This trip is over, so a pass wouldn't add anything.": {
+   "source": "This trip is over, so a pass wouldn't add anything.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "You already have this plan.": {
+   "source": "You already have this plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This pass is already in use or has ended.": {
+   "source": "This pass is already in use or has ended.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Payments aren't working right now. Nothing was charged. Try again in a few minutes.": {
+   "source": "Payments aren't working right now. Nothing was charged. Try again in a few minutes.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "This purchase belongs to another Tripola account. Sign in to that account to use it.": {
+   "source": "This purchase belongs to another Tripola account. Sign in to that account to use it.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Your annual plan stops renewing when the account is deleted, and the time left is lost.": {
+   "source": "Your annual plan stops renewing when the account is deleted, and the time left is lost.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.": {
+   "source": "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.": {
+   "source": "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Everyone on this trip has everything in the plan.": {
+   "source": "Everyone on this trip has everything in the plan.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.": {
+   "source": "A plan adds live flights, boarding passes, offline use and more AI for everyone on this trip.",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "Bookings read": {
+   "source": "Bookings read",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
+  },
+  "What this trip includes": {
+   "source": "What this trip includes",
+   "note": "Plans: the buying sheet, Your plan and trip settings. Same wording as the website."
   }
  }
 }

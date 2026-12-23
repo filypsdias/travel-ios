@@ -152,6 +152,12 @@ final class TripModel {
         withAnimation(Theme.spring) { suggestingTasks = true; nothingNewToSuggest = false }
         do {
             let r = try await service.suggestTasks(trip: id)
+            // Not in the free plan: the automatic run stays quiet, the button offers the plans and then does it.
+            if r.planRequired == true {
+                withAnimation(Theme.spring) { suggestingTasks = false }
+                if !auto, let ask = PlanGate.shared.ask, await ask(PlanNeed(code: "plan_required", feature: "templates", tripId: id)) { await suggestTasks() }
+                return
+            }
             withAnimation(Theme.spring) {
                 full?.tasks = r.tasks
                 full?.trip.checklistAiAt = r.checklistAiAt ?? ISO8601DateFormatter().string(from: Date())

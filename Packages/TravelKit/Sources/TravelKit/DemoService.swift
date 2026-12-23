@@ -35,8 +35,20 @@ public actor DemoService: TravelService {
     /// UI tests (-manyTrips): more made-up trips, to check the wallet with a long list.
     var extras: [TripSummary] = []
 
-    public init(today: Date = Date(), manyTrips: Bool = false) {
+    /// UI tests (-plans): plans are on sale, and Alex has used the free AI requests (DemoPlans.swift). nil: payments are off.
+    var plans: DemoPlans?
+    /// Alex's clothes and outfits (DemoWardrobe.swift).
+    var closet = DemoWardrobe()
+    /// Rest times (DemoFamily.swift): none until one is set.
+    var rests: [RestTime] = []
+    /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
+    var fares: DemoPriceWatch
+
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false) {
         self.today = today
+        fares = DemoPriceWatch(today: today, sample: priceWatch)
+        if plans || priceWatch { self.plans = DemoPlans() }
+        if priceWatch { self.plans?.purchases = [DemoPriceWatch.addOn] }
         if manyTrips { extras = DemoData.extraTrips }
         full = DemoData.trip(today: today)
         DemoData.addConcierge(&full)
@@ -53,7 +65,7 @@ public actor DemoService: TravelService {
 
     public func me() async throws -> Me {
         if deleted { throw APIError(status: 401, message: "Signed out") }
-        return Me(user: user, timezone: "America/Sao_Paulo")
+        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil)
     }
     public func trips() async throws -> [TripSummary] {
         if deleted { throw APIError(status: 401, message: "Signed out") }
@@ -83,6 +95,8 @@ public actor DemoService: TravelService {
         var f = full
         f.shopping = visibleShopping; f.tasks = visibleTasks
         f.members = f.members.map { m in var m = m; if m.id == user.id { m.name = user.name; m.picture = user.picture }; return m }
+        f.plan = plans?.plan(trip: f.trip.id)
+        f.family = familyTimes
         return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
@@ -210,6 +224,7 @@ public actor DemoService: TravelService {
     /// Like the server: pending suggestions with a why from the trip's place and month, replacing the earlier pending
     /// ones; nothing already on the list (or dismissed) comes back. Viewers can't ask.
     public func suggestTasks(trip: Int) async throws -> TaskSuggestions {
+        if let plan = plans?.plan(trip: trip), !plan.covered { return TaskSuggestions(tasks: visibleTasks, suggested: 0, planRequired: true) }
         try? await Task.sleep(nanoseconds: 900_000_000)
         let ids = (0..<DemoData.maxChecklistIdeas).map { _ in newId() }
         let now = ISO8601DateFormatter().string(from: today)
@@ -268,7 +283,7 @@ public actor DemoService: TravelService {
 
     public func addTraveller(trip: Int, name: String?, isSelf: Bool) async throws -> [Traveller] {
         full.travellers.append(Traveller(id: newId(), name: isSelf ? "Alex" : (name ?? "Traveller"), sort: full.travellers.count, userId: isSelf ? 1 : nil,
-                                         documents: DocKind.allCases.dropLast().map { Document(id: newId(), kind: $0, status: .todo) }))
+                                         documents: DocKind.offered.dropLast().map { Document(id: newId(), kind: $0, status: .todo) }))
         return full.travellers
     }
     public func renameTraveller(_ id: Int, name: String) async throws -> [Traveller] {
@@ -375,6 +390,10 @@ public actor DemoService: TravelService {
     public func deletePhoto(_ id: Int) async throws { full.photos.removeAll { $0.id == id } }
 
     public func ask(trip: Int, messages: [ChatMessage]) async throws -> AskReply {
+        if let need = plans?.aiNeed(trip: trip) {
+            // As LiveService does for a 402: offer the plans, then answer if one was bought.
+            guard let offer = PlanGate.shared.ask, await offer(need) else { throw APIError(status: 402, message: PlanNeed.words(need) ?? "Plan needed", reason: need.code, plan: need) }
+        }
         try? await Task.sleep(nanoseconds: 900_000_000)
         let q = messages.last?.content.lowercased() ?? ""
         if q.contains("car seat") || q.contains("to-do") || q.contains("todo") {
@@ -539,17 +558,21 @@ public actor DemoService: TravelService {
     }
     private var reviews: [Int: TripReview] = [DemoData.pastTrip.id: DemoData.pastReview]
     public func review(trip: Int) async throws -> TripReview {
-        reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+        var r = reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+        r.available = .init(days: r.stats?.days ?? 0, photos: r.stats?.photos ?? 0, expenses: r.money?.byCategory.count ?? 0, notes: 2, children: r.people?.filter(\.child).count ?? 0)
+        return r
     }
-    public func makeReview(trip: Int) async throws -> TripReview {
+    public func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview {
         guard var r = reviews[trip], r.ended else { throw APIError(status: 400, message: "The review is made once the trip has ended.") }
         guard r.regenerationsLeft > 0 else { throw APIError(status: 429, message: "This trip's review can't be regenerated again.") }
         try await Task.sleep(for: .seconds(1.2))
         r.version = (r.version ?? 1) + 1
         r.regenerationsLeft -= 1
         r.generatedAt = ISO8601DateFormatter().string(from: Date())
+        // The demo keeps the words; without the family part only the children's moments go.
+        r.ai?.kids = family ? DemoData.pastReview.ai?.kids ?? [] : []
         reviews[trip] = r
-        return r
+        return try await review(trip: trip)
     }
     /// Demo photos are the bundled cover pictures.
     public nonisolated func reviewPhoto(_ id: Int) -> String { ["asset:cover-lisbon", "asset:cover-miami", "asset:cover-orlando"][id % 3] }
@@ -766,7 +789,7 @@ public enum DemoData {
             InboxItem(id: 2, type: "joined", title: "Marina joined \(title)", body: "Marina can now see the plan, bookings and budget.",
                       tripId: trip, tripTitle: title, section: "people", createdAt: b, expiresAt: be,
                       actor: Person(id: 6, name: "Marina", picture: picture(6, "Marina"))),
-            InboxItem(id: 1, type: "countdown", title: "\(title) in 30 days", body: "Passports are ready. 2 checklist items left.",
+            InboxItem(id: 1, type: "countdown", title: "\(title) in 30 days", body: "Travel insurance is ready. 2 checklist items left.",
                       tripId: trip, tripTitle: title, section: "documents", createdAt: c, expiresAt: ce, read: true),
         ]
     }
@@ -851,18 +874,16 @@ public enum DemoData {
             item(14, .flight, .booked, "Flight home", "2027-05-02", "13:20", endTime: "22:05", loc: "MIA → BSB", conf: "QX7P2D", lat: 25.7959, lng: -80.2870),
             item(15, .note, .planned, "Arrival day: keep it light", "2027-04-22", loc: "", lat: 25.7617, lng: -80.1918),
         ]
-        let warn = [DocWarning(level: "warn", text: "Passport: add the expiry date.")]
         func docs(_ base: Int, have: Bool) -> [Document] {
-            [Document(id: base, travellerId: base / 10, kind: .passport, label: nil, status: have ? .have : .todo, expires: have ? "2031-08-17" : nil, notes: nil, file: nil, warnings: have ? [] : warn),
-             Document(id: base + 1, travellerId: base / 10, kind: .visa, label: nil, status: have ? .have : .applied, expires: have ? "2035-02-10" : nil, notes: nil, file: nil, warnings: []),
-             Document(id: base + 2, travellerId: base / 10, kind: .insurance, label: "Travel insurance · Assist", status: .have, expires: "2027-05-03", notes: nil,
-                      file: DocFile(name: "insurance-policy.pdf", type: "application/pdf", size: 412_000, url: "/documents/\(base + 2)/file"), warnings: [])]
+            [Document(id: base + 2, travellerId: base / 10, kind: .insurance, label: "Travel insurance · Assist", status: have ? .have : .todo, expires: have ? "2027-05-03" : nil, notes: nil,
+                      file: have ? DocFile(name: "insurance-policy.pdf", type: "application/pdf", size: 412_000, url: "/documents/\(base + 2)/file") : nil, warnings: []),
+             Document(id: base + 3, travellerId: base / 10, kind: .other, label: "Car rental voucher", status: .have, expires: nil, notes: nil, file: nil, warnings: [])]
         }
         let travellers = [
             Traveller(id: 10, name: "Alex", sort: 0, userId: 1, documents: docs(100, have: true)),
             Traveller(id: 11, name: "Maria", sort: 1, userId: 2, documents: docs(110, have: true)),
-            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, documents: docs(120, have: false)),
-            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, documents: docs(130, have: false)),
+            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, documents: docs(120, have: false)),
+            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, documents: docs(130, have: false)),
         ]
         let tasks = [
             TripTask(id: 40, list: .todo, title: "Renew Theo's passport", dueDate: "2027-02-01", remindDate: "2027-01-20", remindTime: "09:00", done: false),

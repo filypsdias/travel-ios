@@ -81,8 +81,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         [.banner, .list, .sound]
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo
-        await MainActor.run { PushCenter.shared.open(info) }
+        // Read here: userInfo isn't Sendable, the route is.
+        guard let route = PushRoute(userInfo: response.notification.request.content.userInfo) else { return }
+        await MainActor.run { PushCenter.shared.route = route }
     }
 }
 

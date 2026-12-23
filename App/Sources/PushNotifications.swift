@@ -82,10 +82,6 @@ final class PushCenter {
         return ok
     }
 
-    func open(_ userInfo: [AnyHashable: Any]) {
-        if let r = PushRoute(userInfo: userInfo) { route = r }
-    }
-
     static func allowed() async -> Bool {
         [.authorized, .provisional, .ephemeral].contains(await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
     }

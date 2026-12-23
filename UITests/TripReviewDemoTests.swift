@@ -42,8 +42,17 @@ final class TripReviewDemoTests: XCTestCase {
         for _ in 0..<10 where !app.buttons["regenerateReview"].isHittable { app.swipeDown(velocity: .fast); pause(0.4) }
         if app.buttons["regenerateReview"].isHittable {
             app.buttons["regenerateReview"].tap()
-            pause(0.5); shot("r10-regenerating")
+            XCTAssertTrue(app.buttons["writeReview"].waitForExistence(timeout: 5), "What the summary uses, before anything is sent")
+            XCTAssertEqual(app.switches["includeFamily"].value as? String, "0", "The children only when switched on")
+            pause(0.6); shot("r10-options")
+            app.buttons["writeReview"].tap()
+            pause(0.5); shot("r11-regenerating")
             pause(2)
         }
+
+        // A copy to send: what goes in is chosen first.
+        app.buttons["shareReview"].tap()
+        XCTAssertTrue(app.staticTexts["copyPreview"].waitForExistence(timeout: 5), "The preview of the copy")
+        pause(0.6); shot("r12-copy")
     }
 }

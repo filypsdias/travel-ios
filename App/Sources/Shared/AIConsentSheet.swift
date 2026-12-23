@@ -17,7 +17,7 @@ struct AIConsentSheet: View {
                         .foregroundStyle(Theme.ink)
                         .accessibilityIdentifier("aiConsent")
                     Text("When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.")
-                    Text("Boarding pass codes and your trip photos are never sent.")
+                    Text("Boarding pass codes and your trip photos are never sent. A clothes photo is sent only if you turn that on for it.")
                     Text("You can turn this off any time in Account → AI features.")
                         .foregroundStyle(Theme.muted)
                     Link("Privacy policy", destination: Legal.url("privacy"))

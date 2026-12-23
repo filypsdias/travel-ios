@@ -88,12 +88,14 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     static func check(_ data: Data, _ res: HTTPURLResponse) throws {
         guard !(200..<300).contains(res.statusCode) else { return }
-        struct Refused: Decodable { var error: String?; var reason: String?; var code: String? }
+        struct Refused: Decodable { var error: String?; var reason: String?; var code: String?; var field: String? }
         let r = try? JSONDecoder().decode(Refused.self, from: data)
         // AI features answer 403 { code: "ai_consent_required" } until the person agrees.
         // Profile checks answer 400 { code: "bad_airport" } and the like.
         let reason = r?.reason ?? r?.code
-        throw APIError(status: res.statusCode, message: r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason)
+        let need = PlanNeed.read(data, status: res.statusCode)
+        let words = need.flatMap(PlanNeed.words) ?? (reason == "ai_off" ? Fmt.text("AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.") : nil)
+        throw APIError(status: res.statusCode, message: words ?? r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason, plan: need, field: r?.field)
     }
 
     func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {
@@ -107,12 +109,17 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
 
     func raw(_ req: URLRequest) async throws -> Data {
-        do { return try await rawOnce(req) }
-        catch let e as APIError where e.needsAIConsent {
-            // The first AI feature used: ask (the consent sheet), save the yes, then do what was asked.
-            guard let ask = AIConsentGate.shared.ask, await ask() else { throw e }
-            _ = try await setAIConsent(true)
-            return try await rawOnce(req)
+        var asked = Set<String>()
+        while true {
+            do { return try await rawOnce(req) }
+            catch let e as APIError where e.needsAIConsent && asked.insert("consent").inserted {
+                // The first AI feature used: ask (the consent sheet), save the yes, then do what was asked.
+                guard let ask = AIConsentGate.shared.ask, await ask() else { throw e }
+                _ = try await setAIConsent(true)
+            } catch let e as APIError where e.plan != nil && req.httpMethod != "GET" && asked.insert("plan").inserted {
+                // Something the person did needs a plan: offer it, and do it if they get one. Never for what loads by itself.
+                guard let need = e.plan, let ask = PlanGate.shared.ask, await ask(need) else { throw e }
+            }
         }
     }
 
@@ -168,9 +175,25 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     // MARK: endpoints (src/server.mjs)
 
-    public func me() async throws -> Me { try await get("/api/me", Me.self, key: "me") }
+    public func me() async throws -> Me {
+        let me = try await get("/api/me", Me.self, key: "me")
+        IdentityDocs.on = me.identityDocuments == true
+        return me
+    }
     public func trips() async throws -> [TripSummary] { try await get("/api/trips", Trips.self, key: "trips").trips }
-    public func trip(_ id: Int) async throws -> TripFull { try await get("/api/trips/\(id)", TripFull.self, key: "trip-\(id)") }
+    /// Keeps a copy for offline use, unless the trip's plan doesn't include it: then the copy goes, and offline it says why.
+    public func trip(_ id: Int) async throws -> TripFull {
+        let key = "trip-\(id)", locked = "locked-\(id)"
+        do {
+            let t = try await get("/api/trips/\(id)", TripFull.self, key: key)
+            if t.plan?.features.offline == false { cache.remove(key: key); cache.save(Data(), key: locked) }
+            else { cache.remove(key: locked) }
+            return t
+        } catch let e as APIError where e.status == -1 && cache.load(key: locked) != nil {
+            let need = PlanNeed(code: "plan_required", feature: "offline", tripId: id)
+            throw APIError(status: -1, message: PlanNeed.words(need) ?? e.message, plan: need)
+        }
+    }
     public func createTrip(_ body: Body) async throws -> Int { try await write("POST", "/api/trips", body, as: Created.self).trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws { try await write("PATCH", "/api/trips/\(id)", body) }
     public func deleteTrip(_ id: Int) async throws { try await write("DELETE", "/api/trips/\(id)", nil) }
@@ -180,7 +203,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func deleteItem(_ id: Int) async throws { try await write("DELETE", "/api/items/\(id)", nil) }
 
     public func review(trip: Int) async throws -> TripReview { try await get("/api/trips/\(trip)/review", TripReview.self, key: "review-\(trip)") }
-    public func makeReview(trip: Int) async throws -> TripReview { try await write("POST", "/api/trips/\(trip)/review", as: TripReview.self) }
+    public func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview {
+        try await write("POST", "/api/trips/\(trip)/review", ["notes": .bool(notes), "family": .bool(family)], as: TripReview.self)
+    }
     public func budget(trip: Int) async throws -> BudgetData { try await get("/api/trips/\(trip)/budget", BudgetData.self, key: "budget-\(trip)") }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData { try await write("POST", "/api/trips/\(trip)/expenses", body, as: BudgetData.self) }
     public func deleteExpense(_ id: Int) async throws -> BudgetData { try await write("DELETE", "/api/expenses/\(id)", nil, as: BudgetData.self) }
@@ -354,6 +379,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         let raw = try? JSONDecoder().decode(Raw.self, from: data)
         if j.result != nil { j.result?.brief = raw?.result?.brief }
         j.brief = raw?.brief
+        j.need = PlanNeed.read(data, status: j.http ?? 0)
         return j
     }
     public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }

@@ -28,6 +28,7 @@ public final class OfflineCache: @unchecked Sendable {
         try? data.write(to: url(key), options: [.atomic])
         #endif
     }
+    public func remove(key: String) { try? fm.removeItem(at: url(key)) }
     public func load(key: String) -> Data? { try? Data(contentsOf: url(key)) }
     public func savedAt(key: String) -> Date? { (try? fm.attributesOfItem(atPath: url(key).path))?[.modificationDate] as? Date }
     public func clear() { try? fm.removeItem(at: dir); try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }

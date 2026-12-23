@@ -309,6 +309,10 @@ final class PlannerModel {
         undoEdit = nil; undoText = nil
         swapReply = false
         save()
+        // A turn that started and then needed a plan (LiveService offers it only for the request itself): with one, it goes again.
+        if again, let need = (error as? APIError)?.plan, let ask = PlanGate.shared.ask {
+            Task { if await ask(need), !thinking { await tryAgain() } }
+        }
     }
 
     /// "When, Budget" for the ✎ Assumed note, in the brief's own (translated) titles.

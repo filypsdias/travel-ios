@@ -19,6 +19,11 @@ struct DocsView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     passes(full.passes ?? [])
                     ForEach(full.travellers) { t in travellerSection(t) }
+                    if !IdentityDocs.on {
+                        Text("Please don't add passports, visas, driving licences or other identity documents: Tripola doesn't keep them.")
+                            .font(Theme.small).foregroundStyle(Theme.muted)
+                            .accessibilityIdentifier("noIdentityDocs")
+                    }
                     if model.canEdit {
                         Button { addTraveller = true } label: {
                             Label("Add a traveller", systemImage: "person.badge.plus").frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -76,7 +81,7 @@ struct DocsView: View {
                 Spacer()
                 if model.canEdit {
                     Menu {
-                        ForEach(DocKind.allCases, id: \.self) { k in
+                        ForEach(DocKind.offered, id: \.self) { k in
                             Button(k.label, systemImage: k.symbol) { editDoc = DocEdit(traveller: t.id, doc: nil, kind: k) }
                         }
                     } label: { Image(systemName: "plus.circle.fill").font(.title3) }
@@ -192,7 +197,7 @@ struct DocForm: View {
     @Environment(TripModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var edit: DocEdit
-    @State private var kind: DocKind = .passport
+    @State private var kind: DocKind = .insurance
     @State private var label = ""
     @State private var status: DocStatus = .todo
     @State private var hasExpiry = false
@@ -202,8 +207,12 @@ struct DocForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Type", selection: $kind) { ForEach(DocKind.allCases, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) } }
-                TextField("Name (optional), e.g. US visa", text: $label)
+                Picker("Type", selection: $kind) { ForEach(DocKind.offered, id: \.self) { Label($0.label, systemImage: $0.symbol).tag($0) } }
+                Section {
+                    TextField("Name (optional), e.g. Car rental receipt", text: $label)
+                } footer: {
+                    if !IdentityDocs.on { Text("Please don't add passports, visas, driving licences or other identity documents: Tripola doesn't keep them.") }
+                }
                 Picker("Status", selection: $status) { ForEach(DocStatus.allCases, id: \.self) { Text($0.label).tag($0) } }.pickerStyle(.segmented)
                 Toggle("Has an expiry date", isOn: $hasExpiry.animation())
                 if hasExpiry { DatePicker("Expires", selection: $expires, displayedComponents: .date).id("expires-\(Fmt.ymd(expires))").environment(\.timeZone, Fmt.tz) }
