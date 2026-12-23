@@ -86073,6 +86073,64 @@
           }
         }
       }
+    },
+    "Sign in and we'll show the trip you were invited to.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre e mostraremos a viagem para a qual você foi convidado."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicie sessão e mostramos a viagem para a qual foi convidado."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión y te mostraremos el viaje al que te invitaron."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión y te mostraremos el viaje al que te han invitado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous et nous afficherons le voyage auquel vous êtes invité."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich an, dann zeigen wir dir die Reise, zu der du eingeladen wurdest."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi e ti mostreremo il viaggio a cui sei stato invitato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインすると、招待された旅行が表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录后即可看到邀请你参加的行程。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

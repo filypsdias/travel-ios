@@ -154,6 +154,12 @@ struct PairView: View {
                     segmented
                 }
                 header.padding(.top, app.authMode == .code ? 4 : 20)
+                // UX 09C: says what happens next, without naming the trip before the code is checked.
+                if app.pendingJoin != nil {
+                    Label("Sign in and we'll show the trip you were invited to.", systemImage: "envelope.open")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink).padding(.top, 10)
+                        .accessibilityIdentifier("pendingJoinNote")
+                }
                 if app.authMode == .register { termsConsent.padding(.top, 16) }
                 // The quickest way in comes first, so nobody has to scroll to find it.
                 if app.authMode != .code {
