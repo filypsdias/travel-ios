@@ -209,6 +209,12 @@ public protocol TravelService: Sendable {
     func findPlaces(trip: Int, _ search: PlaceSearch) async throws -> FamilyPlaces
     func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
 
+    // Plan a similar trip once one has ended (PlanAgain.swift).
+    /// What the old trip offers: how many people, what they liked, the pace and the budget. Nothing is copied yet.
+    func again(trip: Int) async throws -> AgainChoices
+    /// Makes the separate new trip and returns it. The old one doesn't change and nobody is told.
+    func planAgain(trip: Int, _ draft: AgainDraft) async throws -> Trip
+
     // Packing for a child (Packing.swift).
     /// The quantities to look over, with what's on the list already. Nothing is added.
     func previewPacking(trip: Int, _ details: PackingDetails) async throws -> PackingPreview

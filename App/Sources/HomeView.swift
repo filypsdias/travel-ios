@@ -86,6 +86,14 @@ struct HomeView: View {
                         if wait { try? await Task.sleep(for: .milliseconds(550)) }
                         inbox = InboxSheet(detail: id)
                     }
+                case .made(let id, let section):
+                    let wait = open != nil
+                    open = nil; pulled = nil
+                    Task {
+                        if wait { try? await Task.sleep(for: .milliseconds(550)) }
+                        openAt = TripDestination(section: section)
+                        opened(id)
+                    }
                 }
             }
             .fullScreenCover(isPresented: $newTrip, onDismiss: { resumePlanner = false }) {

@@ -517,6 +517,52 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Plan a similar trip (#117) from an ended one: what carries over, a return before the departure, a missing age, the new trip.
+    func testPlanAgain() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-7"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "The trip that ended")
+        for _ in 0..<4 where !pass.isHittable { app.swipeUp() }
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["passReview"], timeout: 8), "Its review")
+        let entry = app.buttons["planAgain"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "Plan a similar trip")
+        for _ in 0..<12 where !entry.isHittable { app.swipeUp() }
+        pause(1); shot("80-again-entry")
+        entry.tap()
+
+        XCTAssertTrue(app.buttons["keepGroup"].waitForExistence(timeout: 8), "What should carry over?")
+        pause(1); shot("81-again-keep")
+        let money = app.buttons["keepBudget"]
+        for _ in 0..<4 where !money.isHittable { app.swipeUp() }
+        money.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["againNext"]), "Choose new dates")
+        let place = app.textFields["againPlace"]
+        XCTAssertTrue(place.waitForExistence(timeout: 5), "Your new trip")
+        place.tap(); place.typeText("Madrid\n")
+        pause(1); shot("82-again-new")
+        XCTAssertTrue(tapWhenReady(app.buttons["againCreate"]), "Create without the ages")
+        XCTAssertTrue(app.staticTexts["Choose each child's age."].waitForExistence(timeout: 5), "The ages are asked again")
+        for i in 0..<2 {
+            let age = app.descendants(matching: .any).matching(identifier: "againAge-\(i)").firstMatch
+            for _ in 0..<4 where !age.isHittable { app.swipeUp() }
+            age.tap()
+            XCTAssertTrue(tapWhenReady(app.buttons["\(i + 3)"].firstMatch, timeout: 5), "An age")
+            pause(1)
+        }
+        pause(1); shot("83-again-ages")
+        XCTAssertTrue(tapWhenReady(app.buttons["againCreate"]), "Create the new trip")
+        XCTAssertTrue(app.buttons["openAgain"].waitForExistence(timeout: 8), "New trip created")
+        pause(1); shot("84-again-made")
+        app.buttons["again-days"].firstMatch.tap()
+        XCTAssertTrue(tab("Plan").waitForExistence(timeout: 15), "The new trip opens")
+        pause(2); shot("85-again-days")
+        XCTAssertTrue(tab("Plan").isSelected, "On its days")
+    }
+
     /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
     func testFamilyDay() {
         lang = "en"
