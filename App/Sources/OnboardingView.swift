@@ -1,8 +1,10 @@
 import SwiftUI
+import TravelKit
 
 /// The first-launch intro in the Perch style: a light page with an illustration on top, the plane mascot
 /// flying along a dotted path from page to page, and a left-aligned headline over one blue button.
-/// Ends with the account choices (or, when replayed, the planner).
+/// Ends with the account choices (or, when replayed, the planner). Signed out, the first page also offers
+/// Sign in, and Skip asks which of the two you want rather than assuming a new account.
 struct OnboardingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -14,6 +16,9 @@ struct OnboardingView: View {
     @State private var mood: PlaneMascot.Mood = .idle
     @State private var cheer = 0
     @State private var moodTask: Task<Void, Never>?
+    /// Skip was tapped: the account choice covers the tour, which stays on its page underneath.
+    @State private var choosing = false
+    @State private var signupOpen = true
 
     struct Slide { var title: String; var text: String }
     let slides = [
@@ -28,6 +33,28 @@ struct OnboardingView: View {
     static let background = Color(hex: 0xF3F5FA)
 
     var body: some View {
+        Group {
+            if choosing { choice } else { tour }
+        }
+        .background {
+            ZStack {
+                Self.background
+                // Sky at the top fading into the page, with clouds drifting past the window.
+                LinearGradient(colors: [Color(hex: 0xCFE3FF), Color(hex: 0xE6F0FF), Self.background], startPoint: .top, endPoint: .center)
+                SkyClouds().frame(maxHeight: .infinity, alignment: .top).padding(.bottom, 300)
+            }
+            .ignoresSafeArea()
+        }
+        .preferredColorScheme(.light)
+        .task {
+            guard !signedIn, let url = try? AppModel.serverURL(app.server).1 else { return }
+            signupOpen = await LiveService.signupOpen(server: url)
+            // Skip was tapped before the answer came: with sign-up closed there is nothing to choose.
+            if !signupOpen && choosing { finish(.signIn) }
+        }
+    }
+
+    var tour: some View {
         VStack(spacing: 0) {
             header
             GeometryReader { g in
@@ -44,16 +71,6 @@ struct OnboardingView: View {
             }
             buttons.padding(.horizontal, 24).padding(.bottom, 8)
         }
-        .background {
-            ZStack {
-                Self.background
-                // Sky at the top fading into the page, with clouds drifting past the window.
-                LinearGradient(colors: [Color(hex: 0xCFE3FF), Color(hex: 0xE6F0FF), Self.background], startPoint: .top, endPoint: .center)
-                SkyClouds().frame(maxHeight: .infinity, alignment: .top).padding(.bottom, 300)
-            }
-            .ignoresSafeArea()
-        }
-        .preferredColorScheme(.light)
         .sensoryFeedback(.selection, trigger: page)
         .sensoryFeedback(.impact(weight: .medium), trigger: cheer)
         .onAppear {
@@ -77,8 +94,40 @@ struct OnboardingView: View {
                 .frame(width: 30, height: 30).background(Theme.blue, in: .rect(cornerRadius: 9))
             Wordmark(height: 21)
             Spacer()
+            if !signedIn && page == 0 {
+                Button("Sign in") { finish(.signIn) }
+                    .font(.system(size: 16, weight: .semibold))
+                    .tint(PairView.link)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityIdentifier("introHeaderSignIn")
+            }
         }
+        .frame(minHeight: 44)
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 4)
+    }
+
+    var choice: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 12) {
+                    PlaneMascot(mood: .idle, cheer: 0, size: 150).accessibilityHidden(true)
+                    Wordmark(height: 30)
+                    Text("Ready to travel?").font(.system(size: 30, weight: .bold)).kerning(-0.6).foregroundStyle(Theme.ink)
+                        .padding(.top, 24)
+                    Text("Choose how to continue.").font(.system(size: 16)).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24).padding(.top, 72)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 12) {
+                primary(String(localized: "Sign in"), symbol: "person", id: "choiceSignIn") { finish(.signIn) }
+                primary(String(localized: "Create account"), symbol: "airplane.departure", id: "choiceCreate") { finish(.register) }
+                secondary(String(localized: "Back to intro"), id: "choiceBack") { withAnimation { choosing = false } }
+            }
+            .padding(.horizontal, 24).padding(.bottom, 8)
+        }
     }
 
     func pageView(_ i: Int, artHeight: CGFloat) -> some View {
@@ -129,15 +178,21 @@ struct OnboardingView: View {
                     cheer += 1
                     withAnimation(Motion.soft) { page += 1 }
                 }
-                // Skip goes straight on: to sign-up when signed out, back to the trips when replaying the intro.
-                secondary(String(localized: "Skip"), id: "introSkip") { if signedIn { app.replayIntro = false } else { finish(.register) } }
+                // Signed out, Skip asks which account step you want; replaying the intro, it goes back to the trips.
+                secondary(String(localized: "Skip"), id: "introSkip") {
+                    if signedIn { app.replayIntro = false }
+                    else if signupOpen { withAnimation { choosing = true } }
+                    else { finish(.signIn) }
+                }
                     .transition(.opacity)
             } else if signedIn {
                 primary(String(localized: "Plan a trip with AI"), symbol: "sparkles", id: "introPlan") { app.replayIntro = false; onPlan?() }
                 secondary(String(localized: "Done"), id: "introDone") { app.replayIntro = false }
-            } else {
+            } else if signupOpen {
                 primary(String(localized: "Create account"), symbol: "airplane.departure", id: "introCreate") { finish(.register) }
-                secondary(String(localized: "I have an account"), id: "introSignIn") { finish(.signIn) }
+                secondary(String(localized: "Sign in"), id: "introSignIn") { finish(.signIn) }
+            } else {
+                primary(String(localized: "Sign in"), symbol: "person", id: "introSignIn") { finish(.signIn) }
             }
         }
         .frame(minHeight: 150, alignment: .top)

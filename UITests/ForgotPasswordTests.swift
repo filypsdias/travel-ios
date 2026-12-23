@@ -28,7 +28,7 @@ final class ForgotPasswordTests: XCTestCase {
         XCTAssertTrue(app.images["wordmark"].exists, "Hidden-jet wordmark in the intro header")
         shot("0-intro")
         for _ in 0..<3 { app.buttons["introNext"].tap(); pause() }
-        XCTAssertTrue(app.buttons["introSignIn"].waitForExistence(timeout: 8), "No I have an account")
+        XCTAssertTrue(app.buttons["introSignIn"].waitForExistence(timeout: 8), "No Sign in on the last page")
         app.buttons["introSignIn"].tap()
         XCTAssertTrue(app.buttons["forgotPassword"].waitForExistence(timeout: 8), "No Forgot password?")
         pause(); shot("1-sign-in")

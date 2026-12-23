@@ -150,10 +150,19 @@ struct PairView: View {
     var card: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                if app.authMode != .code {
+                // With sign-up closed there is only one form, so no tabs to switch between.
+                if app.authMode != .code && signupOpen {
                     segmented
                 }
-                header.padding(.top, app.authMode == .code ? 4 : 20)
+                header.padding(.top, app.authMode == .code || !signupOpen ? 4 : 20)
+                if app.authMode == .signIn && !signupOpen {
+                    Text("New registrations are currently closed.")
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
+                        .accessibilityIdentifier("signupClosed")
+                }
                 if app.authMode == .register { termsConsent.padding(.top, 16) }
                 // The quickest way in comes first, so nobody has to scroll to find it.
                 if app.authMode != .code {
@@ -216,7 +225,6 @@ struct PairView: View {
             ForEach([AppModel.AuthMode.signIn, .register], id: \.self) { m in
                 let on = app.authMode == m
                 Button {
-                    if m == .register && !signupOpen { return }
                     app.authMode = m
                 } label: {
                     Text(m.label)
@@ -233,7 +241,6 @@ struct PairView: View {
                         }
                 }
                 .buttonStyle(.plain)
-                .disabled(m == .register && !signupOpen)
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier(m == .signIn ? "segSignIn" : "segRegister")
             }

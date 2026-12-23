@@ -7,6 +7,8 @@ final class UITestServer: URLProtocol {
 
     override class func canInit(with request: URLRequest) -> Bool {
         guard let path = request.url?.path else { return false }
+        // -signupClosed: the server says new people can't make an account.
+        if path.hasSuffix("auth/status") { return ProcessInfo.processInfo.arguments.contains("-signupClosed") }
         return ["auth/forgot", "auth/verify", "auth/reset"].contains { path.hasSuffix($0) }
     }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -15,7 +17,8 @@ final class UITestServer: URLProtocol {
         // src/server.mjs, action "forgot": always 200 {"ok":true}, whether or not the account exists.
         // "verify" (an email link opened in the app): the confirmed address. GET "reset": the link's account.
         let path = request.url?.path ?? ""
-        let body = path.hasSuffix("auth/verify") ? #"{"ok":true,"email":"alex@example.com"}"#
+        let body = path.hasSuffix("auth/status") ? #"{"signup":false}"#
+            : path.hasSuffix("auth/verify") ? #"{"ok":true,"email":"alex@example.com"}"#
             : path.hasSuffix("auth/reset") && request.httpMethod == "GET" ? #"{"email":"alex@example.com","name":"Alex"}"# : #"{"ok":true}"#
         let res = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
                                   headerFields: ["Content-Type": "application/json"])!
