@@ -17,6 +17,8 @@ struct TripView: View {
     var close: () -> Void
     @State private var tab: TripTab = .today
     @State private var planPart: PlanPart = .days
+    /// The day picked under Plan; kept here so Days and Bookings share it.
+    @State private var planDay = ""
     @State private var listPart: ListPart = .checklist
     @State private var tripPath: [TripPage] = []
     @State private var askOpen = false
@@ -41,7 +43,7 @@ struct TripView: View {
                         NavigationStack { TodayView(go: go, askOpen: $askOpen, close: close).keepsTabBar() }
                     }
                     Tab(String(localized: "tab.plan", defaultValue: "Plan", comment: "Trip tab bar: the days and the bookings"), systemImage: "map.fill", value: TripTab.plan) {
-                        NavigationStack { PlanView(part: $planPart) { go(.checklist) }.keepsTabBar() }
+                        NavigationStack { PlanView(part: $planPart, day: $planDay) { go(.checklist) }.keepsTabBar() }
                     }
                     Tab(String(localized: "tab.money", defaultValue: "Money", comment: "Trip tab bar: the budget and expenses"), systemImage: "banknote.fill", value: TripTab.money) {
                         NavigationStack { BudgetView().keepsTabBar() }

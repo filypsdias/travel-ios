@@ -118,7 +118,7 @@ final class TripModel {
 
     // MARK: Plans
     @discardableResult
-    func save(item id: Int?, _ body: Fields) async -> Bool {
+    func save(item id: Int?, _ body: Fields, added: @escaping (Item) -> Void = { _ in }) async -> Bool {
         await run {
             let item: Item
             if let id {
@@ -127,6 +127,7 @@ final class TripModel {
             } else {
                 item = try await service.addItem(trip: self.id, body)
                 withAnimation(Theme.spring) { full?.items.append(item) }
+                added(item)
             }
             awaitPin(item)
         }

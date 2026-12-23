@@ -245,12 +245,13 @@ struct TripSettingsView: View {
 struct PlanView: View {
     @Binding var part: PlanPart
     var openChecklist: () -> Void
+    @Binding var day: String
 
     var body: some View {
         Group {
             switch part {
-            case .days: DaysView(openChecklist: openChecklist)
-            case .bookings: BookingsView()
+            case .days: DaysView(openChecklist: openChecklist, day: $day)
+            case .bookings: BookingsView(day: day)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {

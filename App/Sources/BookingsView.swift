@@ -5,8 +5,11 @@ import TravelKit
 /// Flights, stays, car and activities, grouped. Tapping one opens a sheet with a floating glass price bar.
 struct BookingsView: View {
     @Environment(TripModel.self) private var model
+    /// The day picked under Days: a new booking starts on it.
+    var day: String = ""
     @State private var openItem: Item?
-    @State private var newPlan = false
+    @State private var newPlan: NewPlan?
+    @State private var saved: Item?
     @State private var kind: ItemKind?
     @State private var plans = PlanStore.shared
     @State private var watching = false
@@ -16,12 +19,25 @@ struct BookingsView: View {
     var body: some View {
         if let full = model.full {
             let all = full.bookings.filter { kind == nil || $0.kind == kind }
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     kindFilter
+                    if let saved {
+                        if let kind, saved.kind != kind {
+                            SavedNotice(text: "Saved outside this filter") { show(saved) }
+                        } else {
+                            SavedNotice(text: "Saved: \(saved.title)")
+                        }
+                    }
                     summary(full)
                     if plans.priceWatch, kind == nil || kind == .flight, (full.trip.endDate ?? "9") >= Fmt.today() { priceWatch }
                     if all.isEmpty { EmptyState(symbol: "ticket", title: "No bookings yet", text: "Flights, stays and the rental car you add show up here.") }
+                    if let kind, model.canEdit, all.isEmpty {
+                        Button { add(full) } label: { Text(kind.addTitle).frame(maxWidth: .infinity) }
+                            .buttonStyle(.glassProminent).controlSize(.large)
+                            .accessibilityIdentifier("addBooking")
+                    }
                     ForEach(Self.groups, id: \.0) { title, kinds in
                         let items = all.filter { kinds.contains($0.kind) }
                         if !items.isEmpty {
@@ -31,6 +47,7 @@ struct BookingsView: View {
                                     Button { openItem = item } label: { BookingCard(item: item) }
                                         .buttonStyle(.press)
                                         .accessibilityIdentifier("booking-\(item.id)")
+                                        .id(item.id)
                                 }
                             }
                         }
@@ -40,19 +57,37 @@ struct BookingsView: View {
                 .padding(.bottom, 32)
                 .animation(Theme.spring, value: kind)
             }
+            // After a save, or Show item: bring the new booking into view.
+            .onChange(of: [saved?.id ?? 0, kind == nil || kind == saved?.kind ? 1 : 0]) {
+                if let id = saved?.id { withAnimation(Theme.spring) { proxy.scrollTo(id, anchor: .center) } }
+            }
+            }
             .screenBackground()
             .navigationTitle("Bookings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if model.canEdit {
-                    ToolbarItem(placement: .topBarTrailing) { Button { newPlan = true } label: { Image(systemName: "plus") } }
+                    ToolbarItem(placement: .topBarTrailing) { Button { add(full) } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan") }
                 }
             }
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
-            .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: full.trip.startDate).environment(model) }
+            .sheet(item: $newPlan) { new in
+                PlanForm(item: nil, defaultDate: new.date, defaultKind: new.kind, added: { saved = $0.status == .cancelled ? nil : $0 }).environment(model)
+            }
             .sheet(isPresented: $watching) { PriceWatchSheet(service: model.service, trip: full) }
         }
+    }
+
+    func add(_ full: TripFull) {
+        saved = nil
+        // A numbered day of an undated trip has no date to carry.
+        newPlan = NewPlan(kind: kind, date: Fmt.date(day) == nil ? full.trip.startDate : day)
+    }
+
+    /// Switches to the filter that lists the new booking.
+    func show(_ item: Item) {
+        kind = [.flight, .hotel, .car, .activity, .food].contains(item.kind) ? item.kind : nil
     }
 
     /// Fares are worth watching before the tickets are bought, so this sits with the bookings. An add-on of its own.
