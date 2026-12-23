@@ -18,6 +18,7 @@ struct DaysView: View {
     /// The moves that undo the last change, kept while this screen is open.
     @State private var moved: (day: String, undo: [PlanMove])?
     @State private var undoing = false
+    @State private var finding = false
     @Namespace private var chipNS
 
     var body: some View {
@@ -62,6 +63,7 @@ struct DaysView: View {
                 if let f = model.full { await flyRoute(f) }
             }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(isPresented: $finding) { FindPlaceView(model: model, day: day) { d in finding = false; withAnimation(Theme.spring) { day = d } } }
             .sheet(isPresented: $family) { FamilyView(model: model, day: day.hasPrefix("#") || day.isEmpty ? nil : day) }
             .sheet(isPresented: $reviewing) {
                 DayReview(model: model, day: day, conflicts: full.conflicts(on: day)) { undo in withAnimation(Theme.spring) { moved = (day, undo) } }
@@ -190,6 +192,12 @@ struct DaysView: View {
                     }
                 }
                 DayTasks(day: d, openChecklist: openChecklist).padding(.top, 8)
+                if model.canEdit, full.family != nil, !d.hasPrefix("#") {
+                    Button { finding = true } label: { FindPlaceEntry() }
+                        .buttonStyle(.press)
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("findPlace")
+                }
                 // Not there with a server that doesn't have family times yet.
                 if let times = full.family, model.canEdit || !times.rests.isEmpty {
                     Button { family = true } label: { FamilyEntry(full: full) }

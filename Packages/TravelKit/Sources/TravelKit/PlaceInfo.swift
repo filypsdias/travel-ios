@@ -23,6 +23,8 @@ public struct PlaceInfo: Codable, Sendable, Hashable {
     public var photoCredit: String?
     /// 1 to 5.
     public var rating: Double?
+    /// Whose score it is: "google", or "demo" for the demo's made-up ones; nil from an older server.
+    public var ratingSource: String?
     public var reviews: Int?
     /// 0 (free) to 4 ($$$$).
     public var priceLevel: Int?
@@ -39,10 +41,10 @@ public struct PlaceInfo: Codable, Sendable, Hashable {
 
     public init(name: String, area: String? = nil, photo: String? = nil, photoCredit: String? = nil, rating: Double? = nil, reviews: Int? = nil,
                 priceLevel: Int? = nil, website: String? = nil, phone: String? = nil, address: String? = nil, lat: Double? = nil, lng: Double? = nil,
-                googleMapsUrl: String? = nil, wikiUrl: String? = nil, summary: String? = nil, openHours: [String] = []) {
+                googleMapsUrl: String? = nil, wikiUrl: String? = nil, summary: String? = nil, openHours: [String] = [], ratingSource: String? = nil) {
         self.name = name; self.area = area; self.photo = photo; self.photoCredit = photoCredit; self.rating = rating; self.reviews = reviews
         self.priceLevel = priceLevel; self.website = website; self.phone = phone; self.address = address; self.lat = lat; self.lng = lng
-        self.googleMapsUrl = googleMapsUrl; self.wikiUrl = wikiUrl; self.summary = summary; self.openHours = openHours
+        self.googleMapsUrl = googleMapsUrl; self.wikiUrl = wikiUrl; self.summary = summary; self.openHours = openHours; self.ratingSource = ratingSource
     }
 
     public init(from decoder: Decoder) throws {
@@ -52,6 +54,7 @@ public struct PlaceInfo: Codable, Sendable, Hashable {
         name = s(.name) ?? ""
         area = s(.area); photo = s(.photo); photoCredit = s(.photoCredit)
         rating = d(.rating).flatMap { (1...5).contains($0) ? $0 : nil }
+        ratingSource = rating == nil ? nil : s(.ratingSource)
         reviews = d(.reviews).flatMap { $0 >= 0 ? Int($0) : nil }
         priceLevel = d(.priceLevel).flatMap { (0...4).contains($0) ? Int($0) : nil }
         website = s(.website); phone = s(.phone); address = s(.address)

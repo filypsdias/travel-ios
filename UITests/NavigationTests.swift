@@ -468,6 +468,55 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Finding a stop near a plan (#148): no matches, a place with a rating and one without, adding it and undoing.
+    func testFindPlace() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Plan").tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["day-2"], timeout: 8), "The day with a lunch at 12:30")
+        pause(1)
+        let entry = app.buttons["findPlace"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 5), "Find a nearby place under the day's plans")
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        pause(1); shot("70-place-entry")
+        entry.tap()
+
+        let name = app.textFields["spotName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "Find a place")
+        name.tap(); name.typeText("zzz\n")
+        XCTAssertTrue(app.buttons["widerSearch"].waitForExistence(timeout: 8), "Nothing found: look further out")
+        pause(1); shot("71-place-none")
+        name.tap(); name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "\n")
+        let first = app.buttons["spot-1"]
+        XCTAssertTrue(first.waitForExistence(timeout: 8), "Cafes nearby")
+        pause(1); shot("72-place-results")
+
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'spot-' AND label CONTAINS 'Corner Bakery'")).firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["spotNoScore"].waitForExistence(timeout: 8), "No rating, no stars")
+        pause(1); shot("73-place-no-rating")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "Back on the same results")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'spot-' AND label CONTAINS 'Palm Court'")).firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["spotScore"].waitForExistence(timeout: 8), "The score and whose it is")
+        pause(1); shot("74-place-details")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseTime"]), "Choose a time")
+        XCTAssertTrue(app.buttons["addSpot"].waitForExistence(timeout: 5), "Day and time")
+        pause(1); shot("75-place-time")
+        app.buttons["addSpot"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["spotAdded"].waitForExistence(timeout: 8), "Added as an idea")
+        pause(1); shot("76-place-added")
+        XCTAssertTrue(tapWhenReady(app.buttons["undoSpot"]), "Undo addition")
+        XCTAssertTrue(name.waitForExistence(timeout: 8), "Undone, back on the search")
+        app.terminate()
+    }
+
     /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
     func testFamilyDay() {
         lang = "en"

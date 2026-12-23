@@ -205,6 +205,8 @@ public protocol TravelService: Sendable {
     /// Near the stay, or near a plan of the trip.
     func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces
     /// Added to a day as an idea.
+    /// A stop near a plan: by kind and name, open at the free time, further out.
+    func findPlaces(trip: Int, _ search: PlaceSearch) async throws -> FamilyPlaces
     func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
 
     // Packing for a child (Packing.swift).

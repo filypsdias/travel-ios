@@ -625,12 +625,14 @@ public actor DemoService: TravelService {
         return PlacesInfo(source: "demo", places: places.prefix(20).map { q in
             let seed = q.name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
             let slug = q.name.lowercased().filter { $0.isLetter || $0.isNumber }
+            // One place nobody has rated, to see that too.
+            if q.name == "Corner Bakery House" { return PlaceInfo(name: q.name, area: q.area) }
             return PlaceInfo(name: q.name, area: q.area, photo: covers[seed % covers.count], photoCredit: "Tripola demo",
                              rating: 4.1 + Double(seed % 8) / 10, reviews: 120 + seed % 4800, priceLevel: 1 + seed % 3,
                              website: "https://example.com/\(slug)", phone: "+1 407 555 01\(10 + seed % 89)", address: q.area.isEmpty ? destination : q.area,
                              lat: q.lat, lng: q.lng, googleMapsUrl: nil, wikiUrl: "https://en.wikipedia.org/wiki/\(q.name.replacingOccurrences(of: " ", with: "_"))",
                              summary: Fmt.text("A favourite with families: easy to reach, with space for a stroller."),
-                             openHours: ["Mon–Fri 9:00 – 18:00", "Sat–Sun 10:00 – 17:00"])
+                             openHours: ["Mon–Fri 9:00 – 18:00", "Sat–Sun 10:00 – 17:00"], ratingSource: "demo")
         })
     }
 
