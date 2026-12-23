@@ -1,4 +1,5 @@
 import SwiftUI
+import TravelKit
 
 /// The first-launch intro in the Perch style: a light page with an illustration on top, the plane mascot
 /// flying along a dotted path from page to page, and a left-aligned headline over one blue button.
