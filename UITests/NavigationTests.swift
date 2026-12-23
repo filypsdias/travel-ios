@@ -25,6 +25,13 @@ final class NavigationTests: XCTestCase {
         e.tap(); return true
     }
 
+    /// Ask, with the question of whether AI may be used answered the first time (over the sheet, once per install).
+    func openAsk() {
+        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
+        let agree = app.buttons["aiConsentAgree"]
+        if agree.waitForExistence(timeout: 4) { agree.tap() }
+    }
+
     func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
 
     func tour(_ language: String, _ locale: String, tabs: [String]) {
@@ -235,7 +242,7 @@ final class NavigationTests: XCTestCase {
         pause(1)
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
-        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
+        openAsk()
         XCTAssertTrue(tapWhenReady(app.buttons["askBalance"]), "How much is left")
         XCTAssertTrue(app.descendants(matching: .any)["moneyLeft"].firstMatch.waitForExistence(timeout: 8), "The amount")
         pause(1); shot("66-money-left")
@@ -264,7 +271,7 @@ final class NavigationTests: XCTestCase {
         pause(1)
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
-        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
+        openAsk()
         XCTAssertTrue(tapWhenReady(app.buttons["forecastEntry"]), "Weather and packing")
         let umbrella = app.buttons["forecast-umbrella"]
         XCTAssertTrue(umbrella.waitForExistence(timeout: 8), "What to pack")
@@ -301,9 +308,7 @@ final class NavigationTests: XCTestCase {
         pause(1)
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
-        XCTAssertTrue(tapWhenReady(app.buttons["askAccessory"].firstMatch, timeout: 15), "Ask about this trip")
-        let agree = app.buttons["aiConsentAgree"]
-        if agree.waitForExistence(timeout: 3) { agree.tap() }
+        openAsk()
         let field = app.textFields["askField"].waitForExistence(timeout: 5) ? app.textFields["askField"] : app.textViews["askField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Ask field")
         field.tap(); field.typeText("Add a to-do to book car seats")
@@ -332,7 +337,7 @@ final class NavigationTests: XCTestCase {
     /// Money › Balances: who owes whom, settled and undone. Then a dinner split two ways, seen in the list, and deleted.
     func testSplitAndSettle() {
         lang = "en"
-        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_BR"]
         app.launch()
         let pass = app.buttons["trip-1"]
         XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
@@ -345,12 +350,15 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(parts.waitForExistence(timeout: 8), "Expenses and Balances switch")
         parts.buttons.element(boundBy: 1).tap()
 
+        // The phone's region is Brazil: Pix is only offered when the trip's money is in reais.
         let settle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'settle-'")).firstMatch
         XCTAssertTrue(settle.waitForExistence(timeout: 5), "Who owes whom")
         pause(1); shot("60-balances")
         // Pix: the code to copy, then on to writing the payment down.
         let pix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pix-'")).firstMatch
-        XCTAssertTrue(tapWhenReady(pix), "Pay with Pix")
+        XCTAssertTrue(pix.waitForExistence(timeout: 5), "Pay with Pix, for a trip in reais")
+        for _ in 0..<4 where !pix.isHittable { app.swipeUp() }
+        pix.tap()
         XCTAssertTrue(app.buttons["pixCopy"].waitForExistence(timeout: 8), "The code to pay with")
         app.buttons["pixToggleQR"].tap()
         XCTAssertTrue(app.images["pixQR"].waitForExistence(timeout: 5), "And as a QR code")
