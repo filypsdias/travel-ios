@@ -68,6 +68,9 @@ final class PlansTests: XCTestCase {
         XCTAssertTrue(any("planName").waitForExistence(timeout: 10), "Your plan opens")
     }
 
+    /// From the list of plans to one plan's review.
+    func review(_ plan: String) { tap("plan-\(plan)", "\(plan) on the list", timeout: 15) }
+
     /// Trip settings → See plans → Trip Pass: the trip is covered, and the purchase is listed under Your plan.
     func tripPass(_ language: String, _ locale: String) {
         launch(language, locale)
@@ -76,11 +79,14 @@ final class PlansTests: XCTestCase {
         XCTAssertTrue(any("tripPlan").waitForExistence(timeout: 5), "This trip's plan")
         pause(); shot("01-trip-free")
         tap("tripSeePlans", "See plans")
-        XCTAssertTrue(app.buttons["buy-trip_pass"].waitForExistence(timeout: 15), "The Trip Pass can be bought")
-        XCTAssertFalse(app.buttons["buy-price_watch"].exists, "Price Watch isn't for sale")
+        XCTAssertTrue(app.buttons["plan-trip_pass"].waitForExistence(timeout: 15), "The Trip Pass is on the list")
         pause(); shot("02-plans")
         app.swipeUp(); pause(); shot("03-plans-more")
         app.swipeDown(); pause(0.6)
+        review("trip_pass")
+        XCTAssertTrue(any("planPrice").waitForExistence(timeout: 10), "The review says what it costs")
+        XCTAssertFalse(app.buttons["anotherTrip"].exists, "Opened from one trip, so the pass is for that one")
+        pause(); shot("03b-review")
         tap("buy-trip_pass", "Buy the Trip Pass")
         XCTAssertTrue(any("planBought").waitForExistence(timeout: 20), "The plan is in place")
         pause(); shot("04-all-set")
@@ -100,6 +106,9 @@ final class PlansTests: XCTestCase {
         openYourPlan()
         pause(); shot("06-your-plan-free")
         tap("seePlans", "See plans")
+        review("annual")
+        XCTAssertTrue(any("planPrice").waitForExistence(timeout: 10), "The review says what it costs")
+        pause(); shot("06b-review-annual")
         tap("buy-annual", "Buy the annual plan", timeout: 15)
         XCTAssertTrue(any("planBought").waitForExistence(timeout: 20), "The plan is in place")
         tap("closePlans", "Done")
@@ -123,6 +132,7 @@ final class PlansTests: XCTestCase {
         tap("askSend", "Send")
         XCTAssertTrue(any("planWhy").waitForExistence(timeout: 10), "The sheet says the free requests are used up")
         pause(); shot("08-ask-needs-plan")
+        review("trip_pass")
         tap("buy-trip_pass", "Buy the Trip Pass", timeout: 15)
         XCTAssertTrue(any("planBought").waitForExistence(timeout: 20), "The plan is in place")
         tap("closePlans", "Done")
@@ -135,10 +145,33 @@ final class PlansTests: XCTestCase {
         launch()
         openYourPlan()
         tap("seePlans", "See plans")
+        review("annual")
         XCTAssertTrue(app.buttons["buy-annual"].waitForExistence(timeout: 15), "The annual plan can be bought")
         tap("closePlans", "Done")
         XCTAssertTrue(app.buttons["seePlans"].waitForExistence(timeout: 5), "Back on Your plan, still free")
         XCTAssertFalse(any("purchase-annual").exists)
+    }
+
+    /// Your plan → Trip Pass asks which trip it's for. Bought once, that trip has nothing left to pay.
+    func testPickTheTripThenNothingToPay() {
+        launch()
+        openYourPlan()
+        for time in 1...2 {
+            tap("seePlans", "See plans")
+            review("trip_pass")
+            tap("pickTrip-1", "The trip the pass is for")
+            if time == 1 {
+                tap("buy-trip_pass", "Buy the Trip Pass", timeout: 15)
+                XCTAssertTrue(any("planBought").waitForExistence(timeout: 20), "The plan is in place")
+                pause(); shot("10-pass-on")
+            } else {
+                XCTAssertTrue(any("planBlocked").waitForExistence(timeout: 10), "The trip is covered already")
+                XCTAssertFalse(app.buttons["buy-trip_pass"].exists, "So it can't be paid for twice")
+                pause(); shot("11-already-covered")
+            }
+            tap("closePlans", "Done")
+            pause(1.5)
+        }
     }
 
     /// Account → Price Watch → buy: the monthly add-on on its own, then the first route can be added.

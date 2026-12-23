@@ -35,6 +35,18 @@ struct DemoPlans {
            ai: annual == nil ? AIAllowance(source: "free", used: 10, limit: 10, left: 0) : AIAllowance(source: PlanID.annual, used: 12, limit: 300, left: 288), purchases: purchases)
     }
 
+    static let renewals = [PlanID.annual: "2028-01-01T00:00:00Z", PlanID.priceWatch: "2027-02-01T00:00:00Z"]
+
+    func quote(product: String, trip: Int?, tripEnds: String?) -> PlanQuote {
+        if product == PlanID.tripPass, let trip, let p = covering(trip: trip) {
+            return PlanQuote(product: product, blocked: .init(code: "already_covered", until: p.until, mine: true))
+        }
+        if let p = purchases.first(where: { $0.product == product && product != PlanID.tripPass }) {
+            return PlanQuote(product: product, blocked: .init(code: "already_active", until: p.until, renews: p.renews))
+        }
+        return PlanQuote(product: product, until: product == PlanID.tripPass ? tripEnds : nil, renewsAt: Self.renewals[product])
+    }
+
     mutating func intent(product: String, trip: Int?) -> UUID {
         let id = UUID()
         intents[id] = (product, trip)
@@ -52,7 +64,7 @@ struct DemoPlans {
         let trip = p.appAccountToken.flatMap { intents[$0] }?.trip
         if !purchases.contains(where: { $0.product == product && $0.tripId == trip }) {
             purchases.append(Purchase(id: id, product: product, provider: "apple", test: true, tripId: trip, tripTitle: trip == nil ? nil : title, status: "active",
-                                      until: product == PlanID.tripPass ? tripEnds : product == PlanID.priceWatch ? "2027-02-01T00:00:00Z" : "2028-01-01T00:00:00Z", renews: product != PlanID.tripPass, unused: product == PlanID.tripPass && trip == nil))
+                                      until: Self.renewals[product] ?? tripEnds, renews: product != PlanID.tripPass, unused: product == PlanID.tripPass && trip == nil))
         }
         return billing
     }
@@ -60,6 +72,9 @@ struct DemoPlans {
 
 public extension DemoService {
     func billing() async throws -> Billing { plans?.billing ?? Billing(enabled: false) }
+    func billingQuote(product: String, trip: Int?) async throws -> PlanQuote? {
+        plans?.quote(product: product, trip: trip, tripEnds: full.trip.endDate.map { $0 + "T23:59:59Z" })
+    }
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID {
         guard plans != nil else { throw APIError(status: 403, message: "Plans aren't available yet.", reason: "feature_off") }
         return plans!.intent(product: product, trip: trip)

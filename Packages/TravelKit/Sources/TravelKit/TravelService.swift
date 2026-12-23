@@ -11,6 +11,8 @@ public protocol TravelService: Sendable {
     /// The person's plans and what's for sale (Billing.swift).
     func billing() async throws -> Billing
     /// Puts an unused Trip Pass on a trip.
+    /// What buying a plan means for this person before they pay. Nil from a server that can't say yet.
+    func billingQuote(product: String, trip: Int?) async throws -> PlanQuote?
     func usePass(_ purchase: Int, trip: Int) async throws -> Billing
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID
     func applePurchase(transaction: String, renewal: String?) async throws -> Billing

@@ -116,6 +116,32 @@ public struct Billing: Codable, Sendable, Hashable {
     public var unusedPass: Purchase? { purchases?.first { $0.unused == true } }
 }
 
+/// GET /api/billing/quote: when a plan would end or renew, or why it can't (or needn't) be bought. Its price isn't read:
+/// on the iPhone the App Store's counts.
+public struct PlanQuote: Codable, Sendable, Hashable {
+    public struct Blocked: Codable, Sendable, Hashable {
+        /// already_covered, already_active, trip_over, trip_needed or not_for_sale.
+        public var code: String
+        public var until: String?
+        public var renews: Bool?
+        /// The person's own plan covers the trip.
+        public var mine: Bool?
+        /// The name of the person on the trip whose plan covers it.
+        public var by: String?
+        public init(code: String, until: String? = nil, renews: Bool? = nil, mine: Bool? = nil, by: String? = nil) {
+            self.code = code; self.until = until; self.renews = renews; self.mine = mine; self.by = by
+        }
+    }
+    public var product: String
+    /// The last day of a Trip Pass.
+    public var until: String?
+    public var renewsAt: String?
+    public var blocked: Blocked?
+    public init(product: String, until: String? = nil, renewsAt: String? = nil, blocked: Blocked? = nil) {
+        self.product = product; self.until = until; self.renewsAt = renewsAt; self.blocked = blocked
+    }
+}
+
 /// Why something needs a plan: the body of a 402, or a trip whose plans the person wants to see.
 public struct PlanNeed: Codable, Sendable, Hashable {
     /// plan_required (the free plan doesn't include it) or plan_limit (an allowance is used up); nil when nothing was refused.
@@ -158,6 +184,7 @@ public final class PlanGate: @unchecked Sendable {
 public extension TravelService {
     // Test fakes sell nothing.
     func billing() async throws -> Billing { Billing(enabled: false) }
+    func billingQuote(product: String, trip: Int?) async throws -> PlanQuote? { nil }
     func usePass(_ purchase: Int, trip: Int) async throws -> Billing { throw APIError(status: 404, message: "Not found") }
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID { throw APIError(status: 404, message: "Not found") }
     func applePurchase(transaction: String, renewal: String?) async throws -> Billing { throw APIError(status: 404, message: "Not found") }
@@ -165,6 +192,12 @@ public extension TravelService {
 
 extension LiveService {
     public func billing() async throws -> Billing { try await write("GET", "/api/billing", nil, as: Billing.self) } // never an old copy
+
+    public func billingQuote(product: String, trip: Int?) async throws -> PlanQuote? {
+        let query = "product=\(product)" + (trip.map { "&trip_id=\($0)" } ?? "")
+        // A server without this route: the review leaves the dates out, and paying is still checked by the server.
+        do { return try await write("GET", "/api/billing/quote?\(query)", nil, as: PlanQuote.self) } catch let e as APIError where e.status == 404 { return nil }
+    }
 
     public func usePass(_ purchase: Int, trip: Int) async throws -> Billing {
         try await write("POST", "/api/billing/passes/\(purchase)", ["trip_id": .number(Double(trip))], as: Billing.self)
