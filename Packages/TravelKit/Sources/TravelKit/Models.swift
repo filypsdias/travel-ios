@@ -65,6 +65,8 @@ public struct Me: Codable, Sendable {
     public var payments: Bool? = nil
     /// The server keeps passports, visas and the like. Off, or missing, the app neither shows nor offers them.
     public var identityDocuments: Bool? = nil
+    /// Price Watch can be used here: it's on sale and the server has a price provider.
+    public var priceWatch: Bool? = nil
 }
 
 /// The server's switch for identity documents, as `me()` last answered: kept on the phone, so it also holds offline.
@@ -467,6 +469,8 @@ public struct TripFull: Codable, Sendable {
     public var shopLists: [ShopList]?
     /// The trip's plan and what's left of it; nil while payments are off.
     public var plan: TripPlan? = nil
+    /// Rest times and the plans that overlap them (Family.swift); nil from a server without them.
+    public var family: FamilyTimes? = nil
 }
 
 // MARK: Sharing

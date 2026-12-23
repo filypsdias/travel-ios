@@ -125,7 +125,8 @@ public protocol TravelService: Sendable {
     /// The end-of-trip review, saved once on the server (status "none" until it's made).
     func review(trip: Int) async throws -> TripReview
     /// Make the review, or remake it (editors only, once the trip has ended; a few times at most).
-    func makeReview(trip: Int) async throws -> TripReview
+    /// The trip's notes and the children's moments go to the AI only when asked for here.
+    func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview
     /// Where a review photo's small picture lives (demo trips point at bundled pictures).
     func reviewPhoto(_ id: Int) -> String
 
@@ -148,8 +149,32 @@ public protocol TravelService: Sendable {
     /// `items` are positions in the plan's `pack`.
     func packOutfits(trip: Int, plan: Int, items: [Int]) async throws -> OutfitPacked
     func unpackOutfits(trip: Int, plan: Int) async throws -> OutfitPacked
+
+    // Price Watch (PriceWatch.swift): the person's own, not a trip's.
+    func priceWatches() async throws -> PriceWatches
+    /// One route with its price history.
+    func priceWatch(_ id: Int) async throws -> PriceWatch
+    /// Beyond the limit of active routes it comes back as a draft.
+    func addPriceWatch(_ body: Body) async throws -> PriceWatch
+    func savePriceWatch(_ id: Int, _ body: Body) async throws -> PriceWatch
+    func stopPriceWatch(_ id: Int) async throws -> PriceWatch
+    func startPriceWatch(_ id: Int) async throws -> PriceWatch
+    /// No alerts for 24 hours.
+    func mutePriceWatch(_ id: Int, on: Bool) async throws -> PriceWatch
+    func deletePriceWatch(_ id: Int) async throws
     /// 0–17, or nil for an adult.
     func setTravellerAge(_ id: Int, age: Int?) async throws -> [Traveller]
+
+    // Rest times and family places (Family.swift).
+    /// One rest per traveller and one for everyone: traveller_id (null = everyone), from, to, protect.
+    func setRest(trip: Int, _ body: Body) async throws -> FamilyTimes
+    func removeRest(trip: Int, id: Int) async throws -> FamilyTimes
+    /// New times somebody approved. Returns the moves that undo them. Bookings are refused.
+    func movePlans(trip: Int, _ moves: [PlanMove]) async throws -> [PlanMove]
+    /// Near the stay, or near a plan of the trip.
+    func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces
+    /// Added to a day as an idea.
+    func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
     func signOut() async
 
     /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.
@@ -231,7 +256,9 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public var reason: String?
     /// Refused for want of a plan (402): what was refused and what would help.
     public var plan: PlanNeed?
-    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan }
+    /// The field the server didn't accept, by its name there (Price Watch).
+    public var field: String?
+    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil, field: String? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan; self.field = field }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
     /// An AI feature was refused because the person hasn't turned on AI features yet.
