@@ -15,6 +15,7 @@ struct TodayView: View {
     @State private var closing = false
     @State private var reviewing: ProactiveCard?
     @State private var choosing = false
+    @State private var lookingBack = false
 
     var body: some View {
         if let full = model.full {
@@ -23,6 +24,7 @@ struct TodayView: View {
                     hero(full)
                     titleBlock(full)
                     countdown(full)
+                    if finished(full) { memories(full) }
                     if PushCenter.shared.offer { NotifyOffer().padding(.horizontal, 20).transition(.opacity) }
                     if full.plan?.features.liveFlights != false {
                         ForEach(FlightReminders.ahead(full.items, days: 3)) { f in
@@ -69,6 +71,9 @@ struct TodayView: View {
                 FlightRemindersView(model: model, item: f, edit: model.canEdit ? { Task { try? await Task.sleep(for: .milliseconds(600)); openItem = f } } : nil)
             }
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
+            .sheet(isPresented: $lookingBack) {
+                ReviewView(tripId: full.trip.id, title: full.trip.title, destinations: full.trip.destinations, cover: full.trip.cover, canEdit: model.canEdit, service: model.service)
+            }
         }
     }
 
@@ -161,6 +166,36 @@ struct TodayView: View {
         .buttonStyle(.press)
         .padding(.horizontal, 20)
         .accessibilityIdentifier("countdown")
+    }
+
+    func finished(_ full: TripFull) -> Bool { (full.trip.endDate ?? full.trip.startDate ?? "9999") < Fmt.today() }
+
+    /// Once the trip is over, looking back comes before anything about what's next.
+    func memories(_ full: TripFull) -> some View {
+        VStack(spacing: 9) {
+            memory("Review this trip", "Look back at the itinerary", "book.pages.fill") { lookingBack = true }
+                .accessibilityIdentifier("todayReview")
+            memory("Photos and memories", "Open the shared album", "photo.on.rectangle.angled") { go(.photos) }
+                .accessibilityIdentifier("todayPhotos")
+        }
+        .padding(.horizontal, 20)
+    }
+
+    func memory(_ title: LocalizedStringKey, _ text: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text(text).font(Theme.small).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
     }
 
     @ViewBuilder

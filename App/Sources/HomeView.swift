@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var sharing: TripSummary?
     @State private var codeVersion = 0
     @State private var newTrip = false
+    @State private var finding = false
     /// The planner opens with last time's chat only from a finished-draft notification; the + starts a new one.
     @State private var resumePlanner = false
     @State private var manualTrip = false
@@ -117,6 +118,10 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
+            .sheet(isPresented: $finding) {
+                // Reads `trips` live, so a refresh behind the sheet never leaves old results. Picking one pulls its pass out, like a tap in the wallet.
+                FindTripSheet(trips: ordered) { t in finding = false; withAnimation(motion) { pulled = t } }
+            }
             .sheet(item: $answering) { i in
                 InviteSheet(invite: i, service: service) { id in
                     withAnimation(Theme.spring) { invites.removeAll { $0.id == i.id } }
@@ -147,6 +152,8 @@ struct HomeView: View {
                 VerifyBanner(service: service)
                 ErrorBanner(message: $error)
 
+                if Wallet.happening(ordered).count > 1 { overlapChoice.padding(.top, 20) }
+
                 Group {
                     if !loaded {
                         RoundedRectangle(cornerRadius: 30).fill(Theme.ink.opacity(0.85)).frame(height: 300)
@@ -175,6 +182,17 @@ struct HomeView: View {
                 }
                 .padding(.top, 26)
 
+                if ordered.count >= Wallet.searchFrom {
+                    Button { finding = true } label: {
+                        Label("Find a trip", systemImage: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 48)
+                            .background(.white, in: .capsule)
+                    }
+                    .buttonStyle(.press)
+                    .padding(.top, 22)
+                    .accessibilityIdentifier("findTrip")
+                }
+
                 if !invites.isEmpty || !followed.isEmpty {
                     Text("Shared with you").textCase(.uppercase)
                         .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
@@ -197,6 +215,22 @@ struct HomeView: View {
         }
         .scrollIndicators(.hidden)
         .refreshable { await load() }
+    }
+
+    /// Two or more trips on today's date: each with its dates and whose it is, so the wrong itinerary isn't opened by habit.
+    var overlapChoice: some View {
+        let today = Wallet.happening(ordered)
+        return VStack(alignment: .leading, spacing: 9) {
+            Text("\(today.count) trips today").font(Theme.title).foregroundStyle(Theme.ink)
+            Text("Choose the itinerary you need.").font(Theme.small).foregroundStyle(Theme.muted)
+            ForEach(today) { t in
+                Button { withAnimation(motion) { pulled = t } } label: { TripChoiceRow(trip: t) }
+                    .buttonStyle(.press)
+                    .accessibilityIdentifier("today-\(t.id)")
+            }
+        }
+        .padding(16)
+        .background(Theme.soft, in: .rect(cornerRadius: 24))
     }
 
     var header: some View {
