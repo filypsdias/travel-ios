@@ -563,6 +563,57 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tab("Plan").isSelected, "On its days")
     }
 
+    /// Flight reminders (#110) from the flight's page: no travel time, the sum, saved, already checked in, off.
+    func testFlightReminders() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Plan").tap()
+        XCTAssertTrue(tapWhenReady(app.segmentedControls.buttons["Bookings"], timeout: 8), "Its bookings")
+        XCTAssertTrue(tapWhenReady(app.buttons["booking-1"], timeout: 8), "The flight")
+        let entry = app.buttons["flightReminders"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 8), "Flight reminders on the flight's page")
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        pause(1); shot("90-reminders-entry")
+        entry.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["checkinState"].firstMatch.waitForExistence(timeout: 8), "When check-in opens")
+        pause(1); shot("91-reminders-main")
+        XCTAssertTrue(tapWhenReady(app.buttons["planLeave"]), "Plan when to leave")
+        XCTAssertTrue(tapWhenReady(app.buttons["saveReminders"]), "Save without a travel time")
+        let wrong = app.staticTexts["travelWrong"]
+        XCTAssertTrue(wrong.waitForExistence(timeout: 5), "It asks how long the way takes")
+        pause(1); shot("92-reminders-missing")
+        let travel = app.textFields["travelMin"]
+        for _ in 0..<4 where !travel.isHittable { app.swipeDown() }
+        travel.tap(); travel.typeText("50")
+        XCTAssertTrue(app.staticTexts["remindersSum"].waitForExistence(timeout: 5), "The sum")
+        XCTAssertTrue(app.staticTexts["remindersSum"].label.contains("05:25"), "08:15 minus 2 h 50")
+        app.buttons["keyboardDone"].tap()
+        pause(1); shot("93-reminders-form")
+        XCTAssertTrue(tapWhenReady(app.buttons["saveReminders"]), "Save both")
+        XCTAssertTrue(app.descendants(matching: .any)["remindersSet"].firstMatch.waitForExistence(timeout: 8), "Reminders set")
+        pause(1); shot("94-reminders-set")
+        app.buttons["remindersDone"].tap()
+
+        XCTAssertTrue(tapWhenReady(entry, timeout: 8), "Open them again")
+        XCTAssertTrue(app.descendants(matching: .any)["leaveBy"].firstMatch.waitForExistence(timeout: 8), "The departure day")
+        XCTAssertTrue(tapWhenReady(app.buttons["checkedIn"]), "Already checked in")
+        XCTAssertTrue(app.buttons["remindersPass"].waitForExistence(timeout: 5), "The boarding pass is next")
+        pause(1); shot("95-reminders-checked")
+        let off = app.buttons["remindersOff"]
+        for _ in 0..<4 where !off.isHittable { app.swipeUp() }
+        off.tap()
+        XCTAssertTrue(app.staticTexts["No reminders for this flight."].waitForExistence(timeout: 5), "Turned off")
+        pause(1); shot("96-reminders-off")
+    }
+
     /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
     func testFamilyDay() {
         lang = "en"

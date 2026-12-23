@@ -230,6 +230,11 @@ public protocol TravelService: Sendable {
     func notifySettings() async throws -> NotifySettings
     func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings
     func alertFeed() async throws -> AlertFeed
+    /// When check-in opens for a flight and when to leave for it, for this person only (FlightReminders.swift).
+    func flightReminders(item: Int) async throws -> FlightReminders
+    func saveFlightReminders(item: Int, _ body: Body) async throws -> FlightReminders
+    /// "I've already checked in": no more check-in reminders for this flight. It can be taken back.
+    func flightCheckedIn(item: Int, _ done: Bool) async throws -> FlightReminders
 
     /// Trip notifications the server pushes (countdown, joins and invites, changes, travel day): this account's switches.
     func pushSettings() async throws -> PushSettings

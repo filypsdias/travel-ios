@@ -10,6 +10,9 @@ public actor DemoService: TravelService {
     var myPixKey: PixKey?
     var settings: AISettings
     var notifyPrefs = NotifyPrefs()
+    /// Each flight's own reminders, and those already checked in (FlightReminders.swift).
+    var flightChoices: [Int: FlightReminders.Choices] = [:]
+    var flightsCheckedIn: Set<Int> = []
     var pushPrefs = PushPrefs()
     var proactivePrefs = ProactivePrefs()
     var demoCards = DemoData.cards

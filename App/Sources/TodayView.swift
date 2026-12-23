@@ -10,6 +10,7 @@ struct TodayView: View {
     var close: () -> Void
     @State private var openItem: Item?
     @State private var pickingPhoto = false
+    @State private var reminding: Item?
 
     var body: some View {
         if let full = model.full {
@@ -19,6 +20,12 @@ struct TodayView: View {
                     titleBlock(full)
                     countdown(full)
                     if PushCenter.shared.offer { NotifyOffer().padding(.horizontal, 20).transition(.opacity) }
+                    if full.plan?.features.liveFlights != false {
+                        ForEach(FlightReminders.ahead(full.items, days: 3)) { f in
+                            Button { reminding = f } label: { FlightRemindersEntry(item: f, named: true) }.buttonStyle(.press).padding(.horizontal, 20)
+                                .accessibilityIdentifier("todayReminders-\(f.id)")
+                        }
+                    }
                     // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
                     ProactiveFeed(go: go)
                     nextUp(full)
@@ -39,6 +46,10 @@ struct TodayView: View {
             .refreshable { await model.load(); await model.loadCards() }
             .task { await model.loadCards() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(item: $reminding) { f in
+                // The reminders close before the flight's page opens.
+                FlightRemindersView(model: model, item: f, edit: model.canEdit ? { Task { try? await Task.sleep(for: .milliseconds(600)); openItem = f } } : nil)
+            }
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
         }
     }
