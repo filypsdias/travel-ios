@@ -575,7 +575,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
         tab("Plan").tap()
-        XCTAssertTrue(tapWhenReady(app.segmentedControls.buttons["Bookings"], timeout: 8), "Its bookings")
+        XCTAssertTrue(tapWhenReady(app.segmentedControls["planPart"].buttons.element(boundBy: 1), timeout: 8), "Its bookings")
         XCTAssertTrue(tapWhenReady(app.buttons["booking-1"], timeout: 8), "The flight")
         let entry = app.buttons["flightReminders"]
         XCTAssertTrue(entry.waitForExistence(timeout: 8), "Flight reminders on the flight's page")
