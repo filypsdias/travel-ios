@@ -6,11 +6,12 @@ import TravelKit
 /// and a sliding pager of the day's plans.
 struct DaysView: View {
     @Environment(TripModel.self) private var model
-    @State private var day: String = ""
+    @Binding var day: String
     @State private var camera: MapCameraPosition = .automatic
     @State private var progress: Double = 0
     @State private var openItem: Item?
-    @State private var newPlan = false
+    @State private var newPlan: NewPlan?
+    @State private var saved: Item?
     @State private var choosingMaps = false
     @State private var family = false
     @State private var reviewing = false
@@ -51,11 +52,11 @@ struct DaysView: View {
             .toolbar {
                 if model.canEdit {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { newPlan = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan")
+                        Button { newPlan = NewPlan(date: day) } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan")
                     }
                 }
             }
-            .onAppear { if day.isEmpty { day = full.currentDay() ?? full.planDays.first ?? "" } }
+            .onAppear { if !full.planDays.contains(day) { day = full.currentDay() ?? full.planDays.first ?? "" } }
             // QA F-71: run again when a plan's pin arrives (the server places it a few seconds after saving).
             .task(id: pins(full)) {
                 if let f = model.full { await flyRoute(f) }
@@ -65,7 +66,9 @@ struct DaysView: View {
             .sheet(isPresented: $reviewing) {
                 DayReview(model: model, day: day, conflicts: full.conflicts(on: day)) { undo in withAnimation(Theme.spring) { moved = (day, undo) } }
             }
-            .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: day).environment(model) }
+            .sheet(item: $newPlan) { new in
+                PlanForm(item: nil, defaultDate: new.date, defaultKind: new.kind, added: reveal).environment(model)
+            }
             .sensoryFeedback(.selection, trigger: day)
         }
     }
@@ -173,10 +176,16 @@ struct DaysView: View {
                     Label(city, systemImage: "mappin.and.ellipse").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("dayCity")
                 }
+                if let saved, saved.startDate == d { SavedNotice(text: "Saved on Day \(index)") }
                 if moved?.day == d { MovedNotice(busy: undoing) { undoMove() } }
                 if !clashes.isEmpty { RestWarning(conflicts: clashes, full: full, review: model.canEdit ? { reviewing = true } : nil) }
                 if items.isEmpty {
                     EmptyState(symbol: "sun.horizon.fill", title: "A free day", text: "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.")
+                    if model.canEdit {
+                        Button { newPlan = NewPlan(kind: .activity, date: d) } label: { Text("Add activity").frame(maxWidth: .infinity) }
+                            .buttonStyle(.glassProminent).controlSize(.large)
+                            .accessibilityIdentifier("addActivity")
+                    }
                 }
                 ForEach(full.timeline(on: d)) { entry in
                     switch entry {
@@ -199,6 +208,12 @@ struct DaysView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
         }
+    }
+
+    /// Turns to the new plan's day.
+    func reveal(_ item: Item) {
+        saved = item
+        if let d = item.startDate, model.full?.planDays.contains(d) == true { withAnimation(Theme.spring) { day = d } }
     }
 
     func undoMove() {

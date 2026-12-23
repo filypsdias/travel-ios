@@ -244,12 +244,13 @@ struct TripSettingsView: View {
 /// The Plan tab: the days with their map, and the bookings, one segmented control apart.
 struct PlanView: View {
     @Binding var part: PlanPart
+    @Binding var day: String
 
     var body: some View {
         Group {
             switch part {
-            case .days: DaysView()
-            case .bookings: BookingsView()
+            case .days: DaysView(day: $day)
+            case .bookings: BookingsView(day: day)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {

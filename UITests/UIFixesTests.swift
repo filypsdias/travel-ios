@@ -168,4 +168,26 @@ final class UIFixesTests: XCTestCase {
     func testGerman() {
         run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"])
     }
+
+    /// UX 01: the Flights filter opens a flight form, and the saved flight is confirmed on the list.
+    func testFilterCarriesIntoNewPlan() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips wallet")
+        app.buttons["trip-1"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"]), "Open trip")
+        XCTAssertTrue(tapWhenReady(app.tabBars.buttons["Plan"], timeout: 15), "Plan tab")
+        XCTAssertTrue(tapWhenReady(app.buttons["Bookings"]), "Bookings")
+        XCTAssertTrue(tapWhenReady(app.buttons["Flight"]), "Flight filter")
+        XCTAssertTrue(tapWhenReady(app.buttons["addPlan"]), "Add")
+        XCTAssertTrue(app.navigationBars["Add flight"].waitForExistence(timeout: 5), "Flight form")
+        let title = app.textFields["planTitle"]
+        XCTAssertTrue(tapWhenReady(title), "Title")
+        title.typeText("Flight to Lisbon")
+        shot("ux01-add-flight")
+        XCTAssertTrue(tapWhenReady(app.buttons["savePlan"]), "Save")
+        XCTAssertTrue(app.staticTexts["Saved: Flight to Lisbon"].waitForExistence(timeout: 8), "Saved notice")
+        shot("ux01-saved")
+    }
 }
