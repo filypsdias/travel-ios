@@ -29,6 +29,13 @@ final class UIFixesTests: XCTestCase {
         e.tap(); return true
     }
 
+    /// While a trip opens, iOS builds the tab bar and can list a tab twice for a moment, so a tap by name finds two buttons.
+    /// Waits for the five tabs, each there once, and fails if the bar never settles.
+    func waitForTabBar(timeout: Double = 10) {
+        let five = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 5"), object: app.tabBars.buttons)
+        XCTAssertEqual(XCTWaiter().wait(for: [five], timeout: timeout), .completed, "Five tabs, each once (got \(app.tabBars.buttons.count))")
+    }
+
     var pocketTabs: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")) }
 
     func run(_ language: String, _ locale: String, inviteLabel: String, listsTitle: String, bookingsTitle: String, tabs: [String]) {
@@ -131,6 +138,7 @@ final class UIFixesTests: XCTestCase {
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        waitForTabBar()
         app.tabBars.buttons[tabs[3]].tap()
         XCTAssertTrue(app.segmentedControls["listPart"].waitForExistence(timeout: 5), "Lists")
         XCTAssertTrue(app.navigationBars[listsTitle].waitForExistence(timeout: 3), "Lists has its title")
@@ -167,5 +175,46 @@ final class UIFixesTests: XCTestCase {
     }
     func testGerman() {
         run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"])
+    }
+
+    /// UX 01: the Flights filter opens a flight form, and the saved flight is confirmed on the list.
+    func testFilterCarriesIntoNewPlan() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips wallet")
+        app.buttons["trip-1"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"]), "Open trip")
+        XCTAssertTrue(tapWhenReady(app.tabBars.buttons["Plan"], timeout: 15), "Plan tab")
+        XCTAssertTrue(tapWhenReady(app.buttons["Bookings"]), "Bookings")
+        XCTAssertTrue(tapWhenReady(app.buttons["Flight"]), "Flight filter")
+        XCTAssertTrue(tapWhenReady(app.buttons["addPlan"]), "Add")
+        XCTAssertTrue(app.navigationBars["Add flight"].waitForExistence(timeout: 5), "Flight form")
+        let title = app.textFields["planTitle"]
+        XCTAssertTrue(tapWhenReady(title), "Title")
+        title.typeText("Flight to Lisbon")
+        shot("ux01-add-flight")
+        XCTAssertTrue(tapWhenReady(app.buttons["savePlan"]), "Save")
+        XCTAssertTrue(app.staticTexts["Saved: Flight to Lisbon"].waitForExistence(timeout: 8), "Saved notice")
+        shot("ux01-saved")
+    }
+
+    /// UX 05: a long wallet offers a search by name or city, and a result pulls its pass out.
+    func testFindATrip() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-manyTrips", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips wallet")
+        app.swipeUp()
+        XCTAssertTrue(tapWhenReady(app.buttons["findTrip"]), "Find a trip")
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(tapWhenReady(search), "Search field")
+        search.typeText("patagonia")
+        shot("ux05-search")
+        let found = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'found-'"))
+        XCTAssertEqual(found.count, 1, "One match")
+        found.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["passTitle"].waitForExistence(timeout: 8), "The pass is pulled out")
+        shot("ux05-found")
     }
 }

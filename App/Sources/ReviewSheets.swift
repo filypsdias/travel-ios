@@ -51,12 +51,10 @@ struct ReviewOptions: View {
                     .padding(.top, 4)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .bottomAction(on: .form) {
                 Button { dismiss(); make(notes, family) } label: {
-                    Label(review.status == "none" ? "Make the review" : review.ai == nil ? "Try again" : "Regenerate", systemImage: "sparkles").frame(maxWidth: .infinity)
+                    Label(review.status == "none" ? "Make the review" : review.ai == nil ? "Try again" : "Regenerate", systemImage: "sparkles")
                 }
-                .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
-                .padding(.horizontal, 20).padding(.bottom, 8)
                 .accessibilityIdentifier("writeReview")
             }
             .navigationTitle("What the summary uses")
@@ -117,10 +115,8 @@ struct ReviewCopy: View {
                 }
             }
             .tint(Theme.blue)
-            .safeAreaInset(edge: .bottom) {
-                ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
-                    .padding(.horizontal, 20).padding(.bottom, 8)
+            .bottomAction(on: .form) {
+                ShareLink(item: text) { Label("Share", systemImage: "square.and.arrow.up") }
                     .accessibilityIdentifier("sendCopy")
             }
             .navigationTitle("Share a copy")

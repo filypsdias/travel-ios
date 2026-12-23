@@ -87,11 +87,13 @@ struct TripHomeView: View {
                 HStack(spacing: 12) {
                     Avatars(members: full.members)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(full.members.count) people").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                        Text(verbatim: full.members.map(\.name).joined(separator: ", "))
+                        Text("People & access").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: String(localized: "\(full.members.count) people") + " · " + full.members.map(\.name).joined(separator: ", "))
                             .font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
                 }
                 .contentShape(.rect)
             }
@@ -105,8 +107,6 @@ struct TripHomeView: View {
                 }
                 .buttonStyle(.press)
                 .accessibilityIdentifier("trip-Invite")
-            } else {
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -244,12 +244,14 @@ struct TripSettingsView: View {
 /// The Plan tab: the days with their map, and the bookings, one segmented control apart.
 struct PlanView: View {
     @Binding var part: PlanPart
+    var openChecklist: () -> Void
+    @Binding var day: String
 
     var body: some View {
         Group {
             switch part {
-            case .days: DaysView()
-            case .bookings: BookingsView()
+            case .days: DaysView(openChecklist: openChecklist, day: $day)
+            case .bookings: BookingsView(day: day)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {

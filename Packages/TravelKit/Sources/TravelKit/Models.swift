@@ -327,13 +327,15 @@ public struct Traveller: Codable, Sendable, Hashable, Identifiable {
     public var userId: Int?
     /// In years, for the outfits and packing quantities; nil for an adult.
     public var age: Int?
+    /// Left out of the cost split, as small children often are.
+    public var splitOut: Bool?
     public var documents: [Document]
 
-    public init(id: Int, name: String, sort: Int? = nil, userId: Int? = nil, age: Int? = nil, documents: [Document]) {
-        self.id = id; self.name = name; self.sort = sort; self.userId = userId; self.age = age; self.documents = documents
+    public init(id: Int, name: String, sort: Int? = nil, userId: Int? = nil, age: Int? = nil, splitOut: Bool? = nil, documents: [Document]) {
+        self.id = id; self.name = name; self.sort = sort; self.userId = userId; self.age = age; self.splitOut = splitOut; self.documents = documents
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, sort, userId, age, documents }
+    enum CodingKeys: String, CodingKey { case id, name, sort, userId, age, splitOut, documents }
     /// The server leaves identity documents out while they're off; a trip saved on the phone before that still has them.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -342,6 +344,7 @@ public struct Traveller: Codable, Sendable, Hashable, Identifiable {
         sort = try c.decodeIfPresent(Int.self, forKey: .sort)
         userId = try c.decodeIfPresent(Int.self, forKey: .userId)
         age = try c.decodeIfPresent(Int.self, forKey: .age)
+        splitOut = try c.decodeIfPresent(Bool.self, forKey: .splitOut)
         documents = try c.decode([Document].self, forKey: .documents).filter { IdentityDocs.on || !$0.kind.isIdentity }
     }
 }
@@ -561,6 +564,11 @@ public struct Expense: Codable, Sendable, Hashable, Identifiable {
     public var brl: Double?
     public var notes: String?
     public var createdByName: String?
+    public var createdBy: Int? = nil
+    /// The traveller who paid. Splitting: Split.swift.
+    public var paidBy: Int? = nil
+    public var split: String? = nil
+    public var shares: [ExpenseShare]? = nil
 }
 
 public struct BudgetData: Codable, Sendable {
@@ -570,6 +578,10 @@ public struct BudgetData: Codable, Sendable {
     public var expenses: [Expense]
     /// The trip's currency: every total here, and each expense's `brl`, is in it (despite the name).
     public var currency: String? = nil
+    /// Who owes whom (Split.swift). nil from a server without it.
+    public var split: SplitInfo? = nil
+    /// Booked plans that could be added as expenses.
+    public var offers: [BudgetOffer]? = nil
 }
 
 public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {
@@ -606,6 +618,8 @@ public struct AIAction: Codable, Sendable, Hashable {
         default: type
         }
     }
+    /// Goes in the list to pick from instead of getting its own Apply.
+    public var isPick: Bool { type == "add_task" || type == "add_shopping" }
     public var symbol: String {
         switch type {
         case "add_plan", "update_plan": "calendar.badge.plus"
@@ -622,6 +636,10 @@ public struct ChatMessage: Codable, Sendable, Hashable, Identifiable {
     public var content: String
     public var actions: [AIAction]
     public var applied: Set<Int>
+    /// The suggested tasks as the person left them, so closing Ask keeps the choices. Never sent with the conversation.
+    public var picks: [TaskPick] { get { picked ?? [TaskPick](suggested: actions) } set { picked = newValue } }
+    /// Optional, so planner chats saved by older versions still open.
+    var picked: [TaskPick]?
     public init(role: String, content: String, actions: [AIAction] = [], applied: Set<Int> = []) {
         self.role = role; self.content = content; self.actions = actions; self.applied = applied
     }

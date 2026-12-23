@@ -10,6 +10,13 @@ struct TodayView: View {
     var close: () -> Void
     @State private var openItem: Item?
     @State private var pickingPhoto = false
+    @State private var reminding: Item?
+    @State private var moneyKind: MoneyAlerts.Kind?
+    @State private var closing = false
+    @State private var reviewing: ProactiveCard?
+    @State private var choosing = false
+    @State private var lookingBack = false
+    @State private var choosingMaps = false
 
     var body: some View {
         if let full = model.full {
@@ -18,9 +25,28 @@ struct TodayView: View {
                     hero(full)
                     titleBlock(full)
                     countdown(full)
+                    if finished(full) {
+                        memories(full)
+                    } else {
+                        // UX 09A: what the traveller has to get to comes before weather and suggestions.
+                        if full.isFreeDay() { freeDay }
+                        if let item = full.nextTimed() { departure(item) }
+                    }
                     if PushCenter.shared.offer { NotifyOffer().padding(.horizontal, 20).transition(.opacity) }
-                    // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
-                    ProactiveFeed(go: go)
+                    if full.plan?.features.liveFlights != false {
+                        ForEach(FlightReminders.ahead(full.items, days: 3)) { f in
+                            Button { reminding = f } label: { FlightRemindersEntry(item: f, named: true) }.buttonStyle(.press).padding(.horizontal, 20)
+                                .accessibilityIdentifier("todayReminders-\(f.id)")
+                        }
+                    }
+                    if let m = model.money, model.isNear(m), !m.now(model.rate).isEmpty {
+                        MoneyNow(money: m, rate: model.rate) { moneyKind = $0 }.padding(.horizontal, 20)
+                    }
+                    if let c = model.closures, c.speaks {
+                        Button { closing = true } label: { ClosuresNow(closures: c) }.buttonStyle(.press).padding(.horizontal, 20).accessibilityIdentifier("closuresNow")
+                    }
+                    // Suggestions; after the countdown so the page still opens on the trip.
+                    ProactiveFeed(go: go, openDay: openDay, review: { reviewing = $0 }, choose: { choosing = true })
                     nextUp(full)
                     tiles(full)
                 }
@@ -36,12 +62,29 @@ struct TodayView: View {
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
             }
-            .refreshable { await model.load(); await model.loadCards() }
+            .refreshable { await model.load(); await model.loadCards(); await model.loadMoney(); await model.loadClosures() }
             .task { await model.loadCards() }
+            .task { await model.loadMoney() }
+            .task { await model.loadClosures(wait: true) }
+            .sheet(item: $moneyKind, onDismiss: { Task { await model.loadMoney() } }) { k in
+                MoneyAlertsView(model: model, first: k) { model.showBalances = $0; go(.budget) }
+            }
+            .sheet(isPresented: $closing) { ClosuresView(model: model, openDay: openDay) }
+            .sheet(item: $reviewing) { SuggestionView(model: model, card: $0, openDay: openDay) }
+            .sheet(isPresented: $choosing, onDismiss: { Task { await model.loadCards() } }) { SuggestionChoices(model: model, go: go) }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(item: $reminding) { f in
+                // The reminders close before the flight's page opens.
+                FlightRemindersView(model: model, item: f, edit: model.canEdit ? { Task { try? await Task.sleep(for: .milliseconds(600)); openItem = f } } : nil)
+            }
             .sheet(isPresented: $pickingPhoto) { TripPhotoView().environment(model).presentationDetents([.large]) }
+            .sheet(isPresented: $lookingBack) {
+                ReviewView(tripId: full.trip.id, title: full.trip.title, destinations: full.trip.destinations, cover: full.trip.cover, canEdit: model.canEdit, service: model.service)
+            }
         }
     }
+
+    private func openDay(_ day: String) { model.showDay = day; go(.days) }
 
     func hero(_ full: TripFull) -> some View {
         let photos = Array(full.photos.prefix(3))
@@ -132,9 +175,118 @@ struct TodayView: View {
         .accessibilityIdentifier("countdown")
     }
 
+    func finished(_ full: TripFull) -> Bool { (full.trip.endDate ?? full.trip.startDate ?? "9999") < Fmt.today() }
+
+    /// Once the trip is over, looking back comes before anything about what's next.
+    func memories(_ full: TripFull) -> some View {
+        VStack(spacing: 9) {
+            memory("Review this trip", "Look back at the itinerary", "book.pages.fill") { lookingBack = true }
+                .accessibilityIdentifier("todayReview")
+            memory("Photos and memories", "Open the shared album", "photo.on.rectangle.angled") { go(.photos) }
+                .accessibilityIdentifier("todayPhotos")
+        }
+        .padding(.horizontal, 20)
+    }
+
+    func memory(_ title: LocalizedStringKey, _ text: LocalizedStringKey, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text(text).font(Theme.small).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
+    }
+
+    func departure(_ item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "Coming up", action: "All bookings") { go(.bookings) }
+            VStack(alignment: .leading, spacing: 12) {
+                Button { openItem = item } label: {
+                    HStack(alignment: .top, spacing: 14) {
+                        KindIcon(kind: item.kind)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: "\(Fmt.weekdayDate(item.startDate)) · \(Fmt.time(item.startTime ?? ""))")
+                                .font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text("Local time").font(Theme.small).foregroundStyle(Theme.muted)
+                            Text(item.title).font(Theme.body).foregroundStyle(Theme.ink)
+                            if let place = item.place { Text(place).font(Theme.small).foregroundStyle(Theme.muted) }
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("todayNext")
+                if item.lat != nil || item.place != nil {
+                    Button { choosingMaps = true } label: {
+                        Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill").frame(maxWidth: .infinity, minHeight: 32)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.blue)
+                    .accessibilityIdentifier("todayDirections")
+                    .mapsChooser(String(localized: "Directions"), isPresented: $choosingMaps) {
+                        MapsOpener.directions(to: [MapStop(name: item.title, lat: item.lat, lng: item.lng, address: item.place)], in: $0)
+                    }
+                }
+            }
+            .card(radius: Theme.rLg)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    var freeDay: some View {
+        Button { go(.days) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "sun.max.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.orange)
+                    .frame(width: 44, height: 44).background(Theme.orange.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Free day").font(.headline).foregroundStyle(Theme.ink)
+                    Text("Nothing is planned for today. Open the plan.").font(Theme.small).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
+        .padding(.horizontal, 20)
+        .accessibilityIdentifier("todayFree")
+    }
+
     @ViewBuilder
     func nextUp(_ full: TripFull) -> some View {
-        let next = full.upcoming(limit: 3)
+        // The featured plan above isn't listed twice.
+        let featured = finished(full) ? nil : full.nextTimed()?.id
+        let next = Array(full.upcoming(limit: 4).filter { $0.id != featured }.prefix(3))
+        if next.isEmpty, featured == nil, !full.isFreeDay(), (full.trip.endDate ?? full.trip.startDate ?? "9999") >= Fmt.today() {
+            // Nothing coming up on a trip that isn't over: keep the way to the bookings in sight.
+            Button { go(.bookings) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "ticket.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                        .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(model.canEdit ? "Add booking" : "View bookings").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text("Plan › Bookings").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+                .card(radius: Theme.rLg)
+            }
+            .buttonStyle(.press)
+            .padding(.horizontal, 20)
+            .accessibilityIdentifier("todayBookings")
+        }
         if !next.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Next up", action: "All bookings") { go(.bookings) }

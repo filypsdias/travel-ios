@@ -1,13 +1,13 @@
 import Foundation
 
-// MARK: - Proactive cards (server src/proactive.mjs): weather, missing bookings, morning brief
+// MARK: - Suggestions (server src/proactive.mjs): weather, closed venues, full days, missing bookings, morning brief
 
 /// A card the server made for a trip: rain or heat on a day with outdoor plans (with an indoor swap to apply),
 /// nights or flights not booked yet, or the morning brief of a trip day. Title and body come in the app's language.
-/// Nothing changes on the trip until someone taps Apply.
+/// Nothing changes on the trip until someone looks at the swap and applies it.
 public struct ProactiveCard: Codable, Sendable, Hashable, Identifiable {
     public var id: String
-    /// weather, gaps or morning.
+    /// weather, closures, rest, gaps or morning.
     public var kind: String
     /// The trip day it is about.
     public var day: String?
@@ -20,6 +20,14 @@ public struct ProactiveCard: Codable, Sendable, Hashable, Identifiable {
     public var morning: Morning?
     public var gaps: Gaps?
     public var action: Action?
+    /// It can't wait: it is about today or tomorrow, or the trip starts within a week.
+    public var urgent: Bool?
+    /// When the forecast was read.
+    public var checkedAt: String?
+    /// The day's plans as this card saw them. Sent back with Apply: when the day changed since, nothing moves.
+    public var stamp: String?
+    /// Applied, and the original plan can still be restored.
+    public var canUndo: Bool?
 
     public struct Weather: Codable, Sendable, Hashable {
         /// rain, heat, clear, cloudy, snow…
@@ -63,6 +71,13 @@ public struct ProactiveCard: Codable, Sendable, Hashable, Identifiable {
         public var missing: String?
         public var daysToGo: Int?
         public init(nights: [String]? = nil, missing: String? = nil, daysToGo: Int? = nil) { self.nights = nights; self.missing = missing; self.daysToGo = daysToGo }
+        /// The server counts the nights (1, 4); only dates are shown here, so anything else is left out, not the whole part.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            nights = ((try? c.decodeIfPresent([String].self, forKey: .nights)) ?? nil)?.filter { Fmt.date($0) != nil }
+            missing = (try? c.decodeIfPresent(String.self, forKey: .missing)) ?? nil
+            daysToGo = (try? c.decodeIfPresent(Int.self, forKey: .daysToGo)) ?? nil
+        }
     }
 
     /// The weather swap: outdoor plans out (shown struck through), indoor ideas in.
@@ -84,9 +99,11 @@ public struct ProactiveCard: Codable, Sendable, Hashable, Identifiable {
     }
 
     public init(id: String, kind: String, day: String? = nil, title: String, body: String, createdAt: String? = nil, status: String = "new",
-                weather: Weather? = nil, morning: Morning? = nil, gaps: Gaps? = nil, action: Action? = nil) {
+                weather: Weather? = nil, morning: Morning? = nil, gaps: Gaps? = nil, action: Action? = nil,
+                urgent: Bool? = nil, checkedAt: String? = nil, stamp: String? = nil, canUndo: Bool? = nil) {
         self.id = id; self.kind = kind; self.day = day; self.title = title; self.body = body; self.createdAt = createdAt; self.status = status
         self.weather = weather; self.morning = morning; self.gaps = gaps; self.action = action
+        self.urgent = urgent; self.checkedAt = checkedAt; self.stamp = stamp; self.canUndo = canUndo
     }
 
     public init(from decoder: Decoder) throws {
@@ -103,22 +120,65 @@ public struct ProactiveCard: Codable, Sendable, Hashable, Identifiable {
         morning = (try? c.decodeIfPresent(Morning.self, forKey: .morning)) ?? nil
         gaps = (try? c.decodeIfPresent(Gaps.self, forKey: .gaps)) ?? nil
         action = (try? c.decodeIfPresent(Action.self, forKey: .action)) ?? nil
+        urgent = (try? c.decodeIfPresent(Bool.self, forKey: .urgent)) ?? nil
+        checkedAt = (try? c.decodeIfPresent(String.self, forKey: .checkedAt)) ?? nil
+        stamp = (try? c.decodeIfPresent(String.self, forKey: .stamp)) ?? nil
+        canUndo = (try? c.decodeIfPresent(Bool.self, forKey: .canUndo)) ?? nil
     }
 
     /// The swap can still be applied.
     public var canApply: Bool { kind == "weather" && status == "new" && action?.type == "swap" }
 }
 
-/// Account → AI features: which cards the person wants (each also pushes, at most once a day per trip).
+/// A trip's suggestions as this person sees them.
+public struct TripCards: Codable, Sendable, Hashable {
+    public var cards: [ProactiveCard]
+    /// Whether they want suggestions about this trip. Nil from a server that can't turn them off per trip.
+    public var on: Bool?
+    public init(cards: [ProactiveCard], on: Bool? = nil) { self.cards = cards; self.on = on }
+
+    /// Whether to say that there's nothing to suggest: from 10 days before the trip. When they're off it says so until the
+    /// trip is over, so there is always a way to turn them on again.
+    public static func speaks(on: Bool?, start: String?, end: String?, today: String = Fmt.today()) -> Bool {
+        guard let on, let start, let now = Fmt.date(today), let s = Fmt.daysUntil(start, now: now), let e = Fmt.daysUntil(end ?? start, now: now) else { return false }
+        return e >= 0 && (!on || s < 10)
+    }
+}
+
+/// The plans of a day, for the page that shows what a swap does.
+public enum SuggestionDay {
+    public static func plans(_ items: [Item], on day: String?) -> [Item] {
+        guard let day else { return [] }
+        return items.filter { $0.startDate == day && $0.status != .cancelled && $0.kind != .note }.sorted { ($0.startTime ?? "99", $0.id) < ($1.startTime ?? "99", $1.id) }
+    }
+    /// The day's plans that are new or not as they were.
+    public static func news(_ now: [Item], since before: [Item], on day: String?) -> [Item] {
+        plans(now, on: day).filter { i in
+            guard let was = before.first(where: { $0.id == i.id }) else { return true }
+            return was.startDate != i.startDate || was.title != i.title || was.status != i.status || was.startTime != i.startTime || was.endTime != i.endTime
+        }
+    }
+}
+
+/// Account → AI features: which suggestions the person wants, on all their trips, and the hours without notifications.
 public struct ProactivePrefs: Codable, Sendable, Hashable {
     public var weather: Bool
     public var gaps: Bool
     public var morning: Bool
-    public init(weather: Bool = true, gaps: Bool = true, morning: Bool = true) { self.weather = weather; self.gaps = gaps; self.morning = morning }
+    public var closures: Bool
+    public var rest: Bool
+    /// Hours of the day, 0 to 23. The same hour twice: no quiet hours.
+    public var quietFrom: Int
+    public var quietTo: Int
+    public init(weather: Bool = true, gaps: Bool = true, morning: Bool = true, closures: Bool = true, rest: Bool = true, quietFrom: Int = 21, quietTo: Int = 8) {
+        self.weather = weather; self.gaps = gaps; self.morning = morning; self.closures = closures; self.rest = rest
+        self.quietFrom = quietFrom; self.quietTo = quietTo
+    }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        weather = (try? c.decodeIfPresent(Bool.self, forKey: .weather)) ?? true
-        gaps = (try? c.decodeIfPresent(Bool.self, forKey: .gaps)) ?? true
-        morning = (try? c.decodeIfPresent(Bool.self, forKey: .morning)) ?? true
+        func on(_ k: CodingKeys) -> Bool { (try? c.decodeIfPresent(Bool.self, forKey: k)) ?? true }
+        func hour(_ k: CodingKeys, _ or: Int) -> Int { ((try? c.decodeIfPresent(Int.self, forKey: k)) ?? nil).flatMap { (0..<24).contains($0) ? $0 : nil } ?? or }
+        weather = on(.weather); gaps = on(.gaps); morning = on(.morning); closures = on(.closures); rest = on(.rest)
+        quietFrom = hour(.quietFrom, 21); quietTo = hour(.quietTo, 8)
     }
 }

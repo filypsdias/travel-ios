@@ -6,17 +6,20 @@ import TravelKit
 /// and a sliding pager of the day's plans.
 struct DaysView: View {
     @Environment(TripModel.self) private var model
-    @State private var day: String = ""
+    var openChecklist: () -> Void
+    @Binding var day: String
     @State private var camera: MapCameraPosition = .automatic
     @State private var progress: Double = 0
     @State private var openItem: Item?
-    @State private var newPlan = false
+    @State private var newPlan: NewPlan?
+    @State private var saved: Item?
     @State private var choosingMaps = false
     @State private var family = false
     @State private var reviewing = false
     /// The moves that undo the last change, kept while this screen is open.
     @State private var moved: (day: String, undo: [PlanMove])?
     @State private var undoing = false
+    @State private var finding = false
     @Namespace private var chipNS
 
     var body: some View {
@@ -51,21 +54,29 @@ struct DaysView: View {
             .toolbar {
                 if model.canEdit {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { newPlan = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan")
+                        Button { newPlan = NewPlan(date: day) } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan")
                     }
                 }
             }
-            .onAppear { if day.isEmpty { day = full.currentDay() ?? full.planDays.first ?? "" } }
+            .onAppear { if !full.planDays.contains(day) { day = full.currentDay() ?? full.planDays.first ?? "" } }
+            .onChange(of: model.showDay, initial: true) { _, d in
+                guard let d else { return }
+                if full.planDays.contains(d) { day = d }
+                model.showDay = nil
+            }
             // QA F-71: run again when a plan's pin arrives (the server places it a few seconds after saving).
             .task(id: pins(full)) {
                 if let f = model.full { await flyRoute(f) }
             }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
+            .sheet(isPresented: $finding) { FindPlaceView(model: model, day: day) { d in finding = false; withAnimation(Theme.spring) { day = d } } }
             .sheet(isPresented: $family) { FamilyView(model: model, day: day.hasPrefix("#") || day.isEmpty ? nil : day) }
             .sheet(isPresented: $reviewing) {
                 DayReview(model: model, day: day, conflicts: full.conflicts(on: day)) { undo in withAnimation(Theme.spring) { moved = (day, undo) } }
             }
-            .sheet(isPresented: $newPlan) { PlanForm(item: nil, defaultDate: day).environment(model) }
+            .sheet(item: $newPlan) { new in
+                PlanForm(item: nil, defaultDate: new.date, defaultKind: new.kind, added: reveal).environment(model)
+            }
             .sensoryFeedback(.selection, trigger: day)
         }
     }
@@ -173,10 +184,16 @@ struct DaysView: View {
                     Label(city, systemImage: "mappin.and.ellipse").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.muted)
                         .accessibilityIdentifier("dayCity")
                 }
+                if let saved, saved.startDate == d { SavedNotice(text: "Saved on Day \(index)") }
                 if moved?.day == d { MovedNotice(busy: undoing) { undoMove() } }
                 if !clashes.isEmpty { RestWarning(conflicts: clashes, full: full, review: model.canEdit ? { reviewing = true } : nil) }
                 if items.isEmpty {
                     EmptyState(symbol: "sun.horizon.fill", title: "A free day", text: "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.")
+                    if model.canEdit {
+                        Button { newPlan = NewPlan(kind: .activity, date: d) } label: { Text("Add activity").frame(maxWidth: .infinity) }
+                            .buttonStyle(.glassProminent).controlSize(.large)
+                            .accessibilityIdentifier("addActivity")
+                    }
                 }
                 ForEach(full.timeline(on: d)) { entry in
                     switch entry {
@@ -188,6 +205,14 @@ struct DaysView: View {
                         RestRow(rest: rest, full: full)
                     }
                 }
+                DayTasks(day: d, openChecklist: openChecklist).padding(.top, 8)
+                if model.canEdit, full.family != nil, !d.hasPrefix("#") {
+                    Button { finding = true } label: { FindPlaceEntry() }
+                        .buttonStyle(.press)
+                        .padding(.top, 8)
+                        .accessibilityIdentifier("findPlace")
+                }
+                savedIdeas(full)
                 // Not there with a server that doesn't have family times yet.
                 if let times = full.family, model.canEdit || !times.rests.isEmpty {
                     Button { family = true } label: { FamilyEntry(full: full) }
@@ -198,6 +223,29 @@ struct DaysView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
+        }
+    }
+
+    /// Turns to the new plan's day.
+    func reveal(_ item: Item) {
+        saved = item
+        if let d = item.startDate, model.full?.planDays.contains(d) == true { withAnimation(Theme.spring) { day = d } }
+    }
+
+    /// Places saved from other apps have no date yet, so no day lists them: they sit under every day.
+    @ViewBuilder
+    func savedIdeas(_ full: TripFull) -> some View {
+        let ideas = full.items.filter { $0.status == .idea && $0.startDate == nil && $0.day == nil && $0.kind != .note }
+        if !ideas.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(title: "Saved ideas")
+                ForEach(ideas) { item in
+                    Button { openItem = item } label: { PlanRow(item: item) }
+                        .buttonStyle(.press)
+                        .accessibilityIdentifier("idea-\(item.id)")
+                }
+            }
+            .padding(.top, 8)
         }
     }
 

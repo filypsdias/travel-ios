@@ -310,6 +310,7 @@ struct ShareCodeView: View {
     @State private var loaded = false
     @State private var newRole: Role = .viewer
     @State private var copied = false
+    @State private var confirmNew = false
     @State private var confirmOff = false
     @State private var busy = false
     @State private var cheer = 0
@@ -336,6 +337,10 @@ struct ShareCodeView: View {
                     if code != nil { Task { await setCodeRole(r) } } else { withAnimation(Motion.follow) { newRole = r } }
                 }
                 .padding(.top, 18)
+                if code != nil {
+                    Text("Changing access applies to people who join from now on.").font(Theme.small).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 8)
+                }
 
                 if let code {
                     SkyButton(title: String(localized: "Send on WhatsApp"), symbol: "message.fill", color: Theme.green) { openURL(whatsApp(code)) }
@@ -358,7 +363,7 @@ struct ShareCodeView: View {
                     .padding(.top, 12)
                     HStack(spacing: 6) {
                         Text("Ends \(ends(code.expiresAt)) ·").foregroundStyle(Theme.muted)
-                        Button("New code") { Task { await makeCode(code.role) } }.foregroundStyle(Theme.blue)
+                        Button("New code") { confirmNew = true }.foregroundStyle(Theme.blue)
                             .accessibilityIdentifier("newCode")
                         Text(verbatim: "·").foregroundStyle(Theme.muted)
                         Button("Turn off") { confirmOff = true }.foregroundStyle(Theme.red)
@@ -391,6 +396,9 @@ struct ShareCodeView: View {
         .confirmationDialog("Turn off the invite code?", isPresented: $confirmOff, titleVisibility: .visible) {
             Button("Turn off", role: .destructive) { Task { if await model.run({ try await model.service.revokeShareCode(trip: model.id) }) { withAnimation(Theme.spring) { code = nil } } } }
         } message: { Text("Nobody else can join with it. People already on the trip stay.") }
+        .confirmationDialog("Make a new code?", isPresented: $confirmNew, titleVisibility: .visible) {
+            Button("New code", role: .destructive) { if let c = code { Task { await makeCode(c.role) } } }
+        } message: { Text("The current code and link stop working. People already on the trip stay.") }
     }
 
     func message(_ c: ShareCode) -> String {
@@ -462,6 +470,8 @@ struct PeopleView: View {
     @State private var confirmLeave = false
     @State private var handOver: Member?
     @State private var removing: Member?
+    /// nil offline, or on a server without them: then nothing about guests shows.
+    @State private var guests: GuestList?
     @FocusState private var emailFocused: Bool
     /// Off when this screen was opened from the code screen itself.
     var showsCodeLink = true
@@ -510,6 +520,7 @@ struct PeopleView: View {
                     Text("Tap someone's access to change it, make them owner or remove them.")
                         .font(Theme.small).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity).padding(.top, 22)
+                    if let list = Binding($guests) { GuestsSection(list: list).padding(.top, 26) }
                 } else if model.trip != nil {
                     Button("Leave trip") { confirmLeave = true }
                         .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.red)
@@ -529,6 +540,7 @@ struct PeopleView: View {
         .task {
             meId = try? await model.service.me().user.id
             if model.isOwner && showsCodeLink { code = try? await model.service.shareCode(trip: model.id) }
+            if model.isOwner { guests = try? await model.service.guests(trip: model.id) }
         }
         .confirmationDialog("Leave this trip?", isPresented: $confirmLeave, titleVisibility: .visible) {
             Button("Leave trip", role: .destructive) {
@@ -875,6 +887,18 @@ struct JoinView: View {
                         .font(.system(size: 15)).foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity).padding(.top, 20)
                 }
+                if failed {
+                    VStack(spacing: 12) {
+                        PasteButton(payloadType: String.self) { items in
+                            if let s = items.first { Task { @MainActor in raw = s } }
+                        }
+                        .buttonBorderShape(.capsule).tint(Theme.blue)
+                        Button("Your trips") { dismiss() }.font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.blue)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("joinBack")
+                    }
+                    .frame(maxWidth: .infinity).padding(.top, 14)
+                }
             }
             .padding(.horizontal, 24).padding(.bottom, 32)
         }
@@ -882,7 +906,7 @@ struct JoinView: View {
     }
 
     var buttonTitle: String {
-        guard let p = preview else { return String(localized: "Continue") }
+        guard let p = preview else { return String(localized: "Check code") }
         return p.memberRole != nil ? String(localized: "Open trip") : String(localized: "Join trip")
     }
 
@@ -969,6 +993,8 @@ struct InviteSheet: View {
     @State private var error: String?
     @State private var done: JoinResult?
     @State private var cheer = 0
+    /// UX 09B: the owner cancelled it, or it was already answered elsewhere.
+    @State private var gone = false
 
     var body: some View {
         NavigationStack {
@@ -976,6 +1002,20 @@ struct InviteSheet: View {
                 if let done {
                     JoinedView(trip: invite.trip, role: done.role) { dismiss(); answered(done.tripId) }
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                } else if gone {
+                    // No trip details here: the invite doesn't give access any more.
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ShareHero(mood: .idle, cheer: 0, tint: Theme.red)
+                            ShareHeader(title: String(localized: "This invite no longer works"),
+                                        subtitle: String(localized: "Ask the trip owner to invite you again."))
+                            SkyButton(title: String(localized: "Your trips"), busy: false) { dismiss() }
+                                .accessibilityIdentifier("inviteGone")
+                                .padding(.top, 20)
+                        }
+                        .padding(.horizontal, 24).padding(.bottom, 32)
+                    }
+                    .onDisappear { answered(nil) }
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -1014,11 +1054,16 @@ struct InviteSheet: View {
     func accept() async {
         busy = true; defer { busy = false }
         do { let r = try await service.acceptInvite(invite.id); withAnimation(Motion.soft) { done = r } }
-        catch { withAnimation { self.error = error.localizedDescription } }
+        catch { fail(error) }
     }
     func decline() async {
         busy = true; defer { busy = false }
         do { _ = try await service.declineInvite(invite.id); dismiss(); answered(nil) }
-        catch { withAnimation { self.error = error.localizedDescription } }
+        catch { fail(error) }
+    }
+    private func fail(_ error: Error) {
+        withAnimation(Motion.soft) {
+            if (error as? APIError)?.status == 404 { gone = true } else { self.error = error.localizedDescription }
+        }
     }
 }

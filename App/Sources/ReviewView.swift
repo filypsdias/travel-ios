@@ -18,6 +18,7 @@ struct ReviewView: View {
     @State private var appeared = false
     @State private var asking = false
     @State private var sharing = false
+    @State private var again = false
 
     var body: some View {
         NavigationStack {
@@ -26,6 +27,9 @@ struct ReviewView: View {
                     hero
                     if let r = review {
                         if r.status == "none" { empty(r) } else { content(r) }
+                        if r.ended {
+                            Button { again = true } label: { PlanAgainEntry() }.buttonStyle(.press).accessibilityIdentifier("planAgain")
+                        }
                     } else if error == nil {
                         ProgressView().frame(maxWidth: .infinity).padding(60)
                     }
@@ -52,6 +56,16 @@ struct ReviewView: View {
                 if let r = review { ReviewOptions(review: r) { notes, family in Task { await make(notes: notes, family: family) } } }
             }
             .sheet(isPresented: $sharing) { if let r = review { ReviewCopy(review: r, title: title) } }
+            .sheet(isPresented: $again) {
+                PlanAgainView(tripId: tripId, title: review?.trip?.title ?? title, service: service) { id, section in
+                    // Everything over the trips list closes first, then the new trip opens.
+                    dismiss()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(600))
+                        PushCenter.shared.route = .made(id, section: section)
+                    }
+                }
+            }
             .task { await load() }
         }
     }

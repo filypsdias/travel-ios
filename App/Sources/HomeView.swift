@@ -17,13 +17,23 @@ struct HomeView: View {
     @State private var sharing: TripSummary?
     @State private var codeVersion = 0
     @State private var newTrip = false
+    @State private var finding = false
     /// The planner opens with last time's chat only from a finished-draft notification; the + starts a new one.
     @State private var resumePlanner = false
     @State private var manualTrip = false
+    /// The + asks how to start. What was picked opens once that sheet is gone.
+    @State private var choosing = false
+    @State private var chosen: StartChoice?
     @State private var account = false
     @State private var profile = false
     @State private var invites: [PendingInvite] = []
+    /// Trips I follow without being on them.
+    @State private var followed: [SharedTrip] = []
+    @State private var following: SharedTrip?
+    /// A trip just created that the list doesn't show yet.
+    @State private var notShown: Int?
     @State private var joining = false
+    @State private var linkCode = ""
     @State private var answering: PendingInvite?
     @State private var inbox: InboxSheet?
     /// Where a notification's Open in trip lands in the trip it opens.
@@ -52,10 +62,20 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
+            // UX 09C: a tapped invite link opens the preview; joining still takes its own tap.
+            .onChange(of: app.pendingJoin, initial: true) { _, code in
+                guard let code else { return }
+                app.pendingJoin = nil
+                open = nil; pulled = nil
+                linkCode = code
+                joining = true
+            }
             // Back from another app, where a post may have been shared to a trip.
             .onChange(of: phase) { _, now in
                 if now == .background { away = true } else if now == .active, away { away = false; Task { await load() } }
             }
+            // Invites sent to this address only show once it is confirmed.
+            .onChange(of: app.emailConfirmed) { if app.emailConfirmed { Task { await load() } } }
             // A tapped notification: its trip, the invites waiting here, or a finished trip draft.
             .onChange(of: PushCenter.shared.route, initial: true) { _, route in
                 guard let route else { return }
@@ -83,13 +103,21 @@ struct HomeView: View {
                         if wait { try? await Task.sleep(for: .milliseconds(550)) }
                         inbox = InboxSheet(detail: id)
                     }
+                case .made(let id, let section):
+                    let wait = open != nil
+                    open = nil; pulled = nil
+                    Task {
+                        if wait { try? await Task.sleep(for: .milliseconds(550)) }
+                        openAt = TripDestination(section: section)
+                        opened(id)
+                    }
                 }
             }
             .fullScreenCover(isPresented: $newTrip, onDismiss: { resumePlanner = false }) {
-                PlannerView(service: service, resume: resumePlanner) { id in opened(id) }
+                PlannerView(service: service, resume: resumePlanner) { id in opened(id, created: true) }
             }
             .sheet(isPresented: $manualTrip) {
-                NewTripView(service: service) { id in opened(id) }
+                NewTripView(service: service) { id in opened(id, created: true) }
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $account, onDismiss: { app.rebuildForLanguage() }) { AccountView(service: service) }
@@ -103,13 +131,23 @@ struct HomeView: View {
                     }
                 }
             }
-            .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
+            .sheet(isPresented: $joining, onDismiss: { linkCode = "" }) { JoinView(service: service, initialCode: linkCode) { id in opened(id) } }
+            .sheet(isPresented: $finding) {
+                // Reads `trips` live, so a refresh behind the sheet never leaves old results. Picking one pulls its pass out, like a tap in the wallet.
+                FindTripSheet(trips: ordered) { t in finding = false; withAnimation(motion) { pulled = t } }
+            }
+            .sheet(isPresented: $choosing, onDismiss: {
+                if let c = chosen { chosen = nil; start(c) }
+            }) {
+                NewTripChooser { chosen = $0; choosing = false }.presentationDetents([.medium, .large])
+            }
             .sheet(item: $answering) { i in
                 InviteSheet(invite: i, service: service) { id in
                     withAnimation(Theme.spring) { invites.removeAll { $0.id == i.id } }
                     if let id { opened(id) }
                 }
             }
+            .sheet(item: $following) { t in SharedTripView(trip: t, service: service) { Task { await load() } } }
             .sheet(item: $sharing, onDismiss: { codeVersion += 1 }) { t in
                 PassShareSheet(model: TripModel(id: t.id, service: service), done: { sharing = nil },
                                left: { sharing = nil; pulled = nil; Task { await load() } })
@@ -132,6 +170,30 @@ struct HomeView: View {
                 OfflineBanner(service: service).frame(maxWidth: .infinity).padding(.top, 12)
                 VerifyBanner(service: service)
                 ErrorBanner(message: $error)
+                if let id = notShown {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Your trip was created, but the list didn't update.").font(Theme.body).foregroundStyle(Theme.ink)
+                        Button("Refresh trips") { opened(id, ask: false, created: true) }
+                            .buttonStyle(.glassProminent).tint(Theme.blue)
+                            .accessibilityIdentifier("refreshTrips")
+                    }
+                    .card(radius: Theme.rLg)
+                    .padding(.top, 12)
+                }
+
+                if Wallet.happening(ordered).count > 1 { overlapChoice.padding(.top, 20) }
+
+                if !invites.isEmpty {
+                    Text("Shared with you").textCase(.uppercase)
+                        .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
+                        .padding(.leading, 4).padding(.top, 18).padding(.bottom, 9)
+                    VStack(spacing: 9) {
+                        ForEach(invites) { i in
+                            InviteCard(invite: i) { answering = i }
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                }
 
                 Group {
                     if !loaded {
@@ -139,18 +201,16 @@ struct HomeView: View {
                             .redacted(reason: .placeholder)
                     } else if ordered.isEmpty {
                         VStack(spacing: 0) {
-                            Button { newTrip = true } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
-                                    Text("Where do you want to go?").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                }
-                                .frame(maxWidth: .infinity).frame(height: 64)
-                                .background(.white, in: .rect(cornerRadius: 20))
-                                .padding(.horizontal, 12)
-                                .frame(height: Wallet.frontPeek, alignment: .top)
+                            VStack(alignment: .leading, spacing: 9) {
+                                Text("Where to next?").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Text("Start a trip or join someone you know.").font(Theme.small).foregroundStyle(Theme.muted)
+                                StartChoices(pick: start)
                             }
-                            .buttonStyle(.press)
-                            .accessibilityIdentifier("planTrip")
+                            .padding(16)
+                            .background(Theme.paper, in: .rect(cornerRadius: 24))
+                            .padding(.horizontal, 6)
+                            .padding(.bottom, 12)
                             WalletPocket(next: nil, trips: [])
                         }
                     } else {
@@ -161,15 +221,23 @@ struct HomeView: View {
                 }
                 .padding(.top, 26)
 
-                if !invites.isEmpty {
+                if ordered.count >= Wallet.searchFrom {
+                    Button { finding = true } label: {
+                        Label("Find a trip", systemImage: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 48)
+                            .background(.white, in: .capsule)
+                    }
+                    .buttonStyle(.press)
+                    .padding(.top, 22)
+                    .accessibilityIdentifier("findTrip")
+                }
+
+                if !followed.isEmpty {
                     Text("Shared with you").textCase(.uppercase)
                         .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
                         .padding(.leading, 4).padding(.top, 28).padding(.bottom, 9)
                     VStack(spacing: 9) {
-                        ForEach(invites) { i in
-                            InviteCard(invite: i) { answering = i }
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
+                        ForEach(followed) { t in SharedTripCard(trip: t) { following = t } }
                     }
                 }
                 if loaded && !ordered.isEmpty {
@@ -184,22 +252,49 @@ struct HomeView: View {
         .refreshable { await load() }
     }
 
+    /// Two or more trips on today's date: each with its dates and whose it is, so the wrong itinerary isn't opened by habit.
+    var overlapChoice: some View {
+        let today = Wallet.happening(ordered)
+        return VStack(alignment: .leading, spacing: 9) {
+            Text("\(today.count) trips today").font(Theme.title).foregroundStyle(Theme.ink)
+            Text("Choose the itinerary you need.").font(Theme.small).foregroundStyle(Theme.muted)
+            ForEach(today) { t in
+                Button { withAnimation(motion) { pulled = t } } label: { TripChoiceRow(trip: t) }
+                    .buttonStyle(.press)
+                    .accessibilityIdentifier("today-\(t.id)")
+            }
+        }
+        .padding(16)
+        .background(Theme.soft, in: .rect(cornerRadius: 24))
+    }
+
     var header: some View {
         HStack(alignment: .center, spacing: 10) {
             Menu {
-                Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
-                if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
-                Button("Profile", systemImage: "person.crop.circle") { profile = true }
-                    .accessibilityIdentifier("openProfile")
-                Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
-                Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
-                Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
-                Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
-                Button("Account and data", systemImage: "person.text.rectangle") { account = true }
-                    .accessibilityIdentifier("openAccount")
-                Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    Task { await app.signOut() }
-                }.accessibilityIdentifier("walletSignOut")
+                Section {
+                    Text(app.userName.isEmpty ? "Signed in" : "Signed in as \(app.userName)")
+                    if service.isDemo { Label("Demo trip — nothing is saved", systemImage: "theatermasks") }
+                    Button("Profile and photo", systemImage: "person.crop.circle") { profile = true }
+                        .accessibilityIdentifier("openProfile")
+                    Button("Settings and data", systemImage: "gearshape") { account = true }
+                        .accessibilityIdentifier("openAccount")
+                    Menu {
+                        Button("Replay the intro", systemImage: "play.circle") { app.replayIntro = true }
+                    } label: {
+                        Label("Help and intro", systemImage: "questionmark.circle")
+                    }
+                    .accessibilityIdentifier("openHelp")
+                }
+                Section {
+                    Button("Plan a trip with AI", systemImage: "sparkles") { newTrip = true }
+                    Button("Add a trip yourself", systemImage: "square.and.pencil") { manualTrip = true }
+                    Button("Join a trip with a code", systemImage: "key.horizontal") { joining = true }
+                }
+                Section {
+                    Button(service.isDemo ? "Leave the demo" : "Sign out of this iPhone", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                        Task { await app.signOut() }
+                    }.accessibilityIdentifier("walletSignOut")
+                }
             } label: {
                 Group {
                     if let picture = app.userPicture, picture.kind != "initials" {
@@ -250,7 +345,7 @@ struct HomeView: View {
             .buttonStyle(.press)
             .accessibilityLabel("Join with code").accessibilityIdentifier("joinTrip")
 
-            Button { newTrip = true } label: {
+            Button { choosing = true } label: {
                 Image(systemName: "plus").font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.blue)
                     .frame(width: 38, height: 38)
                     .background(.white, in: .circle)
@@ -262,16 +357,26 @@ struct HomeView: View {
         .padding(.top, 8)
     }
 
+    func start(_ choice: StartChoice) {
+        switch choice {
+        case .manual: manualTrip = true
+        case .ai: newTrip = true
+        case .join: joining = true
+        }
+    }
+
     /// Put the pulled-out pass back in the wallet.
     func put() { withAnimation(motion) { pulled = nil } }
 
     /// A trip was just made or joined: refresh, then zoom into it once the planner has slid away.
     /// The first time, that's when the app asks to send trip notifications.
-    func opened(_ id: Int, ask: Bool = true) {
+    /// `created`: the server already made this trip, so if the list can't show it yet, offer a refresh, never a second create.
+    func opened(_ id: Int, ask: Bool = true, created: Bool = false) {
         Task {
             await load()
             try? await Task.sleep(nanoseconds: 600_000_000)
-            if let t = trips.first(where: { $0.id == id }) { open = t }
+            if let t = trips.first(where: { $0.id == id }) { open = t; notShown = nil }
+            else if created { withAnimation { notShown = id } }
             if ask { await PushCenter.shared.askAfterFirstTrip() }
         }
     }
@@ -286,13 +391,72 @@ struct HomeView: View {
             let t = try await service.trips()
             // Invites are extra: a failure here shouldn't hide the trips.
             let inv = (try? await service.pendingInvites()) ?? invites
-            withAnimation(Theme.spring) { trips = t; invites = inv; loaded = true }
+            let shared = await service.sharedTrips()
+            withAnimation(Theme.spring) { trips = t; invites = inv; followed = shared; loaded = true }
             await loadUnread()
             if let p = try? await service.profile() { app.userPicture = p.user.picture }
         } catch {
             loaded = true
             if let e = error as? APIError, e.isSignedOut { await app.signOut(); return }
             withAnimation { self.error = error.localizedDescription }
+        }
+    }
+}
+
+enum StartChoice { case manual, ai, join }
+
+/// The three ways to start, side by side: own bookings, an AI draft, or someone else's code.
+struct StartChoices: View {
+    var pick: (StartChoice) -> Void
+
+    var body: some View {
+        VStack(spacing: 9) {
+            row(.manual, "Add manually", "Use my bookings", "calendar.badge.plus", "chooseManual")
+            row(.ai, "Plan with AI", "Build a draft with AI", "sparkles", "chooseAI")
+            row(.join, "Join with a code", "Use an invite code", "key.horizontal", "chooseJoin")
+        }
+    }
+
+    func row(_ choice: StartChoice, _ title: LocalizedStringKey, _ text: LocalizedStringKey, _ symbol: String, _ id: String) -> some View {
+        Button { pick(choice) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text(text).font(Theme.small).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// What the + opens.
+struct NewTripChooser: View {
+    var pick: (StartChoice) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("How will you plan?").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Start with bookings or explore ideas.").font(Theme.small).foregroundStyle(Theme.muted)
+                    StartChoices(pick: pick)
+                }
+                .padding(20)
+            }
+            .screenBackground()
+            .navigationTitle("New trip")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
 }
@@ -312,6 +476,8 @@ struct NewTripView: View {
     @State private var currency = Fmt.regionCurrency
     @State private var error: String?
     @State private var busy = false
+    /// One key for this form: trying again after a lost answer returns the same trip.
+    @State private var once = UUID().uuidString
 
     private var query: String { destinations.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -407,17 +573,18 @@ struct NewTripView: View {
                     // A typed destination remains usable without search results.
                 }
             }
+            .interactiveDismissDisabled(busy)
             .navigationTitle("New trip")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
+                    Button(error == nil ? "Create" : "Try again") {
                         Task {
                             busy = true; defer { busy = false }
                             do {
                                 let id = try await service.createTrip(["title": .string(tripTitle), "destinations": .text(places.joined(separator: ", ")),
-                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency)])
+                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency), "request_id": .string(once)])
                                 dismiss(); created(id)
                             } catch { self.error = error.localizedDescription }
                         }

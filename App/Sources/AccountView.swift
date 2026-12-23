@@ -1,7 +1,7 @@
 import SwiftUI
 import TravelKit
 
-/// Account and data: who is signed in, a copy of everything in the account, and deleting it.
+/// Settings and data: who is signed in, a copy of everything in the account, and deleting it.
 /// Opened from the account menu on the trips list and in Everything.
 struct AccountView: View {
     var service: any TravelService
@@ -72,7 +72,7 @@ struct AccountView: View {
                     }
                 }
             }
-            .navigationTitle("Account")
+            .navigationTitle("Settings and data")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

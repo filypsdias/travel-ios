@@ -4,8 +4,11 @@ import TravelKit
 /// Ask AI about the trip. Suggestions come back as cards; nothing changes until you tap Apply.
 struct AskView: View {
     @Environment(TripModel.self) private var model
+    var openMoney: () -> Void = {}
+    var openPacking: () -> Void = {}
     @State private var text = ""
     @State private var thinking = false
+    @State private var forecast = false
     @FocusState private var focused: Bool
 
     let starters = [String(localized: "What's on day 3?"), String(localized: "Add a to-do to book car seats"), String(localized: "How much have we spent?"), String(localized: "Which documents are missing?")]
@@ -14,6 +17,8 @@ struct AskView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    AskMoneyCard(openMoney: openMoney)
+                    Button { forecast = true } label: { ForecastRow().card(radius: Theme.rLg) }.buttonStyle(.plain).accessibilityIdentifier("forecastEntry")
                     if model.chat.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Image(systemName: "sparkles").font(.system(size: 30)).foregroundStyle(Theme.blue).symbolEffect(.breathe)
@@ -44,10 +49,11 @@ struct AskView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .screenBackground()
+        .sheet(isPresented: $forecast) { ForecastView(openPacking: openPacking).environment(model) }
         .navigationTitle("Ask AI")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if !model.chat.isEmpty { Button("Clear") { withAnimation { model.chat = [] } } }
+            if !model.chat.isEmpty { Button("Clear") { withAnimation { model.chat = []; model.costTests = [] } } }
         }
         .safeAreaInset(edge: .bottom) { inputBar }
     }
@@ -94,7 +100,8 @@ struct AskView: View {
                 .padding(.horizontal, 14).padding(.vertical, 10)
                 .background(mine ? Theme.blue : .white, in: .rect(cornerRadius: 18))
                 .textSelection(.enabled)
-            ForEach(Array(m.actions.enumerated()), id: \.offset) { i, a in
+            if model.canEdit, !m.picks.isEmpty { PickTasks(message: m) }
+            ForEach(Array(m.actions.enumerated()).filter { !(model.canEdit && $0.element.isPick) }, id: \.offset) { i, a in
                 let done = m.applied.contains(i)
                 HStack(spacing: 12) {
                     Image(systemName: a.symbol).foregroundStyle(Theme.blue)

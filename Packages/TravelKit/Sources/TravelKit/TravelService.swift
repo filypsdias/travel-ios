@@ -11,6 +11,8 @@ public protocol TravelService: Sendable {
     /// The person's plans and what's for sale (Billing.swift).
     func billing() async throws -> Billing
     /// Puts an unused Trip Pass on a trip.
+    /// What buying a plan means for this person before they pay. Nil from a server that can't say yet.
+    func billingQuote(product: String, trip: Int?) async throws -> PlanQuote?
     func usePass(_ purchase: Int, trip: Int) async throws -> Billing
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID
     func applePurchase(transaction: String, renewal: String?) async throws -> Billing
@@ -30,6 +32,16 @@ public protocol TravelService: Sendable {
     func budget(trip: Int) async throws -> BudgetData
     func addExpense(trip: Int, _ body: Body) async throws -> BudgetData
     func deleteExpense(_ id: Int) async throws -> BudgetData
+    func updateExpense(_ id: Int, _ body: Body) async throws -> BudgetData
+    /// Writes down that one traveller paid another back; no money moves.
+    func addSettlement(trip: Int, _ body: Body) async throws -> BudgetData
+    func deleteSettlement(_ id: Int) async throws -> BudgetData
+    /// My own Pix key, nil when there's none. Never kept on the phone.
+    func pixKey() async throws -> PixKey?
+    func savePixKey(_ key: PixKey) async throws -> PixKey?
+    func deletePixKey() async throws
+    /// How to pay one balance with Pix. Refused with "balance_changed" when it's no longer owed.
+    func pixPay(trip: Int, from: Int, to: Int) async throws -> PixPay
 
     func addTask(trip: Int, _ body: Body) async throws -> [TripTask]
     func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask]
@@ -41,6 +53,12 @@ public protocol TravelService: Sendable {
     func addShopping(trip: Int, _ body: Body) async throws -> [ShopItem]
     func updateShopping(_ id: Int, _ body: Body) async throws -> [ShopItem]
     func deleteShopping(_ id: Int) async throws -> [ShopItem]
+    /// The suggestions somebody picked, on their lists together or not at all.
+    func addPicks(trip: Int, _ items: [JSON]) async throws -> PicksAdded
+    /// Takes that batch back, except what was ticked, bought or changed since.
+    func undoPicks(trip: Int, _ added: [Picked]) async throws -> PicksUndone
+    /// The forecast for the trip days it reaches, and what to pack for it. Needs no AI.
+    func forecast(trip: Int) async throws -> TripForecast
 
     // AI Concierge (owner and editors change; everyone sees).
     /// A new goal; the server starts its search at once (status "working"). Poll `goal` until it's done.
@@ -90,6 +108,19 @@ public protocol TravelService: Sendable {
     func joinPreview(code: String) async throws -> JoinPreview
     func join(code: String) async throws -> JoinResult
 
+    // Relatives who follow a trip without joining it (owner only), and the trips I follow.
+    func guests(trip: Int) async throws -> GuestList
+    /// Exactly what they would see. Nothing is saved or sent.
+    func previewGuest(trip: Int, _ access: GuestAccess) async throws -> GuestView
+    /// Saves it and emails the invitation.
+    func addGuest(trip: Int, _ access: GuestAccess) async throws -> [Guest]
+    func updateGuest(trip: Int, guest: Int, _ access: GuestAccess) async throws -> [Guest]
+    func removeGuest(trip: Int, guest: Int) async throws -> [Guest]
+    /// Trips shared with me, view only. Call it after `trips()`: they come in the same answer.
+    func sharedTrips() async -> [SharedTrip]
+    func sharedTrip(_ id: Int) async throws -> GuestView
+    func leaveSharedTrip(_ id: Int) async throws
+
     // Trip photo (owner only). Using one of the trip's own photos is `updateTrip` with "cover_photo_id".
     /// Landscape photos for the cover: of the trip's place and sights, or of `query` when the owner typed something.
     func headerOptions(trip: Int, query: String) async throws -> HeaderOptions
@@ -113,7 +144,8 @@ public protocol TravelService: Sendable {
     /// `edit` re-opens a topic of the brief (a tap on its chip).
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply
     /// Make the trip from the draft (places become ideas); returns its id.
-    func plannerCreate(draft: PlanDraft) async throws -> Int
+    /// `requestId` stays the same across retries of one draft, so the server makes the trip only once.
+    func plannerCreate(draft: PlanDraft, requestId: String) async throws -> Int
     /// The same turn as a job on the server (travel #120): returns at once, still running or already done.
     /// Drafting keeps going if the app leaves or loses its connection; `plannerJob` picks it up again.
     func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob
@@ -174,13 +206,47 @@ public protocol TravelService: Sendable {
     /// Near the stay, or near a plan of the trip.
     func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces
     /// Added to a day as an idea.
+    /// A stop near a plan: by kind and name, open at the free time, further out.
+    func findPlaces(trip: Int, _ search: PlaceSearch) async throws -> FamilyPlaces
     func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item
+
+    // Plan a similar trip once one has ended (PlanAgain.swift).
+    /// What the old trip offers: how many people, what they liked, the pace and the budget. Nothing is copied yet.
+    func again(trip: Int) async throws -> AgainChoices
+    /// Makes the separate new trip and returns it. The old one doesn't change and nobody is told.
+    func planAgain(trip: Int, _ draft: AgainDraft) async throws -> Trip
+
+    // Packing for a child (Packing.swift).
+    /// The quantities to look over, with what's on the list already. Nothing is added.
+    func previewPacking(trip: Int, _ details: PackingDetails) async throws -> PackingPreview
+    func addPacking(trip: Int, _ details: PackingDetails, items: [PackingPick]) async throws -> PackingAdded
+    /// Takes the additions back, except what somebody packed or edited since.
+    func undoPacking(trip: Int, _ undo: PackingUndo) async throws -> PackingUndone
+    /// Whether a traveller shares the trip's costs.
+    func setTravellerSplitOut(_ id: Int, _ out: Bool) async throws -> [Traveller]
+
     func signOut() async
 
     /// Flight alert choices (shared with the website) and the alerts for this phone to schedule and show.
     func notifySettings() async throws -> NotifySettings
     func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings
     func alertFeed() async throws -> AlertFeed
+    /// When check-in opens for a flight and when to leave for it, for this person only (FlightReminders.swift).
+    func flightReminders(item: Int) async throws -> FlightReminders
+    func saveFlightReminders(item: Int, _ body: Body) async throws -> FlightReminders
+    /// "I've already checked in": no more check-in reminders for this flight. It can be taken back.
+    func flightCheckedIn(item: Int, _ done: Bool) async throws -> FlightReminders
+    /// Today's spending against its target, open balances and this person's money alerts (MoneyAlerts.swift). Any member.
+    func moneyAlerts(trip: Int) async throws -> MoneyAlerts
+    func moneyRate(trip: Int) async throws -> MoneyRate
+    /// This person's choices, for all their trips.
+    func saveMoneyAlerts(_ body: Body) async throws -> MoneyAlerts.Prefs
+    /// Plans on a day their place may be closed, and the trip's public holidays (Closures.swift). Any member.
+    func closures(trip: Int) async throws -> Closures
+    /// Moves a plan that isn't booked, or says why it can't be there. Editors only.
+    func moveForClosure(trip: Int, _ move: ClosureMove, undo: Bool) async throws -> ClosureMoved
+    /// Hides a warning for this person only, or shows it again.
+    func hideClosure(trip: Int, _ w: ClosureWarning, _ on: Bool) async throws
 
     /// Trip notifications the server pushes (countdown, joins and invites, changes, travel day): this account's switches.
     func pushSettings() async throws -> PushSettings
@@ -189,10 +255,15 @@ public protocol TravelService: Sendable {
     /// `sandbox` for builds from Xcode; TestFlight and the App Store use Apple's production service.
     func registerPush(token: String, sandbox: Bool, timeZone: String) async throws
 
-    /// The trip's proactive cards (weather, missing bookings, morning brief), newest first, without dismissed ones.
-    func cards(trip: Int) async throws -> [ProactiveCard]
-    /// Apply a weather card's swap: outdoor plans out, indoor ideas in. Returns the card, now applied.
-    func applyCard(trip: Int, card: String) async throws -> ProactiveCard
+    /// The trip's suggestions, what matters first, without dismissed ones, and whether the person wants them for this trip.
+    func cards(trip: Int) async throws -> TripCards
+    /// Suggestions about this trip on or off, for this person only. Returns what was kept.
+    func setCards(trip: Int, on: Bool) async throws -> Bool
+    /// Apply a weather card's swap: outdoor plans to the trip's ideas, indoor ones in. Returns the card, now applied.
+    /// With the card's `stamp`, a day that changed since moves nothing (409 "plans_changed").
+    func applyCard(trip: Int, card: String, stamp: String?) async throws -> ProactiveCard
+    /// Puts an applied swap back; what somebody changed since stays as they left it.
+    func undoCard(trip: Int, card: String) async throws -> ProactiveCard
     func dismissCard(trip: Int, card: String) async throws
     /// Account → AI features: weather alerts, missing bookings, morning brief.
     func proactiveSettings() async throws -> ProactivePrefs
@@ -258,7 +329,9 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public var plan: PlanNeed?
     /// The field the server didn't accept, by its name there (Price Watch).
     public var field: String?
-    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil, field: String? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan; self.field = field }
+    /// What's really owed, when the balance changed since it was shown ("balance_changed").
+    public var amount: Double?
+    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil, field: String? = nil, amount: Double? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan; self.field = field; self.amount = amount }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
     /// An AI feature was refused because the person hasn't turned on AI features yet.
@@ -316,4 +389,8 @@ public extension TravelService {
 public enum Coders {
     nonisolated(unsafe) public static let decoder: JSONDecoder = { let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase; return d }()
     nonisolated(unsafe) public static let encoder: JSONEncoder = { let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]; return e }()
+}
+
+public extension TravelService {
+    func plannerCreate(draft: PlanDraft) async throws -> Int { try await plannerCreate(draft: draft, requestId: UUID().uuidString) }
 }

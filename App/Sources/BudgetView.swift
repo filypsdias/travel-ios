@@ -5,6 +5,10 @@ import TravelKit
 struct BudgetView: View {
     @Environment(TripModel.self) private var model
     @State private var adding = false
+    @State private var open: Expense?
+    @State private var settings = false
+    @State private var alerts = false
+    @State private var me: Int?
     @State private var appeared = false
 
     static func label(_ c: String) -> (String, String) {
@@ -38,31 +42,26 @@ struct BudgetView: View {
                         ForEach(b.categories.filter { ($0.budget ?? 0) > 0 || $0.spent > 0 }) { c in category(c) }
                     }
                     .card(radius: Theme.rLg)
-                    SectionTitle(title: "Expenses")
-                    if b.expenses.isEmpty { EmptyState(symbol: "creditcard", title: "No expenses yet", text: "Add what you spend; other currencies convert to the trip's.") }
-                    VStack(spacing: 0) {
-                        ForEach(b.expenses) { e in
-                            HStack(spacing: 12) {
-                                Image(systemName: Self.label(e.category).1).foregroundStyle(Theme.blue).frame(width: 34, height: 34).background(Theme.soft, in: .circle)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(e.title).foregroundStyle(Theme.ink)
-                                    Text([Fmt.short(e.date), Self.payment(e.payment), e.createdByName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                                }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(Fmt.money(e.brl ?? e.amount)).font(.system(size: 15, weight: .semibold))
-                                    if e.currency != (model.budget?.currency ?? Fmt.currency) { Text(Fmt.money(e.amount, e.currency)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
-                                }
+                    if model.money != nil {
+                        Button { alerts = true } label: { MoneyAlertsEntry() }.buttonStyle(.press).accessibilityIdentifier("moneyAlerts")
+                    }
+                    if let split = b.split {
+                        if split.on {
+                            Picker("Expenses", selection: Binding { model.showBalances } set: { v in withAnimation(Theme.spring) { model.showBalances = v } }) {
+                                Text("Expenses").tag(false)
+                                Text("Balances").tag(true)
                             }
-                            .padding(.vertical, 10)
-                            .contextMenu {
-                                if model.canEdit { Button("Delete", systemImage: "trash", role: .destructive) { Task { await model.deleteExpense(e.id) } } }
-                            }
-                            Divider()
+                            .pickerStyle(.segmented).labelsHidden()
+                            .accessibilityIdentifier("moneyTabs")
+                        } else if model.isOwner {
+                            SplitOffer { settings = true }
                         }
                     }
-                    .card(radius: Theme.rLg, padding: 12)
+                    if model.showBalances, let split = b.split, split.on {
+                        BalancesView(split: split, me: me, spent: b.totalSpent ?? 0, count: b.expenses.count) { settings = true }
+                    } else {
+                        expenses(b)
+                    }
                 }
                 .padding(20)
             } else {
@@ -72,8 +71,59 @@ struct BudgetView: View {
         .screenBackground()
         .navigationTitle("Budget")
         .toolbar { if model.canEdit { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addExpense") } }
-        .sheet(isPresented: $adding) { ExpenseForm().environment(model) }
+        .sheet(isPresented: $adding) { ExpenseForm(me: me).environment(model) }
+        .sheet(item: $open) { e in ExpenseDetail(id: e.id, me: me).environment(model) }
+        .sheet(isPresented: $settings) { SplitSettings().environment(model) }
+        .sheet(isPresented: $alerts, onDismiss: { Task { await model.loadMoney() } }) { MoneyAlertsView(model: model) { model.showBalances = $0 } }
+        .task { await model.loadMoney() }
+        .task { me = try? await model.service.me().user.id }
         .task { await model.loadBudget(); withAnimation(.smooth(duration: 1.1).delay(0.15)) { appeared = true } }
+    }
+
+    @ViewBuilder func expenses(_ b: BudgetData) -> some View {
+        SectionTitle(title: "Expenses")
+        if b.expenses.isEmpty {
+            EmptyState(symbol: "creditcard", title: "No expenses yet", text: "Add what you spend; other currencies convert to the trip's.")
+        } else {
+            VStack(spacing: 0) {
+                ForEach(b.expenses) { e in
+                    Button { open = e } label: { row(e, b) }
+                        .buttonStyle(.press)
+                        .accessibilityIdentifier("expense-\(e.id)")
+                        .contextMenu {
+                            if model.canEdit { Button("Delete", systemImage: "trash", role: .destructive) { Task { await model.deleteExpense(e.id) } } }
+                        }
+                    if e.id != b.expenses.last?.id { Divider() }
+                }
+            }
+            .card(radius: Theme.rLg, padding: 12)
+        }
+    }
+
+    func row(_ e: Expense, _ b: BudgetData) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: Self.label(e.category).1).foregroundStyle(Theme.blue).frame(width: 34, height: 34).background(Theme.soft, in: .circle)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: e.title).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                Text(verbatim: [Fmt.short(e.date), who(e, b.split) ?? Self.payment(e.payment), who(e, b.split) == nil ? e.createdByName : nil].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Fmt.money(e.brl ?? e.amount)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                if e.currency != (b.currency ?? Fmt.currency) { Text(Fmt.money(e.amount, e.currency)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
+            }
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+        }
+        .padding(.vertical, 10)
+        .contentShape(.rect)
+    }
+
+    /// "Paid by Maria", on a trip that splits its expenses.
+    func who(_ e: Expense, _ split: SplitInfo?) -> String? {
+        guard let split, split.on else { return nil }
+        guard let payer = e.shared(in: split).payer else { return String(localized: "Nobody yet") }
+        return String(localized: "paid by \(split.name(payer))")
     }
 
     func ring(_ b: BudgetData) -> some View {
@@ -119,65 +169,110 @@ struct BudgetView: View {
     }
 }
 
+/// A new expense, or an old one being changed. On a trip that splits its expenses: who paid and who shares it, with
+/// everyone's part shown before saving (the same choices as on the web).
 struct ExpenseForm: View {
     @Environment(TripModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var title = ""
-    @State private var amount = ""
-    @State private var currency = Fmt.currency
-    @State private var category = "food"
-    @State private var payment = "card"
-    @State private var date = Date()
+    var expense: Expense?
+    var me: Int?
+    @State private var title: String
+    @State private var amount: String
+    @State private var currency: String
+    @State private var category: String
+    @State private var payment: String
+    @State private var date: Date
+    @State private var split: SplitDraft?
+    @State private var saving = false
+    /// Sent with a new expense, so tapping Add again after a lost connection doesn't save it twice.
+    @State private var once = UUID().uuidString
+
+    init(expense: Expense? = nil, me: Int? = nil) {
+        self.expense = expense; self.me = me
+        _title = State(initialValue: expense?.title ?? "")
+        _amount = State(initialValue: Amount.input(expense?.amount))
+        _currency = State(initialValue: expense?.currency ?? Fmt.currency)
+        _category = State(initialValue: expense?.category ?? "food")
+        _payment = State(initialValue: expense?.payment ?? "card")
+        _date = State(initialValue: Fmt.date(expense?.date) ?? Date())
+    }
+    /// The server adds 3.5% IOF to card and cash purchases in dollars.
+    var hasIOF: Bool { payment != "other" }
+
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
     var value: Double? { Amount.parse(amount) }
+    var info: SplitInfo? { model.budget?.split.flatMap { $0.on && !$0.people.isEmpty ? $0 : nil } }
+    var ready: Bool {
+        guard !title.trimmingCharacters(in: .whitespaces).isEmpty, let value, value > 0, !saving else { return false }
+        return split?.problem(value, currency) == nil
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField("What was it?", text: $title).accessibilityIdentifier("expenseTitle")
-                HStack {
-                    TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
-                        .accessibilityIdentifier("expenseAmount")
-                    CurrencyPicker(selection: $currency, only: Fmt.currency == "BRL" ? ["BRL", "USD"] : [Fmt.currency])
-                }
-                if !amount.trimmingCharacters(in: .whitespaces).isEmpty && value == nil {
-                    Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("amountInvalid")
-                }
-                Picker("Category", selection: $category) {
-                    ForEach(["flights", "hotels", "food", "transport", "activities", "shopping", "other"], id: \.self) { c in
-                        Label(BudgetView.label(c).0, systemImage: BudgetView.label(c).1).tag(c)
+                Section {
+                    TextField("What was it?", text: $title).accessibilityIdentifier("expenseTitle")
+                    HStack {
+                        TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
+                            .accessibilityIdentifier("expenseAmount")
+                        CurrencyPicker(selection: $currency, only: Fmt.currency == "BRL" ? ["BRL", "USD"] : [Fmt.currency])
+                    }
+                    if !amount.trimmingCharacters(in: .whitespaces).isEmpty && value == nil {
+                        Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("amountInvalid")
+                    }
+                    Picker("Category", selection: $category) {
+                        ForEach(["flights", "hotels", "food", "transport", "activities", "shopping", "other"], id: \.self) { c in
+                            Label(BudgetView.label(c).0, systemImage: BudgetView.label(c).1).tag(c)
+                        }
+                    }
+                    DatePicker("Date", selection: $date, displayedComponents: .date).id("date-\(Fmt.ymd(date))").environment(\.timeZone, Fmt.tz)
+                    LabeledContent("Paid with") {
+                        Picker("Paid with", selection: $payment) {
+                            ForEach(["card", "cash", "other"], id: \.self) { p in Text(BudgetView.payment(p) ?? p).tag(p) }
+                        }
+                        .pickerStyle(.segmented).frame(width: 200)
+                        .accessibilityIdentifier("expensePayment")
+                    }
+                    if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
+                        if hasIOF {
+                            Text("≈ \(Fmt.money(a * r * 1.035)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
+                        } else {
+                            Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                        }
                     }
                 }
-                DatePicker("Date", selection: $date, displayedComponents: .date).id("date-\(Fmt.ymd(date))").environment(\.timeZone, Fmt.tz)
-                LabeledContent("Paid with") {
-                    Picker("Paid with", selection: $payment) {
-                        ForEach(["card", "cash", "other"], id: \.self) { p in Text(BudgetView.payment(p) ?? p).tag(p) }
-                    }
-                    .pickerStyle(.segmented).frame(width: 200)
-                    .accessibilityIdentifier("expensePayment")
-                }
-                if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
-                    Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
-                }
+                if let info, let draft = Binding($split) { SplitEditor(info: info, me: me, draft: draft, amount: value ?? 0, currency: currency) }
             }
-            .navigationTitle("New expense").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(expense == nil ? Text("New expense") : Text("Edit expense")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.accessibilityIdentifier("cancelExpense") }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        Task {
-                            let ok = await model.addExpense(["title": .string(title), "amount": .num(value),
-                                                             "currency": .string(currency), "category": .string(category), "date": .string(Fmt.ymd(date)), "payment": .string(payment)])
-                            if ok { dismiss() }
-                        }
-                    }
-                    .disabled(title.isEmpty || value == nil)
-                    .accessibilityIdentifier("saveExpense")
+                    Button { save() } label: { if saving { ProgressView() } else if expense == nil { Text("Add") } else { Text("Save") } }
+                        .disabled(!ready)
+                        .accessibilityIdentifier("saveExpense")
                 }
             }
             .keyboardDone()
         }
+        .onAppear { if split == nil, let info { split = SplitDraft(info, me: me, expense: expense) } }
         .interactiveDismissDisabled(!(title.isEmpty && amount.isEmpty))
-        .presentationDetents([.medium, .large])
+        .presentationDetents(info == nil ? [.medium, .large] : [.large])
+    }
+
+    func save() {
+        guard ready else { return }
+        saving = true
+        var body: Fields = ["title": .string(title), "amount": .num(value), "currency": .string(currency), "category": .string(category),
+                            "date": .string(Fmt.ymd(date)), "payment": .string(payment)]
+        if let split { body.merge(split.body) { $1 } }
+        Task {
+            var ok = false
+            if let expense { ok = await model.updateExpense(expense.id, body) } else {
+                body["once"] = .string(once)
+                ok = await model.addExpense(body)
+            }
+            saving = false
+            if ok { dismiss() }
+        }
     }
 }

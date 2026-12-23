@@ -77,4 +77,49 @@ final class FamilyTests: XCTestCase {
         let back = try JSONDecoder().decode(TripFull.self, from: JSONEncoder().encode(old))
         XCTAssertNil(back.family); XCTAssertTrue(back.conflicts(on: "2027-04-23").isEmpty)
     }
+
+    func testFindsAStopNearAPlan() async throws {
+        MockURL.reply(200, #"{"near":"Zoo","date":"2027-04-23","kind":"cafe","needs":[],"wide":true,"radius_km":3,"places":[],"unconfirmed":0,"ruled_out":0}"#)
+        let r = try await live().findPlaces(trip: 3, PlaceSearch(kind: .cafe, name: "Café & Co+", date: "2027-04-23", near: 5, open: true, wide: true))
+        XCTAssertEqual(r.near, "Zoo")
+        XCTAssertEqual(MockURL.last?.url?.absoluteString, "https://travel.example.com/api/trips/3/family/places?kind=cafe&date=2027-04-23&name=Caf%C3%A9%20%26%20Co%2B&item=5&open=1&wide=1")
+        let info = try Coders.decoder.decode(PlaceInfo.self, from: Data(#"{"name":"A","rating":4.6,"rating_source":"google","reviews":320}"#.utf8))
+        XCTAssertEqual(info.ratingSource, "google")
+        XCTAssertNil(try Coders.decoder.decode(PlaceInfo.self, from: Data(#"{"name":"A","rating":null,"rating_source":"google"}"#.utf8)).ratingSource, "no score, nobody to credit")
+    }
+
+    func testDemoFindsFiltersAndAdds() async throws {
+        let demo = DemoService(), day = "2027-04-23"
+        var q = PlaceSearch(kind: .cafe, date: day)
+        let cafes = try await demo.findPlaces(trip: 1, q).places
+        XCTAssertEqual(cafes.map(\.name).sorted(), ["Corner Bakery House", "Palm Court Cafe"])
+        q.name = "bakery"
+        let one = try await demo.findPlaces(trip: 1, q).places
+        XCTAssertEqual(one.map(\.name), ["Corner Bakery House"])
+        q.open = true
+        let none = try await demo.findPlaces(trip: 1, q).places
+        XCTAssertTrue(none.isEmpty, "unknown hours aren't called open")
+        let info = try await demo.placesInfo(destination: "Miami", places: [PlaceQuery(name: "Corner Bakery House"), PlaceQuery(name: "Palm Court Cafe")])
+        XCTAssertNil(info.places[0]?.rating); XCTAssertEqual(info.places[1]?.ratingSource, "demo")
+
+        var trip = try await demo.trip(1)
+        let lunch = trip.timed(on: day).first { $0.startTime == "12:30" }!
+        XCTAssertEqual(trip.around("13:00", "14:00", on: day).over?.id, lunch.id, "a plan without an end counts as an hour")
+        XCTAssertNil(trip.around("11:45", "12:30", on: day).over); XCTAssertEqual(trip.around("11:45", "12:30", on: day).next?.id, lunch.id)
+        let new = try await demo.addFamilyPlace(trip: 1, one[0].plan(on: day))
+        trip = try await demo.trip(1)
+        XCTAssertEqual(trip.items.first { $0.id == new.id }?.status, .idea)
+        try await demo.deleteItem(new.id)
+        trip = try await demo.trip(1)
+        XCTAssertNil(trip.items.first { $0.id == new.id })
+    }
+
+    func testMapHoursInWords() {
+        let w = OSMHours.Words(always: "Open 24 hours", closed: "Closed", holidays: "Holidays"), names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        func t(_ s: String) -> String { OSMHours.text(s, w, weekday: { names[$0] }, time: { $0 }) }
+        XCTAssertEqual(t("24/7"), "Open 24 hours")
+        XCTAssertEqual(t("Mo-Fr 10:00-26:00; Sa,Su 11:00-14:00, 18:00-22:00; PH off"), "Mon–Fri 10:00–02:00 · Sat, Sun 11:00–14:00, 18:00–22:00 · Holidays Closed")
+        XCTAssertEqual(t("09:00-18:00"), "09:00–18:00")
+        for odd in ["Mo-Fr sunrise-sunset", "\"by appointment\"", "Apr-Oct Mo-Su 09:00-18:00", "Mo 9-5"] { XCTAssertEqual(t(odd), odd, "what it can't read stays as written") }
+    }
 }

@@ -95,6 +95,22 @@ public extension DemoService {
         return FamilyPlaces(near: near.flatMap { id in full.items.first { $0.id == id }?.title } ?? "Brickell Bay Suites", places: all.filter(\.confirmed) + all.filter { !$0.confirmed }, unconfirmed: all.filter { !$0.confirmed }.count)
     }
 
+    func findPlaces(trip: Int, _ q: PlaceSearch) async throws -> FamilyPlaces {
+        let kinds: [FamilyKind] = switch q.kind { case .cafe, .food: [.food]; case .play: [.play]; case .park: [.park]; case .museum: [.museum]; case .sights: [.museum, .play]; case .shop: [] }
+        var out = FamilyPlaces(near: "", places: [], unconfirmed: 0)
+        for k in kinds {
+            let r = try await familyPlaces(trip: trip, kind: k, needs: [], date: q.date, near: q.near)
+            out.near = r.near
+            out.places += r.places
+        }
+        if kinds.isEmpty { out.near = try await familyPlaces(trip: trip, kind: .food, needs: [], date: q.date, near: q.near).near }
+        out.places = out.places.filter { p in
+            (q.kind != .cafe || p.category == "cafe") && (q.name.isEmpty || p.name.range(of: q.name, options: [.caseInsensitive, .diacriticInsensitive]) != nil)
+                && (!q.open || (p.openUntil != nil && p.at != nil)) && (q.wide || p.walkMin <= 15)
+        }
+        return out
+    }
+
     func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item {
         var i = Item(id: newId(), kind: ItemKind(rawValue: body["kind"]?.string ?? "") ?? .activity, status: .idea, title: body["name"]?.string ?? "", startDate: body["date"]?.string,
                      startTime: body["from"]?.string, endTime: body["to"]?.string, location: body["address"]?.string, lat: body["lat"]?.number, lng: body["lng"]?.number)

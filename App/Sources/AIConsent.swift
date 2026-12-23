@@ -102,40 +102,69 @@ struct AIFeaturesSection: View {
     }
 }
 
-/// Account → AI features: the trip cards the server prepares (travel #32), each also a push at most once a day per trip.
+/// Which suggestions this person gets (travel #32) and the hours without notifications. Theirs alone: the others on a trip
+/// keep their own. In Account → AI features, and from a trip's suggestions.
 struct ProactiveSection: View {
     var service: any TravelService
+    var title: LocalizedStringKey = "Suggestions"
     @State private var prefs: ProactivePrefs?
     @State private var error: String?
 
     var body: some View {
         Section {
-            toggle("Weather alerts", "cloud.rain", \.weather, id: "proactiveWeather")
-            toggle("Missing bookings", "bed.double", \.gaps, id: "proactiveGaps")
-            toggle("Morning brief", "sunrise", \.morning, id: "proactiveMorning")
+            toggle("Weather alerts", "Rain or strong heat on a day with outdoor plans, with an indoor swap.", "cloud.rain", \.weather, id: "proactiveWeather")
+            toggle("Closed venues", "A public holiday or closing day on a day with plans there.", "calendar.badge.exclamationmark", \.closures, id: "proactiveClosures")
+            toggle("Days that are too full", "Many plans, tight connections, or a clash with nap or rest time.", "hourglass", \.rest, id: "proactiveRest")
+            toggle("Missing bookings", "A hotel night or a flight that isn't on the trip yet.", "bed.double", \.gaps, id: "proactiveGaps")
+            toggle("Morning brief", "At 7:00 on each trip day: today's plans, the weather and sunset.", "sunrise", \.morning, id: "proactiveMorning")
             if let error { Text(error).font(Theme.small).foregroundStyle(Theme.red) }
         } header: {
-            Text("Trip cards")
+            Text(title)
         } footer: {
-            Text("Rain on a day with outdoor plans, nights without a stay, and each trip day's plan at 7:00. For weather, the trip's places and dates are sent to Apple Weather.")
+            Text("For weather alerts, your trip's places and dates are sent to Apple Weather. At most one suggestion notification per trip a day, outside your quiet hours.")
         }
         .task {
             do { prefs = try await service.proactiveSettings() } catch { self.error = error.localizedDescription }
         }
+        Section {
+            hour("quiet.from", \.quietFrom, id: "quietFrom")
+            hour("quiet.to", \.quietTo, id: "quietTo")
+        } header: {
+            Text("Quiet hours")
+        } footer: {
+            Text("No suggestion notifications between these hours, where your phone is. Pick the same hour twice for none.")
+        }
     }
 
-    func toggle(_ title: LocalizedStringKey, _ symbol: String, _ key: WritableKeyPath<ProactivePrefs, Bool>, id: String) -> some View {
-        Toggle(isOn: Binding(get: { prefs?[keyPath: key] ?? true }, set: { on in
+    private func hour(_ title: LocalizedStringKey, _ key: WritableKeyPath<ProactivePrefs, Int>, id: String) -> some View {
+        Picker(title, selection: bound(key, or: ProactivePrefs()[keyPath: key])) {
+            ForEach(0..<24, id: \.self) { Text(verbatim: Fmt.time(String(format: "%02d:00", $0))).tag($0) }
+        }
+        .disabled(prefs == nil)
+        .accessibilityIdentifier(id)
+    }
+
+    private func bound<V: Sendable>(_ key: WritableKeyPath<ProactivePrefs, V>, or: V) -> Binding<V> {
+        Binding(get: { prefs?[keyPath: key] ?? or }, set: { new in
             guard var p = prefs else { return }
             let before = p
-            p[keyPath: key] = on
+            p[keyPath: key] = new
             prefs = p
             Task {
                 error = nil
                 do { prefs = try await service.saveProactive(p) } catch { prefs = before; self.error = error.localizedDescription }
             }
-        })) {
-            Label(title, systemImage: symbol)
+        })
+    }
+
+    private func toggle(_ title: LocalizedStringKey, _ sub: LocalizedStringKey, _ symbol: String, _ key: WritableKeyPath<ProactivePrefs, Bool>, id: String) -> some View {
+        Toggle(isOn: bound(key, or: true)) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(sub).font(Theme.small).foregroundStyle(Theme.muted)
+                }
+            } icon: { Image(systemName: symbol) }
         }
         .disabled(prefs == nil)
         .accessibilityIdentifier(id)

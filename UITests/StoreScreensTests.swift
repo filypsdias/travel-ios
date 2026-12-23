@@ -69,6 +69,7 @@ final class StoreScreensTests: XCTestCase {
 
         // The AI planner: where to, then who's going and what to plan around.
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "New trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseAI"]), "Plan with AI")
         XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")
         pause(2); shot("01-planner")
         let idea = app.buttons.matching(NSPredicate(format: "label == %@", Self.idea[language] ?? "")).firstMatch

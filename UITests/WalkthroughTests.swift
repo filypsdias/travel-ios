@@ -82,7 +82,7 @@ final class WalkthroughTests: XCTestCase {
     func openAccount() -> Bool {
         guard tapWhenReady(app.buttons["accountMenu"]) else { return false }
         pause(0.8)
-        return tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier == 'openAccount' OR label == 'Account and data'")).firstMatch, timeout: 3)
+        return tapWhenReady(app.buttons.matching(NSPredicate(format: "identifier == 'openAccount' OR label == 'Settings and data'")).firstMatch, timeout: 3)
     }
 
     /// The share sheet's own Close button, or a tap on the dimmed area above it.
@@ -136,6 +136,7 @@ final class WalkthroughTests: XCTestCase {
         launch(["-demo"])
 
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "The wallet's New button plans a trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseAI"]), "Plan with AI")
         XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")
         pause(1.5); shot("a08-planner-start")
         XCTAssertTrue(tapWhenReady(app.buttons["New York with a toddler"]))
@@ -296,7 +297,7 @@ final class WalkthroughTests: XCTestCase {
                 field.tap()
                 field.typeText("Add a to-do to book car seats")
                 app.buttons["askSend"].tap()
-                let apply = app.buttons["applyAction"]
+                let apply = app.buttons["addPicks"]
                 if apply.waitForExistence(timeout: 10) {
                     pause(); shot("14-ask-ai")
                     apply.tap(); pause(2); shot("15-ask-applied")

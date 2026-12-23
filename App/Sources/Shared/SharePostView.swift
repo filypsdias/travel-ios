@@ -40,7 +40,7 @@ struct SharePostView: View {
             }
             .accessibilityElement(children: .combine)
         case .signedOut:
-            message("person.crop.circle", "Sign in to Tripola first", "Open the Tripola app and sign in, then share the post again.") { closeButton }
+            message("person.crop.circle", "Sign in to Tripola first", "Nothing was saved. Open the Tripola app and sign in, then share the post again.") { closeButton }
         case .noLink:
             message("link", "There's no link in this", "Share a post, a video or a web page that has a link.") { closeButton }
         case .notAvailable:
@@ -98,17 +98,20 @@ struct SharePostView: View {
             VStack(spacing: 10) {
                 if let e = flow.error { Text(e).font(Theme.small).foregroundStyle(Theme.red).multilineTextAlignment(.center) }
                 Button { Task { await flow.save() } } label: {
-                    Group {
-                        if flow.phase == .saving { ProgressView().tint(.white) } else { Text(saveTitle).lineLimit(1).minimumScaleFactor(0.7) }
+                    // As wide as its words, like the app's other bottom buttons.
+                    ZStack {
+                        Text(saveTitle).lineLimit(1).minimumScaleFactor(0.7).opacity(flow.phase == .saving ? 0 : 1)
+                        if flow.phase == .saving { ProgressView().tint(.white) }
                     }
                     .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .frame(minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(!flow.canSave)
                 .accessibilityIdentifier("sharePostSave")
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
             .background(Theme.paper)
         }
     }
@@ -276,8 +279,8 @@ struct SharePostView: View {
             Text("Added to \(s.title)").font(Theme.display(24)).foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("sharePostDone")
             Group {
-                if s.added == 0 { Text("These places were already on this trip.") }
-                else { Text("\(s.added) ideas saved. Find them in the trip's plan, with the link to the post.") }
+                if s.added == 0 { Text("These places were already on this trip. Find them in Plan › Days › Saved ideas.") }
+                else { Text("\(s.added) ideas saved. Find them in Plan › Days › Saved ideas, with the link to the post.") }
             }
             .font(Theme.body).foregroundStyle(Theme.muted)
             Button(action: close) { Text("Done").frame(maxWidth: 280) }
