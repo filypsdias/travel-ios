@@ -13,6 +13,9 @@ public actor DemoService: TravelService {
     /// Each flight's own reminders, and those already checked in (FlightReminders.swift).
     var flightChoices: [Int: FlightReminders.Choices] = [:]
     var flightsCheckedIn: Set<Int> = []
+    /// Money alerts (MoneyAlerts.swift): the choices, and whether to show a made-up day over its target.
+    var moneyPrefs = MoneyAlerts.Prefs()
+    var moneySample = false
     var pushPrefs = PushPrefs()
     var proactivePrefs = ProactivePrefs()
     var demoCards = DemoData.cards
@@ -52,8 +55,9 @@ public actor DemoService: TravelService {
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false) {
         self.today = today
+        moneySample = moneyAlerts
         if guestTrips { followed = Self.sampleFollowed }
         fares = DemoPriceWatch(today: today, sample: priceWatch)
         if plans || priceWatch { self.plans = DemoPlans() }

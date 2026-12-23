@@ -51,6 +51,23 @@ final class TripModel {
         }
     }
 
+    // MARK: Money alerts
+    /// Today's target, the dollar and open balances. Nil from a server without them, offline, or far from the trip: then nothing shows.
+    var money: MoneyAlerts?
+    var rate: MoneyRate?
+    /// The Money tab is on its balances, not its expenses.
+    var showBalances = false
+
+    /// On the trip, or close to it on either side.
+    func isNear(_ m: MoneyAlerts) -> Bool { m.state == "during" || MoneyAlerts.near(start: trip?.startDate, end: trip?.endDate) }
+
+    func loadMoney() async {
+        guard let m = try? await service.moneyAlerts(trip: id) else { return }
+        withAnimation(Theme.spring) { money = m }
+        guard m.dollars, m.prefs.rate, m.state != "ended", isNear(m) else { return }
+        if let r = try? await service.moneyRate(trip: id) { withAnimation(Theme.spring) { rate = r } }
+    }
+
     // MARK: Proactive cards
     /// Weather, missing bookings and the morning brief, newest first. A server without cards (or offline) just shows none.
     var cards: [ProactiveCard] = []

@@ -315,6 +315,56 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Money alerts (#109): what needs a look on Today, the three parts, the settings, and the way in on Money.
+    func testMoneyAlerts() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-moneyAlerts", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        let now = app.buttons["moneyNow-pace"]
+        XCTAssertTrue(now.waitForExistence(timeout: 8), "Over today's target, on Today")
+        for _ in 0..<4 where !now.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["moneyNow-rate"].exists, "The dollar moved")
+        pause(1); shot("100-money-today")
+        tab("Money").tap()
+        let entry = app.buttons["moneyAlerts"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 8), "Money alerts on the Money tab")
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        pause(1); shot("101-money-entry")
+        entry.tap()
+
+        let head = app.descendants(matching: .any)["moneyHead"].firstMatch
+        XCTAssertTrue(head.waitForExistence(timeout: 8), "Over today's target")
+        XCTAssertTrue(head.label.contains("320"), "By how much")
+        pause(1); shot("102-money-spending")
+        let kinds = app.segmentedControls["moneyKinds"]
+        kinds.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.staticTexts["Dollar up 2.7%"].waitForExistence(timeout: 5) || head.label.contains("Dollar up"), "The dollar moved")
+        pause(1); shot("103-money-dollar")
+        kinds.buttons.element(boundBy: 2).tap()
+        XCTAssertTrue(app.buttons["moneyToBudget"].waitForExistence(timeout: 5), "Balances")
+        pause(1); shot("104-money-balances")
+
+        XCTAssertTrue(tapWhenReady(app.buttons["moneySettings"]), "Alert settings")
+        let dollar = app.switches["on-rate"].firstMatch
+        XCTAssertTrue(dollar.waitForExistence(timeout: 5), "One switch for each kind")
+        pause(1); shot("105-money-settings")
+        dollar.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["moneySave"]), "Save")
+        XCTAssertTrue(app.descendants(matching: .any)["moneySaved"].firstMatch.waitForExistence(timeout: 8), "Alerts saved")
+        pause(1); shot("106-money-saved")
+        for _ in 0..<4 where !app.buttons["moneyToBudget"].isHittable { app.swipeUp() }
+        app.buttons["moneyToBudget"].tap()
+        XCTAssertTrue(app.segmentedControls["moneyTabs"].buttons.element(boundBy: 1).waitForExistence(timeout: 8), "The budget")
+        XCTAssertTrue(app.segmentedControls["moneyTabs"].buttons.element(boundBy: 1).isSelected, "On its balances")
+        app.terminate()
+    }
+
     /// The trip's forecast from Ask: untick one thing, add the rest, take it back, add again and open Packing.
     func testWeatherAndPacking() {
         lang = "en"

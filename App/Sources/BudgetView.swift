@@ -7,7 +7,7 @@ struct BudgetView: View {
     @State private var adding = false
     @State private var open: Expense?
     @State private var settings = false
-    @State private var showBalances = false
+    @State private var alerts = false
     @State private var me: Int?
     @State private var appeared = false
 
@@ -42,9 +42,12 @@ struct BudgetView: View {
                         ForEach(b.categories.filter { ($0.budget ?? 0) > 0 || $0.spent > 0 }) { c in category(c) }
                     }
                     .card(radius: Theme.rLg)
+                    if model.money != nil {
+                        Button { alerts = true } label: { MoneyAlertsEntry() }.buttonStyle(.press).accessibilityIdentifier("moneyAlerts")
+                    }
                     if let split = b.split {
                         if split.on {
-                            Picker("Expenses", selection: $showBalances.animation(Theme.spring)) {
+                            Picker("Expenses", selection: Binding { model.showBalances } set: { v in withAnimation(Theme.spring) { model.showBalances = v } }) {
                                 Text("Expenses").tag(false)
                                 Text("Balances").tag(true)
                             }
@@ -54,7 +57,7 @@ struct BudgetView: View {
                             SplitOffer { settings = true }
                         }
                     }
-                    if showBalances, let split = b.split, split.on {
+                    if model.showBalances, let split = b.split, split.on {
                         BalancesView(split: split, me: me, spent: b.totalSpent ?? 0, count: b.expenses.count) { settings = true }
                     } else {
                         expenses(b)
@@ -71,6 +74,8 @@ struct BudgetView: View {
         .sheet(isPresented: $adding) { ExpenseForm(me: me).environment(model) }
         .sheet(item: $open) { e in ExpenseDetail(id: e.id, me: me).environment(model) }
         .sheet(isPresented: $settings) { SplitSettings().environment(model) }
+        .sheet(isPresented: $alerts, onDismiss: { Task { await model.loadMoney() } }) { MoneyAlertsView(model: model) { model.showBalances = $0 } }
+        .task { await model.loadMoney() }
         .task { me = try? await model.service.me().user.id }
         .task { await model.loadBudget(); withAnimation(.smooth(duration: 1.1).delay(0.15)) { appeared = true } }
     }

@@ -235,6 +235,11 @@ public protocol TravelService: Sendable {
     func saveFlightReminders(item: Int, _ body: Body) async throws -> FlightReminders
     /// "I've already checked in": no more check-in reminders for this flight. It can be taken back.
     func flightCheckedIn(item: Int, _ done: Bool) async throws -> FlightReminders
+    /// Today's spending against its target, open balances and this person's money alerts (MoneyAlerts.swift). Any member.
+    func moneyAlerts(trip: Int) async throws -> MoneyAlerts
+    func moneyRate(trip: Int) async throws -> MoneyRate
+    /// This person's choices, for all their trips.
+    func saveMoneyAlerts(_ body: Body) async throws -> MoneyAlerts.Prefs
 
     /// Trip notifications the server pushes (countdown, joins and invites, changes, travel day): this account's switches.
     func pushSettings() async throws -> PushSettings

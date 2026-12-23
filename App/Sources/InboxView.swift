@@ -175,6 +175,9 @@ struct InboxGlyph: View {
         case "joined", "invited": ("person.badge.plus", Theme.green)
         case "countdown": ("calendar.badge.clock", Theme.orange)
         case "changes": ("pencil", Theme.muted)
+        case "money-pace": ("chart.line.uptrend.xyaxis", Theme.red)
+        case "money-rate": ("dollarsign", Theme.green)
+        case "money-settle": ("scalemass.fill", Color(hex: 0x5E5CE6))
         case "price-watch": ("chart.line.downtrend.xyaxis", Theme.green)
         default: item.type == "travelday" || item.type.hasPrefix("flight-") ? ("airplane", Theme.blue) : ("bell.fill", Theme.red)
         }
