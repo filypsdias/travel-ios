@@ -89,7 +89,8 @@ final class SplitTests: XCTestCase {
 
     func testTheDemoTripPaysWithPix() async throws {
         let demo = DemoService()
-        let t = try XCTUnwrap(try await demo.budget(trip: 1).split?.transfers.first)
+        let budget = try await demo.budget(trip: 1)
+        let t = try XCTUnwrap(budget.split?.transfers.first)
         let pay = try await demo.pixPay(trip: 1, from: t.from, to: t.to)
         XCTAssertEqual(pay.state, .ready); XCTAssertFalse(pay.mine); XCTAssertEqual(pay.amount, t.amount)
         var key = try await demo.pixKey(); XCTAssertNil(key)
