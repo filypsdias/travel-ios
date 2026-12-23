@@ -584,7 +584,7 @@ public actor DemoService: TravelService {
         demoInbox = inboxItems().filter { $0.id != id }
         return demoInbox!.filter { !$0.read }.count
     }
-    public func plannerCreate(draft: PlanDraft) async throws -> Int {
+    public func plannerCreate(draft: PlanDraft, requestId: String) async throws -> Int {
         let id = newId()
         var items: [Item] = []
         for day in draft.days {

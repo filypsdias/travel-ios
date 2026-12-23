@@ -30,6 +30,8 @@ struct HomeView: View {
     /// Trips I follow without being on them.
     @State private var followed: [SharedTrip] = []
     @State private var following: SharedTrip?
+    /// A trip just created that the list doesn't show yet.
+    @State private var notShown: Int?
     @State private var joining = false
     @State private var answering: PendingInvite?
     @State private var inbox: InboxSheet?
@@ -103,10 +105,10 @@ struct HomeView: View {
                 }
             }
             .fullScreenCover(isPresented: $newTrip, onDismiss: { resumePlanner = false }) {
-                PlannerView(service: service, resume: resumePlanner) { id in opened(id) }
+                PlannerView(service: service, resume: resumePlanner) { id in opened(id, created: true) }
             }
             .sheet(isPresented: $manualTrip) {
-                NewTripView(service: service) { id in opened(id) }
+                NewTripView(service: service) { id in opened(id, created: true) }
                     .presentationDetents([.large])
             }
             .sheet(isPresented: $account, onDismiss: { app.rebuildForLanguage() }) { AccountView(service: service) }
@@ -159,6 +161,16 @@ struct HomeView: View {
                 OfflineBanner(service: service).frame(maxWidth: .infinity).padding(.top, 12)
                 VerifyBanner(service: service)
                 ErrorBanner(message: $error)
+                if let id = notShown {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Your trip was created, but the list didn't update.").font(Theme.body).foregroundStyle(Theme.ink)
+                        Button("Refresh trips") { opened(id, ask: false, created: true) }
+                            .buttonStyle(.glassProminent).tint(Theme.blue)
+                            .accessibilityIdentifier("refreshTrips")
+                    }
+                    .card(radius: Theme.rLg)
+                    .padding(.top, 12)
+                }
 
                 if Wallet.happening(ordered).count > 1 { overlapChoice.padding(.top, 20) }
 
@@ -341,11 +353,13 @@ struct HomeView: View {
 
     /// A trip was just made or joined: refresh, then zoom into it once the planner has slid away.
     /// The first time, that's when the app asks to send trip notifications.
-    func opened(_ id: Int, ask: Bool = true) {
+    /// `created`: the server already made this trip, so if the list can't show it yet, offer a refresh, never a second create.
+    func opened(_ id: Int, ask: Bool = true, created: Bool = false) {
         Task {
             await load()
             try? await Task.sleep(nanoseconds: 600_000_000)
-            if let t = trips.first(where: { $0.id == id }) { open = t }
+            if let t = trips.first(where: { $0.id == id }) { open = t; notShown = nil }
+            else if created { withAnimation { notShown = id } }
             if ask { await PushCenter.shared.askAfterFirstTrip() }
         }
     }
@@ -445,6 +459,8 @@ struct NewTripView: View {
     @State private var currency = Fmt.regionCurrency
     @State private var error: String?
     @State private var busy = false
+    /// One key for this form: trying again after a lost answer returns the same trip.
+    @State private var once = UUID().uuidString
 
     private var query: String { destinations.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -540,17 +556,18 @@ struct NewTripView: View {
                     // A typed destination remains usable without search results.
                 }
             }
+            .interactiveDismissDisabled(busy)
             .navigationTitle("New trip")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
+                    Button(error == nil ? "Create" : "Try again") {
                         Task {
                             busy = true; defer { busy = false }
                             do {
                                 let id = try await service.createTrip(["title": .string(tripTitle), "destinations": .text(places.joined(separator: ", ")),
-                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency)])
+                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency), "request_id": .string(once)])
                                 dismiss(); created(id)
                             } catch { self.error = error.localizedDescription }
                         }
