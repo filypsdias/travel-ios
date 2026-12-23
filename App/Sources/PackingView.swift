@@ -219,7 +219,10 @@ private struct PackingForm: View {
             Section("What kind of trip?") {
                 Flow(spacing: 8) {
                     ForEach(PackingKind.allCases) { k in
-                        PackingChip(on: model.kind == k) { withAnimation(Theme.spring) { model.kind = k } } label: { Label { Text(verbatim: k.label) } icon: { Image(systemName: k.symbol) } }
+                        PackingChip(on: model.kind == k) { withAnimation(Theme.spring) { model.kind = k } } label: {
+                            // Not a Label: inside a form row it keeps the icon and drops the words.
+                            HStack(spacing: 6) { Image(systemName: k.symbol).accessibilityHidden(true); Text(verbatim: k.label) }
+                        }
                             .accessibilityIdentifier("packing-\(k.rawValue)")
                     }
                 }
