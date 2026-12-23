@@ -9,6 +9,7 @@ struct AccountView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var user: User?
     @State private var deleting = false
+    @State private var plans = PlanStore.shared
 
     var body: some View {
         NavigationStack {
@@ -18,6 +19,12 @@ struct AccountView: View {
                     if let email = user?.email { LabeledContent("Email", value: email) }
                     if service.isDemo {
                         Label("Demo trip — nothing is saved", systemImage: "theatermasks").foregroundStyle(Theme.muted)
+                    }
+                }
+                if plans.enabled {
+                    Section {
+                        NavigationLink { YourPlanView(service: service) } label: { Label("Your plan", systemImage: "creditcard") }
+                            .accessibilityIdentifier("openPlan")
                     }
                 }
                 Section {
@@ -132,7 +139,11 @@ struct DeleteAccountView: View {
     @State private var typed = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var plans = PlanStore.shared
+    @State private var managing = false
 
+    /// An annual plan that still renews, and who takes the payments.
+    var renews: (String) -> Bool { { by in plans.billing?.purchases?.contains { $0.provider == by && $0.renews == true && $0.isActive } ?? false } }
     var ready: Bool { hasPassword ? !password.isEmpty : typed.trimmingCharacters(in: .whitespaces) == "DELETE" }
 
     var body: some View {
@@ -144,10 +155,13 @@ struct DeleteAccountView: View {
                         point("trash", String(localized: "Trips only you own are deleted, with their photos and documents."))
                         point("person.2", String(localized: "Trips you share are handed to another member, so they keep them."))
                         point("iphone.slash", String(localized: "This iPhone and your other devices are signed out."))
+                        if renews("stripe") { point("creditcard", String(localized: "Your annual plan stops renewing when the account is deleted, and the time left is lost.")) }
+                        if renews("apple") { point("creditcard", String(localized: "Your plan was bought on the iPhone and keeps renewing after the account is deleted. Cancel it first: iPhone Settings, your name, Subscriptions.")) }
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("deleteExplainer")
+                    if renews("apple") { Button("Manage subscription") { managing = true } }
                 }
                 Section {
                     ExportButton(service: service, id: "deleteExport")
@@ -195,6 +209,8 @@ struct DeleteAccountView: View {
                 }
             }
             .interactiveDismissDisabled(busy)
+            .manageSubscriptionsSheet(isPresented: $managing)
+            .task { if plans.enabled { try? await plans.load(service) } }
         }
     }
 
@@ -210,6 +226,8 @@ struct DeleteAccountView: View {
             _ = try await service.deleteAccount(password: hasPassword ? password : nil)
             dismiss()
             await app.accountDeleted()
+        } catch let e as APIError where e.reason == "cancel_failed" {
+            withAnimation { self.error = String(localized: "We couldn't cancel your plan's renewal, so the account wasn't deleted. Try again in a few minutes.") }
         } catch {
             withAnimation { self.error = error.localizedDescription }
         }
