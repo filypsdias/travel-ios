@@ -135,6 +135,25 @@ struct TodayView: View {
     @ViewBuilder
     func nextUp(_ full: TripFull) -> some View {
         let next = full.upcoming(limit: 3)
+        if next.isEmpty, (full.trip.endDate ?? full.trip.startDate ?? "9999") >= Fmt.today() {
+            // Nothing coming up on a trip that isn't over: keep the way to the bookings in sight.
+            Button { go(.bookings) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "ticket.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                        .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(model.canEdit ? "Add booking" : "View bookings").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        Text("Plan › Bookings").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+                .card(radius: Theme.rLg)
+            }
+            .buttonStyle(.press)
+            .padding(.horizontal, 20)
+            .accessibilityIdentifier("todayBookings")
+        }
         if !next.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Next up", action: "All bookings") { go(.bookings) }

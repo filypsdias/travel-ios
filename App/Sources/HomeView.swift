@@ -20,6 +20,9 @@ struct HomeView: View {
     /// The planner opens with last time's chat only from a finished-draft notification; the + starts a new one.
     @State private var resumePlanner = false
     @State private var manualTrip = false
+    /// The + asks how to start. What was picked opens once that sheet is gone.
+    @State private var choosing = false
+    @State private var chosen: StartChoice?
     @State private var account = false
     @State private var profile = false
     @State private var invites: [PendingInvite] = []
@@ -104,6 +107,11 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
+            .sheet(isPresented: $choosing, onDismiss: {
+                if let c = chosen { chosen = nil; start(c) }
+            }) {
+                NewTripChooser { chosen = $0; choosing = false }.presentationDetents([.medium, .large])
+            }
             .sheet(item: $answering) { i in
                 InviteSheet(invite: i, service: service) { id in
                     withAnimation(Theme.spring) { invites.removeAll { $0.id == i.id } }
@@ -139,18 +147,16 @@ struct HomeView: View {
                             .redacted(reason: .placeholder)
                     } else if ordered.isEmpty {
                         VStack(spacing: 0) {
-                            Button { newTrip = true } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "sparkles").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
-                                    Text("Where do you want to go?").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
-                                }
-                                .frame(maxWidth: .infinity).frame(height: 64)
-                                .background(.white, in: .rect(cornerRadius: 20))
-                                .padding(.horizontal, 12)
-                                .frame(height: Wallet.frontPeek, alignment: .top)
+                            VStack(alignment: .leading, spacing: 9) {
+                                Text("Where to next?").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Text("Start a trip or join someone you know.").font(Theme.small).foregroundStyle(Theme.muted)
+                                StartChoices(pick: start)
                             }
-                            .buttonStyle(.press)
-                            .accessibilityIdentifier("planTrip")
+                            .padding(16)
+                            .background(Theme.paper, in: .rect(cornerRadius: 24))
+                            .padding(.horizontal, 6)
+                            .padding(.bottom, 12)
                             WalletPocket(next: nil, trips: [])
                         }
                     } else {
@@ -250,7 +256,7 @@ struct HomeView: View {
             .buttonStyle(.press)
             .accessibilityLabel("Join with code").accessibilityIdentifier("joinTrip")
 
-            Button { newTrip = true } label: {
+            Button { choosing = true } label: {
                 Image(systemName: "plus").font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.blue)
                     .frame(width: 38, height: 38)
                     .background(.white, in: .circle)
@@ -260,6 +266,14 @@ struct HomeView: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 8)
+    }
+
+    func start(_ choice: StartChoice) {
+        switch choice {
+        case .manual: manualTrip = true
+        case .ai: newTrip = true
+        case .join: joining = true
+        }
     }
 
     /// Put the pulled-out pass back in the wallet.
@@ -293,6 +307,64 @@ struct HomeView: View {
             loaded = true
             if let e = error as? APIError, e.isSignedOut { await app.signOut(); return }
             withAnimation { self.error = error.localizedDescription }
+        }
+    }
+}
+
+enum StartChoice { case manual, ai, join }
+
+/// The three ways to start, side by side: own bookings, an AI draft, or someone else's code.
+struct StartChoices: View {
+    var pick: (StartChoice) -> Void
+
+    var body: some View {
+        VStack(spacing: 9) {
+            row(.manual, "Add manually", "Use my bookings", "calendar.badge.plus", "chooseManual")
+            row(.ai, "Plan with AI", "Build a draft with AI", "sparkles", "chooseAI")
+            row(.join, "Join with a code", "Use an invite code", "key.horizontal", "chooseJoin")
+        }
+    }
+
+    func row(_ choice: StartChoice, _ title: LocalizedStringKey, _ text: LocalizedStringKey, _ symbol: String, _ id: String) -> some View {
+        Button { pick(choice) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 44, height: 44).background(Theme.blue.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                    Text(text).font(Theme.small).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// What the + opens.
+struct NewTripChooser: View {
+    var pick: (StartChoice) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("How will you plan?").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Start with bookings or explore ideas.").font(Theme.small).foregroundStyle(Theme.muted)
+                    StartChoices(pick: pick)
+                }
+                .padding(20)
+            }
+            .screenBackground()
+            .navigationTitle("New trip")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
 }

@@ -136,6 +136,7 @@ final class WalkthroughTests: XCTestCase {
         launch(["-demo"])
 
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "The wallet's New button plans a trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseAI"]), "Plan with AI")
         XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")
         pause(1.5); shot("a08-planner-start")
         XCTAssertTrue(tapWhenReady(app.buttons["New York with a toddler"]))
