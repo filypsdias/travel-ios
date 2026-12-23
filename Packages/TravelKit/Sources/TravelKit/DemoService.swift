@@ -6,6 +6,7 @@ public actor DemoService: TravelService {
     public nonisolated var isDemo: Bool { true }
     var full: TripFull
     var budgetData: BudgetData
+    var split = DemoSplit()
     var settings: AISettings
     var notifyPrefs = NotifyPrefs()
     var pushPrefs = PushPrefs()
@@ -103,6 +104,8 @@ public actor DemoService: TravelService {
     public func updateTrip(_ id: Int, _ body: Body) async throws {
         if let n = body["notes"]?.string { full.trip.notes = n }
         if let t = body["title"]?.string { full.trip.title = t }
+        if case .bool(let on) = body["split_on"] { split.on = on }
+        if let m = body["split_mode"]?.string.flatMap(SplitMode.init(rawValue:)) { split.mode = m }
         if let v = body["cover_photo_id"] {
             // One of the trip's own photos on the cover, or none: back to the automatic one (src/trips.mjs).
             if let pid = v.number.map(Int.init), let p = full.photos.first(where: { $0.id == pid }) {
@@ -163,17 +166,21 @@ public actor DemoService: TravelService {
     }
     public func deleteItem(_ id: Int) async throws { full.items.removeAll { $0.id == id } }
 
-    public func budget(trip: Int) async throws -> BudgetData { DemoStrings.apply(budgetData) }
+    public func budget(trip: Int) async throws -> BudgetData { demoBudget() }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData {
-        let amount = body["amount"]?.number ?? 0, cur = body["currency"]?.string ?? "BRL"
-        let brl = cur == "USD" ? amount * (full.fx?.rate ?? 5.4) * 1.035 : amount
-        let cat = body["category"]?.string ?? "other"
-        budgetData.expenses.insert(Expense(id: newId(), category: cat, title: body["title"]?.string ?? "Expense", date: body["date"]?.string, amount: amount, currency: cur, payment: body["payment"]?.string, brl: brl, notes: nil, createdByName: "Alex"), at: 0)
-        if let i = budgetData.categories.firstIndex(where: { $0.id == cat }) { budgetData.categories[i].spent += brl }
-        budgetData.totalSpent = (budgetData.totalSpent ?? 0) + brl
-        return budgetData
+        let m = Self.money(body, rate: full.fx?.rate ?? 5.4)
+        var e = Expense(id: newId(), category: body["category"]?.string ?? "other", title: body["title"]?.string ?? "Expense", date: body["date"]?.string,
+                        amount: m.amount, currency: m.currency, payment: body["payment"]?.string, brl: m.total, notes: nil, createdByName: "Alex", createdBy: 1)
+        Self.splitting(&e, body)
+        budgetData.expenses.insert(e, at: 0)
+        count(e, 1)
+        return demoBudget()
     }
-    public func deleteExpense(_ id: Int) async throws -> BudgetData { budgetData.expenses.removeAll { $0.id == id }; return budgetData }
+    public func deleteExpense(_ id: Int) async throws -> BudgetData {
+        if let e = budgetData.expenses.first(where: { $0.id == id }) { count(e, -1) }
+        budgetData.expenses.removeAll { $0.id == id }
+        return demoBudget()
+    }
 
     // Tasks and shopping live on the family trip (owner) or on Maria's shared trip, where Alex is a viewer and the
     // server's rules apply: Alex's own items are private, and on shared items Alex can only tick.
@@ -883,8 +890,8 @@ public enum DemoData {
         let travellers = [
             Traveller(id: 10, name: "Alex", sort: 0, userId: 1, documents: docs(100, have: true)),
             Traveller(id: 11, name: "Maria", sort: 1, userId: 2, documents: docs(110, have: true)),
-            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, documents: docs(120, have: false)),
-            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, documents: docs(130, have: false)),
+            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, splitOut: true, documents: docs(120, have: false)),
+            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, splitOut: true, documents: docs(130, have: false)),
         ]
         let tasks = [
             TripTask(id: 40, list: .todo, title: "Renew Theo's passport", dueDate: "2027-02-01", remindDate: "2027-01-20", remindTime: "09:00", done: false),
@@ -943,8 +950,8 @@ public enum DemoData {
                      BudgetCategory(id: "transport", budget: 5_000, spent: 4_280), BudgetCategory(id: "activities", budget: 5_000, spent: 3_590),
                      BudgetCategory(id: "food", budget: 6_000, spent: 840), BudgetCategory(id: "shopping", budget: 3_000, spent: 135), BudgetCategory(id: "other", budget: nil, spent: 0)],
         totalBudget: 54_000, totalSpent: 42_505,
-        expenses: [Expense(id: 80, category: "food", title: "Groceries · Publix", date: "2026-12-10", amount: 155, currency: "USD", payment: "card", brl: 840, notes: nil, createdByName: "Maria"),
-                   Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex")])
+        expenses: [Expense(id: 80, category: "food", title: "Groceries · Publix", date: "2026-12-10", amount: 155, currency: "USD", payment: "card", brl: 840, notes: nil, createdByName: "Maria", createdBy: 2),
+                   Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex", createdBy: 1)])
 }
 
 

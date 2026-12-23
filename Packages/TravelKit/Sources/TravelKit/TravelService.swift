@@ -32,6 +32,10 @@ public protocol TravelService: Sendable {
     func budget(trip: Int) async throws -> BudgetData
     func addExpense(trip: Int, _ body: Body) async throws -> BudgetData
     func deleteExpense(_ id: Int) async throws -> BudgetData
+    func updateExpense(_ id: Int, _ body: Body) async throws -> BudgetData
+    /// Writes down that one traveller paid another back; no money moves.
+    func addSettlement(trip: Int, _ body: Body) async throws -> BudgetData
+    func deleteSettlement(_ id: Int) async throws -> BudgetData
 
     func addTask(trip: Int, _ body: Body) async throws -> [TripTask]
     func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask]

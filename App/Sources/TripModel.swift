@@ -340,6 +340,15 @@ final class TripModel {
     func addExpense(_ body: Fields) async -> Bool {
         await run { let b = try await service.addExpense(trip: id, body); withAnimation(Theme.spring) { budget = b } }
     }
+    func updateExpense(_ id: Int, _ body: Fields) async -> Bool {
+        await run { let b = try await service.updateExpense(id, body); withAnimation(Theme.spring) { budget = b } }
+    }
+    func settle(_ body: Fields) async -> Bool {
+        await run { let b = try await service.addSettlement(trip: id, body); withAnimation(Theme.spring) { budget = b } }
+    }
+    func undoSettlement(_ settlement: Int) async {
+        await run { let b = try await service.deleteSettlement(settlement); withAnimation(Theme.spring) { budget = b } }
+    }
     func deleteExpense(_ id: Int) async {
         await run { let b = try await service.deleteExpense(id); withAnimation { budget = b } }
     }

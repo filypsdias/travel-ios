@@ -186,6 +186,64 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Money › Balances: who owes whom, settled and undone. Then a dinner split two ways, seen in the list, and deleted.
+    func testSplitAndSettle() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tab("Money").tap()
+        let parts = app.segmentedControls["moneyTabs"]
+        XCTAssertTrue(parts.waitForExistence(timeout: 8), "Expenses and Balances switch")
+        parts.buttons.element(boundBy: 1).tap()
+
+        let settle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'settle-'")).firstMatch
+        XCTAssertTrue(settle.waitForExistence(timeout: 5), "Who owes whom")
+        pause(1); shot("60-balances")
+        settle.tap()
+        XCTAssertTrue(app.buttons["markSettled"].waitForExistence(timeout: 5), "How much was paid, and when")
+        pause(1); shot("61-settle")
+        app.buttons["markSettled"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["allEven"].firstMatch.waitForExistence(timeout: 8), "Everyone is even")
+        pause(1); shot("62-settled")
+        let undo = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'undoSettle-'")).firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "The settle-up can be undone")
+        for _ in 0..<3 where !undo.isHittable { app.swipeUp() }
+        undo.tap()
+        XCTAssertTrue(settle.waitForExistence(timeout: 8), "Owed again")
+
+        for _ in 0..<3 where !parts.isHittable { app.swipeDown() }
+        parts.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["addExpense"].firstMatch), "New expense")
+        let title = app.textFields["expenseTitle"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "What it was")
+        title.tap(); title.typeText("Pizza by the lake")
+        let amount = app.textFields["expenseAmount"]
+        amount.tap(); amount.typeText("100")
+        let owes = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'owes-'")).firstMatch
+        for _ in 0..<4 where !(owes.exists && owes.isHittable) { app.swipeUp() }
+        XCTAssertTrue(owes.exists, "Who owes whom for it, before saving")
+        pause(1); shot("63-split-expense")
+        app.buttons["saveExpense"].tap()
+        XCTAssertTrue(app.buttons["saveExpense"].waitForNonExistence(timeout: 8), "Saved")
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'expense-' AND label CONTAINS 'Pizza by the lake'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "In the list")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.buttons["editExpense"].waitForExistence(timeout: 5), "Its details")
+        pause(1); shot("64-expense")
+        for _ in 0..<3 where !app.buttons["deleteExpense"].isHittable { app.swipeUp() }
+        app.buttons["deleteExpense"].firstMatch.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["confirmDeleteExpense"].firstMatch), "Sure")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 8), "Gone")
+        app.terminate()
+    }
+
     /// Plan › a day › Family rest and places: a nap for the youngest, a new time for the lunch it overlaps, undo, and places nearby.
     func testFamilyDay() {
         lang = "en"

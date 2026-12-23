@@ -564,6 +564,11 @@ public struct Expense: Codable, Sendable, Hashable, Identifiable {
     public var brl: Double?
     public var notes: String?
     public var createdByName: String?
+    public var createdBy: Int? = nil
+    /// The traveller who paid. Splitting: Split.swift.
+    public var paidBy: Int? = nil
+    public var split: String? = nil
+    public var shares: [ExpenseShare]? = nil
 }
 
 public struct BudgetData: Codable, Sendable {
@@ -573,6 +578,8 @@ public struct BudgetData: Codable, Sendable {
     public var expenses: [Expense]
     /// The trip's currency: every total here, and each expense's `brl`, is in it (despite the name).
     public var currency: String? = nil
+    /// Who owes whom (Split.swift). nil from a server without it.
+    public var split: SplitInfo? = nil
 }
 
 public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {
