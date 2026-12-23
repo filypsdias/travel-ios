@@ -98,17 +98,20 @@ struct SharePostView: View {
             VStack(spacing: 10) {
                 if let e = flow.error { Text(e).font(Theme.small).foregroundStyle(Theme.red).multilineTextAlignment(.center) }
                 Button { Task { await flow.save() } } label: {
-                    Group {
-                        if flow.phase == .saving { ProgressView().tint(.white) } else { Text(saveTitle).lineLimit(1).minimumScaleFactor(0.7) }
+                    // As wide as its words, like the app's other bottom buttons.
+                    ZStack {
+                        Text(saveTitle).lineLimit(1).minimumScaleFactor(0.7).opacity(flow.phase == .saving ? 0 : 1)
+                        if flow.phase == .saving { ProgressView().tint(.white) }
                     }
                     .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .frame(minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(!flow.canSave)
                 .accessibilityIdentifier("sharePostSave")
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
             .background(Theme.paper)
         }
     }

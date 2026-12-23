@@ -566,12 +566,10 @@ private struct OutfitForm: View {
             guard let old = model.data?.plans.first(where: { $0.travellerId == new }) else { return }
             activities = Set(old.activities ?? []); laundry = old.laundryDays ?? 5
         }
-        .safeAreaInset(edge: .bottom) {
-            Button { make(ai: true) } label: { Label("Suggest outfits", systemImage: "sparkles").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
+        .bottomAction(on: .form) {
+            Button { make(ai: true) } label: { Label("Suggest outfits", systemImage: "sparkles") }
                 .disabled(person == nil)
                 .accessibilityIdentifier("suggestOutfits")
-                .padding(.horizontal, 20).padding(.vertical, 10)
         }
     }
 
@@ -691,19 +689,16 @@ private struct OutfitResult: View {
         .navigationTitle("\(plan.traveller)'s outfits")
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .top) { ErrorBanner(message: $error) }
-        .safeAreaInset(edge: .bottom) {
+        .bottomAction {
             if !picked.isEmpty {
                 Button { pack() } label: {
                     ZStack {
                         Text("Add \(picked.count) items to Packing").opacity(packing ? 0 : 1)
                         if packing { ProgressView() }
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
                 .disabled(packing || changing)
                 .accessibilityIdentifier("packOutfits")
-                .padding(.horizontal, 20).padding(.vertical, 10)
             }
         }
     }

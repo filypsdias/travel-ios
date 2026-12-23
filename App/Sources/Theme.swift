@@ -86,6 +86,42 @@ extension View {
     }
 
     func screenBackground() -> some View { background(Theme.paper.ignoresSafeArea()) }
+
+    /// The screen's main button, kept at the bottom while the rest scrolls. See `BottomAction`.
+    func bottomAction<Actions: View>(on paper: Color = Theme.paper, @ViewBuilder _ actions: () -> Actions) -> some View {
+        let buttons = actions()
+        return safeAreaInset(edge: .bottom, spacing: 0) { BottomAction(paper: paper) { buttons } }
+    }
+}
+
+/// The main button at the bottom of a screen: as wide as its words, not the screen (long words wrap), on a strip in the
+/// screen's own colour. Rows end at the strip, so none is ever behind the button, and the last one scrolls clear of it.
+struct BottomAction<Actions: View>: View {
+    var paper = Theme.paper
+    @ViewBuilder var actions: Actions
+
+    /// Where the rows fade out, above the button.
+    private let fade: CGFloat = 16
+
+    var body: some View {
+        VStack(spacing: 6) { actions }
+            .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20).padding(.top, fade).padding(.bottom, 10)
+            .frame(maxWidth: .infinity)
+            .background {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [paper.opacity(0), paper], startPoint: .top, endPoint: .bottom).frame(height: fade)
+                    paper
+                }
+                .ignoresSafeArea()
+            }
+    }
+}
+
+extension Color {
+    /// Behind a `Form` or a grouped `List`.
+    static let form = Color(uiColor: .systemGroupedBackground)
 }
 
 struct SectionTitle: View {

@@ -237,7 +237,7 @@ private struct PackingForm: View {
         .overlay(alignment: .top) { if model.path.isEmpty { ErrorBanner(message: $model.error) } }
         .navigationTitle("Packing for a child")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
+        .bottomAction(on: .form) {
             PackingButton(busy: model.busy) { Task { await model.look() } } label: { Text("Preview quantities") }
                 .disabled(!model.ready || model.busy)
                 .accessibilityIdentifier("packingPreview")
@@ -280,10 +280,7 @@ private struct PackingButton<Label: View>: View {
                 label.opacity(busy ? 0 : 1)
                 if busy { ProgressView() }
             }
-            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent).tint(Theme.blue).controlSize(.large)
-        .padding(.horizontal, 20).padding(.vertical, 10)
     }
 }
 
@@ -315,7 +312,7 @@ private struct PackingLook: View {
         .overlay(alignment: .top) { ErrorBanner(message: $model.error) }
         .navigationTitle(Text(verbatim: model.title))
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
+        .bottomAction(on: .form) {
             if model.preview?.allowed == false {
                 PackingButton(busy: model.busy) { Task { await model.seePlans() } } label: { Text("See plans") }
                     .disabled(model.busy)

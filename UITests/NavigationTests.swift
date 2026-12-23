@@ -112,6 +112,18 @@ final class NavigationTests: XCTestCase {
         app.buttons["suggestOutfits"].tap()
         XCTAssertTrue(app.staticTexts["outfitDay"].waitForExistence(timeout: 15), "An outfit for the first day")
         pause(1); shot("22-wardrobe-outfits")
+        // The button is as wide as its words, and no row is behind it: not on the way down, not at the end.
+        let pack = app.buttons["packOutfits"], rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pack-'"))
+        XCTAssertTrue(pack.waitForExistence(timeout: 5), "Add to packing")
+        XCTAssertLessThan(pack.frame.width, app.frame.width * 0.8, "Not the whole width")
+        let last = rows.element(boundBy: rows.count - 1)
+        for step in 1...6 where last.frame.maxY > pack.frame.minY {
+            app.swipeUp(velocity: .slow); pause(0.6)
+            if step == 1 { shot("22b-wardrobe-pack-scrolling") }
+        }
+        XCTAssertLessThanOrEqual(last.frame.maxY, pack.frame.minY, "The last piece is above the button")
+        XCTAssertTrue(last.isHittable, "The last piece can be tapped")
+        shot("22c-wardrobe-pack-end")
         XCTAssertTrue(tapWhenReady(app.buttons["packOutfits"]), "Add to packing")
         XCTAssertTrue(app.staticTexts["packedCount"].waitForExistence(timeout: 8), "What was added")
         pause(1); shot("23-wardrobe-packed")
@@ -119,6 +131,33 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["undoPack"].waitForNonExistence(timeout: 8), "Undone once")
         XCTAssertTrue(tapWhenReady(app.buttons["openPacking"]), "Back to the packing list")
         XCTAssertTrue(app.buttons["wardrobeEntry"].waitForExistence(timeout: 5), "On the packing list again")
+        app.terminate()
+    }
+
+    /// The longest bottom button, in French, with larger text: it wraps instead of being cut.
+    func testBottomButtonInFrench() {
+        lang = "fr"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        app.tabBars.buttons.element(boundBy: 3).tap()
+        let lists = app.segmentedControls["listPart"]
+        XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
+        lists.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["wardrobeEntry"]), "Plan outfits on the packing list")
+        XCTAssertTrue(tapWhenReady(app.buttons["planOutfits"]), "The wardrobe opens")
+        XCTAssertTrue(app.buttons["suggestOutfits"].waitForExistence(timeout: 5), "What to plan for")
+        pause(1); shot("24-wardrobe-plan-large")
+        app.buttons["suggestOutfits"].tap()
+        let pack = app.buttons["packOutfits"]
+        XCTAssertTrue(pack.waitForExistence(timeout: 15), "Add to packing")
+        XCTAssertGreaterThanOrEqual(pack.frame.minX, 12); XCTAssertLessThanOrEqual(pack.frame.maxX, app.frame.width - 12)
+        pause(1); shot("25-wardrobe-outfits-large")
         app.terminate()
     }
 

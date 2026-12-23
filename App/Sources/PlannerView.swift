@@ -480,8 +480,8 @@ struct PlannerView: View {
                     .accessibilityIdentifier("plannerMenu")
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                if tab == .plan && model.hasDays { createBar } else { inputBar }
+            .safeAreaInset(edge: .bottom, spacing: tab == .plan && model.hasDays ? 0 : nil) {
+                if tab == .plan && model.hasDays { BottomAction { createBar } } else { inputBar }
             }
             .sheet(isPresented: $manual) {
                 NewTripView(service: service) { id in dismiss(); created(id) }
@@ -1234,12 +1234,8 @@ struct PlannerView: View {
                 if model.creating { ProgressView().tint(.white) } else { Image(systemName: "checkmark.circle.fill") }
                 Text(model.creating ? "Creating the trip…" : "Create trip with \(n) places").font(.system(size: 17, weight: .semibold))
             }
-            .frame(maxWidth: .infinity).padding(.vertical, 6)
         }
-        .buttonStyle(.glassProminent)
-        .controlSize(.large)
         .disabled(model.creating || n == 0)
-        .padding(.horizontal, 16).padding(.bottom, 8)
         .accessibilityIdentifier("createPlannedTrip")
     }
 }
