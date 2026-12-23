@@ -14,6 +14,8 @@ final class PlannerModel {
         var brief: PlanBrief?; var ui: PlanUI?; var assumed: [String]?; var job: String?
         var mustLabels: MustLabels?
         var answered: [String: Answered]?
+        /// The create request's key, kept with the draft so a retry after closing the app is still the same request.
+        var request: String?
     }
 
     /// The question a widget tap answered and the answer, by the id of the chat line it became: "Edit answer"
@@ -48,6 +50,7 @@ final class PlannerModel {
     /// The last turn couldn't finish: the Try again chip sends it again.
     var retry: Retry?
     var creating = false
+    private var request: String?
     var locating = false
     var error: String?
     var signedOut = false
@@ -77,6 +80,7 @@ final class PlannerModel {
             messages = s.messages; draft = s.draft; chips = s.chips; multi = s.multi ?? false
             brief = s.brief; ui = s.ui; assumed = s.assumed ?? []; mustLabels = s.mustLabels ?? MustLabels()
             answered = s.answered ?? [:]
+            request = s.request
             // A draft still running when the app was closed: keep waiting for it (`resume()` picks it up).
             if let j = s.job { job = j; thinking = true }
         }
@@ -88,14 +92,14 @@ final class PlannerModel {
         guard let k = storeKey else { return }
         if messages.isEmpty && draft == nil { UserDefaults.standard.removeObject(forKey: k); return }
         if let data = try? JSONEncoder().encode(Saved(messages: Array(messages.suffix(60)), draft: draft, chips: chips, multi: multi,
-                                                                brief: brief, ui: ui, assumed: assumed, job: job, mustLabels: mustLabels, answered: answered)) { UserDefaults.standard.set(data, forKey: k) }
+                                                                brief: brief, ui: ui, assumed: assumed, job: job, mustLabels: mustLabels, answered: answered, request: request)) { UserDefaults.standard.set(data, forKey: k) }
     }
 
     func reset() {
         poller?.cancel(); poller = nil
         messages = []; draft = nil; chips = []; multi = false; brief = nil; ui = nil; assumed = []; error = nil; tried = []; mustLabels = MustLabels()
         answered = [:]; info = [:]; infoAsked = []
-        job = nil; progress = nil; retry = nil; thinking = false
+        job = nil; progress = nil; retry = nil; thinking = false; request = nil
         save()
     }
 
@@ -330,8 +334,10 @@ final class PlannerModel {
         guard let d = draft else { return nil }
         creating = true; error = nil
         defer { creating = false }
+        let key = request ?? UUID().uuidString
+        request = key; save()
         do {
-            let id = try await service.plannerCreate(draft: d)
+            let id = try await service.plannerCreate(draft: d, requestId: key)
             reset()
             return id
         } catch {

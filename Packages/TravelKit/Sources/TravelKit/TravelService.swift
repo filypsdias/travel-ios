@@ -113,7 +113,8 @@ public protocol TravelService: Sendable {
     /// `edit` re-opens a topic of the brief (a tap on its chip).
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply
     /// Make the trip from the draft (places become ideas); returns its id.
-    func plannerCreate(draft: PlanDraft) async throws -> Int
+    /// `requestId` stays the same across retries of one draft, so the server makes the trip only once.
+    func plannerCreate(draft: PlanDraft, requestId: String) async throws -> Int
     /// The same turn as a job on the server (travel #120): returns at once, still running or already done.
     /// Drafting keeps going if the app leaves or loses its connection; `plannerJob` picks it up again.
     func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob
@@ -316,4 +317,8 @@ public extension TravelService {
 public enum Coders {
     nonisolated(unsafe) public static let decoder: JSONDecoder = { let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase; return d }()
     nonisolated(unsafe) public static let encoder: JSONEncoder = { let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]; return e }()
+}
+
+public extension TravelService {
+    func plannerCreate(draft: PlanDraft) async throws -> Int { try await plannerCreate(draft: draft, requestId: UUID().uuidString) }
 }

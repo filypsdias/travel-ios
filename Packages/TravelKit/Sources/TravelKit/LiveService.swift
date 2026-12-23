@@ -382,7 +382,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         j.need = PlanNeed.read(data, status: j.http ?? 0)
         return j
     }
-    public func plannerCreate(draft: PlanDraft) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json], as: Made.self).id }
+    public func plannerCreate(draft: PlanDraft, requestId: String) async throws -> Int { try await write("POST", "/api/planner/create", ["draft": draft.json, "request_id": .string(requestId)], as: Made.self).id }
 
     struct Cards: Decodable { var cards: [ProactiveCard] }
     struct CardBox: Decodable { var card: ProactiveCard }
