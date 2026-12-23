@@ -993,6 +993,8 @@ struct InviteSheet: View {
     @State private var error: String?
     @State private var done: JoinResult?
     @State private var cheer = 0
+    /// UX 09B: the owner cancelled it, or it was already answered elsewhere.
+    @State private var gone = false
 
     var body: some View {
         NavigationStack {
@@ -1000,6 +1002,20 @@ struct InviteSheet: View {
                 if let done {
                     JoinedView(trip: invite.trip, role: done.role) { dismiss(); answered(done.tripId) }
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                } else if gone {
+                    // No trip details here: the invite doesn't give access any more.
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ShareHero(mood: .idle, cheer: 0, tint: Theme.red)
+                            ShareHeader(title: String(localized: "This invite no longer works"),
+                                        subtitle: String(localized: "Ask the trip owner to invite you again."))
+                            SkyButton(title: String(localized: "Your trips"), busy: false) { dismiss() }
+                                .accessibilityIdentifier("inviteGone")
+                                .padding(.top, 20)
+                        }
+                        .padding(.horizontal, 24).padding(.bottom, 32)
+                    }
+                    .onDisappear { answered(nil) }
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -1038,11 +1054,16 @@ struct InviteSheet: View {
     func accept() async {
         busy = true; defer { busy = false }
         do { let r = try await service.acceptInvite(invite.id); withAnimation(Motion.soft) { done = r } }
-        catch { withAnimation { self.error = error.localizedDescription } }
+        catch { fail(error) }
     }
     func decline() async {
         busy = true; defer { busy = false }
         do { _ = try await service.declineInvite(invite.id); dismiss(); answered(nil) }
-        catch { withAnimation { self.error = error.localizedDescription } }
+        catch { fail(error) }
+    }
+    private func fail(_ error: Error) {
+        withAnimation(Motion.soft) {
+            if (error as? APIError)?.status == 404 { gone = true } else { self.error = error.localizedDescription }
+        }
     }
 }
