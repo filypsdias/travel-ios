@@ -16,6 +16,7 @@ struct TodayView: View {
     @State private var reviewing: ProactiveCard?
     @State private var choosing = false
     @State private var lookingBack = false
+    @State private var choosingMaps = false
 
     var body: some View {
         if let full = model.full {
@@ -24,7 +25,13 @@ struct TodayView: View {
                     hero(full)
                     titleBlock(full)
                     countdown(full)
-                    if finished(full) { memories(full) }
+                    if finished(full) {
+                        memories(full)
+                    } else {
+                        // UX 09A: what the traveller has to get to comes before weather and suggestions.
+                        if full.isFreeDay() { freeDay }
+                        if let item = full.nextTimed() { departure(item) }
+                    }
                     if PushCenter.shared.offer { NotifyOffer().padding(.horizontal, 20).transition(.opacity) }
                     if full.plan?.features.liveFlights != false {
                         ForEach(FlightReminders.ahead(full.items, days: 3)) { f in
@@ -198,10 +205,70 @@ struct TodayView: View {
         .buttonStyle(.press)
     }
 
+    func departure(_ item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "Coming up", action: "All bookings") { go(.bookings) }
+            VStack(alignment: .leading, spacing: 12) {
+                Button { openItem = item } label: {
+                    HStack(alignment: .top, spacing: 14) {
+                        KindIcon(kind: item.kind)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: "\(Fmt.weekdayDate(item.startDate)) · \(Fmt.time(item.startTime ?? ""))")
+                                .font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
+                            Text("Local time").font(Theme.small).foregroundStyle(Theme.muted)
+                            Text(item.title).font(Theme.body).foregroundStyle(Theme.ink)
+                            if let place = item.place { Text(place).font(Theme.small).foregroundStyle(Theme.muted) }
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.press)
+                .accessibilityIdentifier("todayNext")
+                if item.lat != nil || item.place != nil {
+                    Button { choosingMaps = true } label: {
+                        Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill").frame(maxWidth: .infinity, minHeight: 32)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.blue)
+                    .accessibilityIdentifier("todayDirections")
+                    .mapsChooser(String(localized: "Directions"), isPresented: $choosingMaps) {
+                        MapsOpener.directions(to: [MapStop(name: item.title, lat: item.lat, lng: item.lng, address: item.place)], in: $0)
+                    }
+                }
+            }
+            .card(radius: Theme.rLg)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    var freeDay: some View {
+        Button { go(.days) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "sun.max.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.orange)
+                    .frame(width: 44, height: 44).background(Theme.orange.opacity(0.12), in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Free day").font(.headline).foregroundStyle(Theme.ink)
+                    Text("Nothing is planned for today. Open the plan.").font(Theme.small).foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .card(radius: Theme.rLg)
+        }
+        .buttonStyle(.press)
+        .padding(.horizontal, 20)
+        .accessibilityIdentifier("todayFree")
+    }
+
     @ViewBuilder
     func nextUp(_ full: TripFull) -> some View {
-        let next = full.upcoming(limit: 3)
-        if next.isEmpty, (full.trip.endDate ?? full.trip.startDate ?? "9999") >= Fmt.today() {
+        // The featured plan above isn't listed twice.
+        let featured = finished(full) ? nil : full.nextTimed()?.id
+        let next = Array(full.upcoming(limit: 4).filter { $0.id != featured }.prefix(3))
+        if next.isEmpty, featured == nil, !full.isFreeDay(), (full.trip.endDate ?? full.trip.startDate ?? "9999") >= Fmt.today() {
             // Nothing coming up on a trip that isn't over: keep the way to the bookings in sight.
             Button { go(.bookings) } label: {
                 HStack(spacing: 14) {
