@@ -95917,6 +95917,66 @@
         }
       }
     },
+    "This page can't be read. To buy something, choose Shopping and type its name. Or type a place." : {
+      "comment" : "Share menu (a web page that can't be read)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Seite lässt sich nicht lesen. Wenn du etwas kaufen möchtest, wähle „Einkaufen“ und gib den Namen ein. Oder gib einen Ort ein."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer esta página. Si quieres comprar algo, elige Compras y escribe el nombre. O escribe un lugar."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer esta página. Si quieres comprar algo, elige Compras y escribe el nombre. O escribe un lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire cette page. Pour acheter quelque chose, choisissez Achats et saisissez son nom. Ou saisissez un lieu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere questa pagina. Per comprare qualcosa, scegli Acquisti e scrivi il nome. Oppure scrivi un luogo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページを読み取れません。買いたいものがある場合は「買い物」を選んで名前を入力してください。スポットを入力することもできます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler esta página. Para comprar algo, escolha Compras e digite o nome. Ou digite um lugar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler esta página. Para comprar algo, escolha Compras e escreva o nome. Ou escreva um local."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此页面。如果想买东西，请选择“购物”并输入名称。也可以输入地点。"
+          }
+        }
+      }
+    },
     "This post can't be opened. It may be private. Type the place it's about." : {
       "comment" : "Share menu (a post from another app)",
       "extractionState" : "manual",

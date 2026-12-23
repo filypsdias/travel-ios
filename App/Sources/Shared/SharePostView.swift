@@ -215,6 +215,8 @@ struct SharePostView: View {
     var hint: LocalizedStringKey? {
         guard flow.noPlaceYet else { return nil }
         switch flow.status {
+        // Some shops refuse to be read.
+        case .unreadable where flow.canBuy: return "This page can't be read. To buy something, choose Shopping and type its name. Or type a place."
         case .unreadable: return "This post can't be opened. It may be private. Type the place it's about."
         case .noPlaces: return "This post doesn't name a place. Type the place it's about."
         case .aiLimit: return "You've used today's AI help. Type the place it's about."
