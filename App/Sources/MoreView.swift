@@ -9,6 +9,7 @@ struct ChecklistView: View {
     @State private var newTitle = ""
     @State private var reminderFor: TripTask?
     @State private var onlyMe = false
+    @State private var wardrobe = false
     @FocusState private var adding: Bool
 
     var body: some View {
@@ -43,6 +44,7 @@ struct ChecklistView: View {
             if !model.isOwner, model.trip != nil {
                 Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
+            if list == .packing { Section { wardrobeRow } }
             if !tasks.isEmpty {
                 Section {
                     ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
@@ -106,6 +108,27 @@ struct ChecklistView: View {
         .task(id: model.trip?.id) { await model.autoSuggestTasks() }
         .overlay(alignment: .bottom) { UndoToast() }
         .sheet(item: $reminderFor) { t in ReminderSheet(task: t).environment(model) }
+        .sheet(isPresented: $wardrobe) { WardrobeView(trip: model) }
+    }
+
+    private var wardrobeRow: some View {
+        Button { wardrobe = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "tshirt.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.blue)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.soft, in: .rect(cornerRadius: 11, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Plan outfits for your trip").font(Theme.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text("What to wear each day, from the weather and your plans").font(Theme.small).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("wardrobeEntry")
     }
 
     func add() {

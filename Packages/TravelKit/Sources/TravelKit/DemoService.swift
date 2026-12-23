@@ -37,10 +37,18 @@ public actor DemoService: TravelService {
 
     /// UI tests (-plans): plans are on sale, and Alex has used the free AI requests (DemoPlans.swift). nil: payments are off.
     var plans: DemoPlans?
+    /// Alex's clothes and outfits (DemoWardrobe.swift).
+    var closet = DemoWardrobe()
+    /// Rest times (DemoFamily.swift): none until one is set.
+    var rests: [RestTime] = []
+    /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
+    var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false) {
         self.today = today
-        if plans { self.plans = DemoPlans() }
+        fares = DemoPriceWatch(today: today, sample: priceWatch)
+        if plans || priceWatch { self.plans = DemoPlans() }
+        if priceWatch { self.plans?.purchases = [DemoPriceWatch.addOn] }
         if manyTrips { extras = DemoData.extraTrips }
         full = DemoData.trip(today: today)
         DemoData.addConcierge(&full)
@@ -57,7 +65,7 @@ public actor DemoService: TravelService {
 
     public func me() async throws -> Me {
         if deleted { throw APIError(status: 401, message: "Signed out") }
-        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil)
+        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil)
     }
     public func trips() async throws -> [TripSummary] {
         if deleted { throw APIError(status: 401, message: "Signed out") }
@@ -88,6 +96,7 @@ public actor DemoService: TravelService {
         f.shopping = visibleShopping; f.tasks = visibleTasks
         f.members = f.members.map { m in var m = m; if m.id == user.id { m.name = user.name; m.picture = user.picture }; return m }
         f.plan = plans?.plan(trip: f.trip.id)
+        f.family = familyTimes
         return DemoStrings.apply(f)
     }
     public func createTrip(_ body: Body) async throws -> Int { full.trip.id }
@@ -549,17 +558,21 @@ public actor DemoService: TravelService {
     }
     private var reviews: [Int: TripReview] = [DemoData.pastTrip.id: DemoData.pastReview]
     public func review(trip: Int) async throws -> TripReview {
-        reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+        var r = reviews[trip] ?? TripReview(status: "none", ended: trip == DemoData.pastTrip.id, regenerationsLeft: 3)
+        r.available = .init(days: r.stats?.days ?? 0, photos: r.stats?.photos ?? 0, expenses: r.money?.byCategory.count ?? 0, notes: 2, children: r.people?.filter(\.child).count ?? 0)
+        return r
     }
-    public func makeReview(trip: Int) async throws -> TripReview {
+    public func makeReview(trip: Int, notes: Bool, family: Bool) async throws -> TripReview {
         guard var r = reviews[trip], r.ended else { throw APIError(status: 400, message: "The review is made once the trip has ended.") }
         guard r.regenerationsLeft > 0 else { throw APIError(status: 429, message: "This trip's review can't be regenerated again.") }
         try await Task.sleep(for: .seconds(1.2))
         r.version = (r.version ?? 1) + 1
         r.regenerationsLeft -= 1
         r.generatedAt = ISO8601DateFormatter().string(from: Date())
+        // The demo keeps the words; without the family part only the children's moments go.
+        r.ai?.kids = family ? DemoData.pastReview.ai?.kids ?? [] : []
         reviews[trip] = r
-        return r
+        return try await review(trip: trip)
     }
     /// Demo photos are the bundled cover pictures.
     public nonisolated func reviewPhoto(_ id: Int) -> String { ["asset:cover-lisbon", "asset:cover-miami", "asset:cover-orlando"][id % 3] }
@@ -869,8 +882,8 @@ public enum DemoData {
         let travellers = [
             Traveller(id: 10, name: "Alex", sort: 0, userId: 1, documents: docs(100, have: true)),
             Traveller(id: 11, name: "Maria", sort: 1, userId: 2, documents: docs(110, have: true)),
-            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, documents: docs(120, have: false)),
-            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, documents: docs(130, have: false)),
+            Traveller(id: 12, name: "Theo", sort: 2, userId: nil, age: 5, documents: docs(120, have: false)),
+            Traveller(id: 13, name: "Lia", sort: 3, userId: nil, age: 2, documents: docs(130, have: false)),
         ]
         let tasks = [
             TripTask(id: 40, list: .todo, title: "Renew Theo's passport", dueDate: "2027-02-01", remindDate: "2027-01-20", remindTime: "09:00", done: false),

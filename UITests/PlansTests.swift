@@ -141,6 +141,19 @@ final class PlansTests: XCTestCase {
         XCTAssertFalse(any("purchase-annual").exists)
     }
 
+    /// Account → Price Watch → buy: the monthly add-on on its own, then the first route can be added.
+    func testPriceWatch() {
+        launch()
+        tap("accountMenu", "Account menu")
+        tap("openAccount", "Account and data")
+        tap("openPriceWatch", "Price Watch")
+        XCTAssertTrue(app.buttons["buy-price_watch"].waitForExistence(timeout: 15), "The offer with the App Store's price")
+        shot("price-watch-offer")
+        tap("buy-price_watch", "Buy")
+        XCTAssertTrue(app.buttons["newWatch"].waitForExistence(timeout: 20), "Routes can be added")
+        shot("price-watch-bought")
+    }
+
     /// Payments are off: no plan anywhere.
     func testHiddenWhenOff() {
         launch(plans: false)

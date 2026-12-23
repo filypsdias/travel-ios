@@ -13,6 +13,8 @@ final class PlanStore {
 
     /// Plans are on sale for the signed-in account (`me.payments`).
     private(set) var enabled = false
+    /// The server has a flight price provider, so Price Watch can be offered (`me.price_watch`).
+    private(set) var priceWatch = false
     private(set) var billing: Billing?
     /// App Store products by the server's plan id.
     private(set) var products: [String: Product] = [:]
@@ -35,6 +37,7 @@ final class PlanStore {
         guard let me = try? await service.me() else { return }
         guard me.payments == true else { return clear() }
         enabled = true
+        priceWatch = me.priceWatch == true
         for await r in StoreKit.Transaction.unfinished {
             if Task.isCancelled { return }
             _ = try? await hand(r, to: service)
@@ -45,7 +48,7 @@ final class PlanStore {
         }
     }
 
-    private func clear() { enabled = false; billing = nil; products = [:]; canBuy = false }
+    private func clear() { enabled = false; priceWatch = false; billing = nil; products = [:]; canBuy = false }
 
     /// The account's plans from the server, and what the App Store sells here.
     func load(_ service: any TravelService) async throws {
