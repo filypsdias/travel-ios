@@ -73,6 +73,37 @@ final class SplitTests: XCTestCase {
         XCTAssertNil(try Coders.decoder.decode(BudgetData.self, from: Data(#"{"categories":[],"expenses":[]}"#.utf8)).split, "an older server")
     }
 
+    func testReadsAPixPaymentAndARefusal() throws {
+        struct Box: Decodable { var pix: PixPay }
+        let p = try Coders.decoder.decode(Box.self, from: Data(#"""
+        {"pix":{"from":11,"to":10,"amount":120.5,"mine":false,"state":"ready","recipient":"Alex Demo","key":"a•••@example.com","code":"000201","qr":"<svg/>"}}
+        """#.utf8)).pix
+        XCTAssertEqual(p.state, .ready); XCTAssertEqual(p.amount, 120.5); XCTAssertEqual(p.code, "000201")
+        let none = try Coders.decoder.decode(Box.self, from: Data(#"{"pix":{"from":11,"to":10,"amount":1,"mine":true,"state":"no_key","recipient":null,"key":null,"code":null,"qr":null}}"#.utf8)).pix
+        XCTAssertEqual(none.state, .noKey); XCTAssertNil(none.code)
+        let res = try XCTUnwrap(HTTPURLResponse(url: XCTUnwrap(URL(string: "https://example.com")), statusCode: 409, httpVersion: nil, headerFields: nil))
+        XCTAssertThrowsError(try LiveService.check(Data(#"{"error":"Changed","code":"balance_changed","amount":50}"#.utf8), res)) {
+            XCTAssertEqual(($0 as? APIError)?.reason, "balance_changed"); XCTAssertEqual(($0 as? APIError)?.amount, 50)
+        }
+    }
+
+    func testTheDemoTripPaysWithPix() async throws {
+        let demo = DemoService()
+        let t = try XCTUnwrap(try await demo.budget(trip: 1).split?.transfers.first)
+        let pay = try await demo.pixPay(trip: 1, from: t.from, to: t.to)
+        XCTAssertEqual(pay.state, .ready); XCTAssertFalse(pay.mine); XCTAssertEqual(pay.amount, t.amount)
+        var key = try await demo.pixKey(); XCTAssertNil(key)
+        key = try await demo.savePixKey(PixKey(kind: .email, key: "alex@example.com", name: "Alex Demo")); XCTAssertEqual(key?.kind, .email)
+        try await demo.deletePixKey(); key = try await demo.pixKey(); XCTAssertNil(key)
+        let body: Body = ["from_id": .number(Double(t.from)), "to_id": .number(Double(t.to)), "amount": .number(t.amount), "date": "2026-12-20"]
+        var old = body; old["expected"] = .number(t.amount + 10)
+        do { _ = try await demo.addSettlement(trip: 1, old); XCTFail("another balance was on screen") } catch let e as APIError { XCTAssertEqual(e.amount, t.amount) }
+        var now = body; now["expected"] = .number(t.amount)
+        let after = try await demo.addSettlement(trip: 1, now)
+        XCTAssertEqual(after.split?.transfers, [])
+        do { _ = try await demo.pixPay(trip: 1, from: t.from, to: t.to); XCTFail("nothing owed") } catch let e as APIError { XCTAssertEqual(e.reason, "balance_changed") }
+    }
+
     func testTheDemoTripSplitsAndSettles() async throws {
         let demo = DemoService()
         var b = try await demo.budget(trip: 1)

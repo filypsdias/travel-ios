@@ -343,8 +343,13 @@ final class TripModel {
     func updateExpense(_ id: Int, _ body: Fields) async -> Bool {
         await run { let b = try await service.updateExpense(id, body); withAnimation(Theme.spring) { budget = b } }
     }
-    func settle(_ body: Fields) async -> Bool {
-        await run { let b = try await service.addSettlement(trip: id, body); withAnimation(Theme.spring) { budget = b } }
+    /// Writes a payment down if the balance is still `seen`. When it changed, nothing is written: the balances are read again
+    /// and `now` is the new amount.
+    func settle(_ body: Fields, seen: Double) async -> (ok: Bool, now: Double?) {
+        var fields = body; fields["expected"] = .number(seen)
+        do { let b = try await service.addSettlement(trip: id, fields); withAnimation(Theme.spring) { budget = b }; return (true, nil) }
+        catch let e as APIError where e.reason == "balance_changed" { await loadBudget(); return (false, e.amount ?? 0) }
+        catch { withAnimation { self.error = error.localizedDescription }; return (false, nil) }
     }
     func undoSettlement(_ settlement: Int) async {
         await run { let b = try await service.deleteSettlement(settlement); withAnimation(Theme.spring) { budget = b } }

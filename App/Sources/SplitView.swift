@@ -44,6 +44,13 @@ struct BalancesView: View {
     var count: Int
     var openSettings: () -> Void
     @State private var settling: SplitTransfer?
+    @State private var paying: SplitTransfer?
+    @State private var editingKey = false
+    /// What to open once the Pix sheet has closed: two sheets can't be up at once.
+    @State private var next: AfterPix?
+    private enum AfterPix { case key, record(SplitTransfer) }
+    /// Pix only moves reais, and only the two people of a balance see its code.
+    var pixMe: SplitPerson? { Fmt.currency == "BRL" ? split.people.first { $0.userId != nil && $0.userId == me } : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -80,7 +87,11 @@ struct BalancesView: View {
                 if split.transfers.isEmpty {
                     Label("Everyone is even.", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.green).padding(.vertical, 8).accessibilityIdentifier("allEven")
                 }
-                ForEach(split.transfers) { x in transfer(x) }
+                ForEach(split.transfers) { x in
+                    transfer(x)
+                    if let mine = pixMe, x.from == mine.id || x.to == mine.id { pixButton(x, owes: x.from == mine.id) }
+                }
+                if pixMe != nil { pixKeyRow }
             }
             .card(radius: Theme.rLg)
 
@@ -106,6 +117,41 @@ struct BalancesView: View {
             }
         }
         .sheet(item: $settling) { x in SettleSheet(split: split, transfer: x).environment(model) }
+        .sheet(item: $paying, onDismiss: afterPix) { x in
+            PixPaySheet(split: split, transfer: x, openKey: { next = .key }, record: { next = .record($0) }).environment(model)
+        }
+        .sheet(isPresented: $editingKey) { PixKeySheet().environment(model) }
+    }
+
+    func afterPix() {
+        switch next {
+        case .key: editingKey = true
+        case .record(let x): settling = x
+        case nil: break
+        }
+        next = nil
+    }
+
+    @ViewBuilder func pixButton(_ x: SplitTransfer, owes: Bool) -> some View {
+        let label = Label(owes ? String(localized: "Pay with Pix") : String(localized: "Show my code"), systemImage: "qrcode").frame(maxWidth: .infinity)
+        Button { paying = x } label: { label }
+            .buttonStyle(.bordered).buttonBorderShape(.capsule).accessibilityIdentifier("pix-\(x.id)")
+    }
+
+    var pixKeyRow: some View {
+        Button { editingKey = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "key.fill").foregroundStyle(Theme.blue).frame(width: 34, height: 34).background(Theme.blue.opacity(0.12), in: .circle).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your Pix key").font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink)
+                    Text("So the people who owe you can pay you.").font(Theme.small).foregroundStyle(Theme.muted).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
+            }
+            .padding(.vertical, 6).contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityIdentifier("pixKey")
     }
 
     func person(_ p: SplitPerson, _ i: Int) -> some View {
@@ -173,10 +219,14 @@ struct SettleSheet: View {
     @State private var date = Date()
     @State private var saving = false
     @State private var once = UUID().uuidString
+    /// The balance on screen. The server doesn't record against another one, so nobody pays or records twice by accident.
+    @State private var seen: Double
+    @State private var changed: (before: Double, now: Double)?
 
     init(split: SplitInfo, transfer: SplitTransfer) {
         self.split = split; self.transfer = transfer
         _amount = State(initialValue: Amount.input(transfer.amount))
+        _seen = State(initialValue: transfer.amount)
     }
     var value: Double? { Amount.parse(amount).flatMap { $0 > 0 ? $0 : nil } }
 
@@ -195,13 +245,21 @@ struct SettleSheet: View {
                 } footer: {
                     Text("This only records that the debt was paid outside the app (cash, transfer…). No money goes through the app.")
                 }
+                if let changed {
+                    Section {
+                        Label("This balance was \(Fmt.money(changed.before)) and is now \(Fmt.money(changed.now)). If you've already paid, record the amount you really sent. If not, check before you send anything.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(Theme.small).foregroundStyle(Theme.ink).accessibilityIdentifier("settleChanged")
+                    }
+                    .listRowBackground(Color(hex: 0xF5A524).opacity(0.14))
+                }
                 Section {
                     Button { save() } label: {
                         HStack { Spacer(); if saving { ProgressView() } else { Text("Mark as settled").fontWeight(.semibold) }; Spacer() }
                     }
                     .disabled(value == nil || saving)
                     .accessibilityIdentifier("markSettled")
-                } footer: { Text("You can undo this later under Balances → Settle-ups.") }
+                } footer: { Text("You can undo this later under Balances → Settle-ups.") + Text(verbatim: " ") + Text("Undoing here doesn't reverse a bank transfer.") }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -214,10 +272,10 @@ struct SettleSheet: View {
         guard let value, !saving else { return }
         saving = true
         Task {
-            let ok = await model.settle(["from_id": .number(Double(transfer.from)), "to_id": .number(Double(transfer.to)), "amount": .number(value),
-                                         "date": .string(Fmt.ymd(date)), "once": .string(once)])
+            let r = await model.settle(["from_id": .number(Double(transfer.from)), "to_id": .number(Double(transfer.to)), "amount": .number(value),
+                                         "date": .string(Fmt.ymd(date)), "once": .string(once)], seen: seen)
             saving = false
-            if ok { dismiss() }
+            if r.ok { dismiss() } else if let now = r.now { withAnimation(Theme.spring) { changed = (seen, now); seen = now } }
         }
     }
 }

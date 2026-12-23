@@ -260,6 +260,10 @@ extension DemoService {
         return demoBudget()
     }
     public func addSettlement(trip: Int, _ body: Body) async throws -> BudgetData {
+        if let seen = body["expected"]?.number {
+            let due = demoBudget().split?.transfers.first { Double($0.from) == body["from_id"]?.number && Double($0.to) == body["to_id"]?.number }?.amount ?? 0
+            if abs(due - seen) > 0.004 { throw APIError(status: 409, message: Fmt.text("This balance is already settled. Don't send another transfer."), reason: "balance_changed", amount: due) }
+        }
         split.settlements.insert(Settlement(id: newId(), fromId: Int(body["from_id"]?.number ?? 0), toId: Int(body["to_id"]?.number ?? 0), amount: body["amount"]?.number ?? 0,
                                             date: body["date"]?.string ?? Fmt.ymd(today)), at: 0)
         return demoBudget()

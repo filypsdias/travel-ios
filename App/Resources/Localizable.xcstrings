@@ -93898,6 +93898,2307 @@
           }
         }
       }
+    },
+    "Pay with Pix": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar com Pix"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar com Pix"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar con Pix"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar con Pix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payer avec Pix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Pix bezahlen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga con Pix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pixで支払う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Pix 付款"
+          }
+        }
+      }
+    },
+    "Show my code": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar meu código"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar o meu código"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar mi código"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar mi código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher mon code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meinen Code zeigen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra il mio codice"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のコードを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示我的收款码"
+          }
+        }
+      }
+    },
+    "Your Pix key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua chave Pix"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sua chave Pix"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu clave Pix"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu clave Pix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre clé Pix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Pix-Schlüssel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua chiave Pix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのPixキー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Pix 密钥"
+          }
+        }
+      }
+    },
+    "So the people who owe you can pay you.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para quem te deve poder te pagar."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que quem lhe deve possa pagar."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que quienes te deben puedan pagarte."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que quienes te deben puedan pagarte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour que ceux qui vous doivent de l’argent puissent vous payer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit alle, die dir etwas schulden, bezahlen können."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Così chi ti deve dei soldi può pagarti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたに支払う人が使えるようになります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方便欠你钱的人付款给你。"
+          }
+        }
+      }
+    },
+    "Pay %@": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar a %@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar a %@"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagar a %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payer %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bezahlen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paga %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に支払う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款给%@"
+          }
+        }
+      }
+    },
+    "Get paid by %@": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receber de %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receber de %@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobrar a %@"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobrar a %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Être payé par %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlung von %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricevi da %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から受け取る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向%@收款"
+          }
+        }
+      }
+    },
+    "Recipient": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem recebe"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem recebe"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien recibe"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien recibe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinataire"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfänger"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinatario"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受取人"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收款人"
+          }
+        }
+      }
+    },
+    "Show QR code": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar QR Code"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar código QR"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar código QR"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar código QR"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le QR code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-Code zeigen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra il codice QR"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QRコードを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示二维码"
+          }
+        }
+      }
+    },
+    "Hide QR code": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar QR Code"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar código QR"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar código QR"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar código QR"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer le QR code"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR-Code ausblenden"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi il codice QR"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QRコードを隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏二维码"
+          }
+        }
+      }
+    },
+    "Scan it in the bank app, with another phone.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneie no app do banco, com outro celular."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leia-o na aplicação do banco, com outro telemóvel."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanéalo en la app del banco, con otro teléfono."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanéalo en la app del banco, con otro móvil."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scannez-le dans l’app de la banque, avec un autre téléphone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einem anderen Handy in der Banking-App scannen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scansionalo nell’app della banca, con un altro telefono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のスマートフォンの銀行アプリで読み取ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请用另一部手机的银行应用扫描。"
+          }
+        }
+      }
+    },
+    "Copy Pix code": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar código Pix"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar código Pix"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar código Pix"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar código Pix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le code Pix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pix-Code kopieren"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia il codice Pix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pixコードをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 Pix 代码"
+          }
+        }
+      }
+    },
+    "Copied. Paste it in your bank app.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado. Cole no app do seu banco."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado. Cole-o na aplicação do seu banco."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado. Pégalo en la app de tu banco."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado. Pégalo en la app de tu banco."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié. Collez-le dans l’app de votre banque."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert. Füge ihn in deiner Banking-App ein."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato. Incollalo nell’app della tua banca."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました。銀行アプリに貼り付けてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制。请粘贴到你的银行应用。"
+          }
+        }
+      }
+    },
+    "Check the name in your bank before you confirm: it must be %@. Copying the code doesn't mark the debt as paid.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confira o nome no banco antes de confirmar: tem que ser %@. Copiar o código não marca a dívida como paga."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirme o nome no banco antes de pagar: tem de ser %@. Copiar o código não marca a dívida como paga."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa el nombre en tu banco antes de confirmar: debe ser %@. Copiar el código no marca la deuda como pagada."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba el nombre en tu banco antes de confirmar: debe ser %@. Copiar el código no marca la deuda como pagada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifiez le nom dans votre banque avant de confirmer : ce doit être %@. Copier le code ne marque pas la dette comme payée."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe vor dem Bestätigen den Namen in deiner Bank: Dort muss %@ stehen. Das Kopieren markiert die Schuld nicht als bezahlt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla il nome nella tua banca prima di confermare: deve essere %@. Copiare il codice non segna il debito come pagato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確定する前に、銀行アプリに表示される名前が%@であることを確認してください。コードをコピーしても支払い済みにはなりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认前请在银行核对姓名，必须是%@。复制代码不会把欠款标记为已付。"
+          }
+        }
+      }
+    },
+    "%@ can scan this code in their bank app. It doesn't mark the debt as paid.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pode escanear este código no app do banco. Isso não marca a dívida como paga."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pode ler este código na aplicação do banco. Isto não marca a dívida como paga."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ puede escanear este código en la app de su banco. Eso no marca la deuda como pagada."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ puede escanear este código en la app de su banco. Eso no marca la deuda como pagada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ peut scanner ce code dans l’app de sa banque. Cela ne marque pas la dette comme payée."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann diesen Code in der Banking-App scannen. Das markiert die Schuld nicht als bezahlt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ può scansionare questo codice nell’app della banca. Questo non segna il debito come pagato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@は銀行アプリでこのコードを読み取れます。支払い済みにはなりません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@可以在银行应用中扫描此码。这不会把欠款标记为已付。"
+          }
+        }
+      }
+    },
+    "I have paid": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já paguei"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já paguei"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya pagué"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya he pagado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J’ai payé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich habe bezahlt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho pagato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払いました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已付款"
+          }
+        }
+      }
+    },
+    "%@ hasn't added a Pix key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ainda não adicionou uma chave Pix"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ainda não adicionou uma chave Pix"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ todavía no agregó una clave Pix"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aún no ha añadido una clave Pix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas encore ajouté de clé Pix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat noch keinen Pix-Schlüssel hinterlegt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha ancora aggiunto una chiave Pix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@はまだPixキーを登録していません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@还没有添加 Pix 密钥"
+          }
+        }
+      }
+    },
+    "Only %@ can add it, in this trip's balances. The balance stays open until the payment is recorded.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só %@ pode adicionar, nos saldos desta viagem. O saldo continua aberto até o pagamento ser registrado."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só %@ a pode adicionar, nos saldos desta viagem. O saldo fica em aberto até o pagamento ser registado."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo %@ puede agregarla, en los saldos de este viaje. El saldo queda abierto hasta que se registre el pago."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo %@ puede añadirla, en los saldos de este viaje. El saldo sigue abierto hasta que se registre el pago."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seule la personne concernée, %@, peut l’ajouter, dans les soldes de ce voyage. Le solde reste ouvert jusqu’à ce que le paiement soit enregistré."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur %@ kann ihn hinterlegen, in den Salden dieser Reise. Der Saldo bleibt offen, bis die Zahlung eingetragen ist."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo %@ può aggiungerla, nei saldi di questo viaggio. Il saldo resta aperto finché il pagamento non viene registrato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録できるのは%@本人だけです（この旅行の残高の画面）。支払いが記録されるまで残高はそのままです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有%@本人可以在此行程的结余中添加。在记录付款之前，欠款会一直保留。"
+          }
+        }
+      }
+    },
+    "%@ has no account on this trip, so there's no Pix key to show. You can still pay another way and record it.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não tem conta nesta viagem, então não há chave Pix para mostrar. Você pode pagar de outro jeito e registrar."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não tem conta nesta viagem, por isso não há chave Pix para mostrar. Pode pagar de outra forma e registar."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene cuenta en este viaje, así que no hay clave Pix para mostrar. Puedes pagar de otra forma y registrarlo."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene cuenta en este viaje, así que no hay clave Pix que mostrar. Puedes pagar de otra forma y registrarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas de compte sur ce voyage : il n’y a pas de clé Pix à afficher. Vous pouvez payer autrement et l’enregistrer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat kein Konto auf dieser Reise, daher gibt es keinen Pix-Schlüssel. Du kannst anders bezahlen und es eintragen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha un account in questo viaggio, quindi non c’è una chiave Pix da mostrare. Puoi pagare in un altro modo e registrarlo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@はこの旅行にアカウントがないため、表示できるPixキーがありません。別の方法で支払って記録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@在此行程中没有账号，因此没有可显示的 Pix 密钥。你可以用其他方式付款并记录。"
+          }
+        }
+      }
+    },
+    "Ask %@ for a key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir a chave para %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir a chave a %@"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedirle la clave a %@"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pedir la clave a %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander la clé à %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ um den Schlüssel bitten"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiedi la chiave a %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@にキーを頼む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请%@添加密钥"
+          }
+        }
+      }
+    },
+    "Can you add your Pix key in Tripola? I'd like to pay you %@ for %@. It's in the trip's balances, under Your Pix key.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode adicionar sua chave Pix no Tripola? Quero te pagar %1$@ de %2$@. Fica nos saldos da viagem, em Sua chave Pix."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podes adicionar a tua chave Pix no Tripola? Quero pagar-te %1$@ de %2$@. Está nos saldos da viagem, em «A sua chave Pix»."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Puedes agregar tu clave Pix en Tripola? Quiero pagarte %1$@ de %2$@. Está en los saldos del viaje, en Tu clave Pix."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Puedes añadir tu clave Pix en Tripola? Quiero pagarte %1$@ de %2$@. Está en los saldos del viaje, en Tu clave Pix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peux-tu ajouter ta clé Pix dans Tripola ? Je voudrais te payer %1$@ pour %2$@. C’est dans les soldes du voyage, sous « Votre clé Pix »."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kannst du deinen Pix-Schlüssel in Tripola hinterlegen? Ich möchte dir %1$@ für %2$@ zahlen. Das geht in den Salden der Reise unter „Dein Pix-Schlüssel“."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi aggiungere la tua chiave Pix su Tripola? Vorrei pagarti %1$@ per %2$@. È nei saldi del viaggio, sotto La tua chiave Pix."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TripolaにPixキーを登録してもらえますか？「%2$@」の%1$@を支払いたいです。旅行の残高の画面の「あなたのPixキー」から登録できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你能在 Tripola 添加你的 Pix 密钥吗？我想把“%2$@”的 %1$@ 付给你。在行程的结余里，点“你的 Pix 密钥”。"
+          }
+        }
+      }
+    },
+    "Record a payment made another way": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar um pagamento feito de outro jeito"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registar um pagamento feito de outra forma"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar un pago hecho de otra forma"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar un pago hecho de otra forma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer un paiement fait autrement"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Zahlung eintragen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra un pagamento fatto in altro modo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別の方法での支払いを記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录用其他方式付的款"
+          }
+        }
+      }
+    },
+    "Once it's paid, ask someone who can edit the trip to record it.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de pagar, peça para alguém que pode editar a viagem registrar."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois de pagar, peça a alguém que possa editar a viagem para o registar."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando pagues, pídele a alguien que pueda editar el viaje que lo registre."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando pagues, pide a alguien que pueda editar el viaje que lo registre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une fois le paiement fait, demandez à une personne qui peut modifier le voyage de l’enregistrer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte nach der Zahlung jemanden, der die Reise bearbeiten kann, sie einzutragen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo aver pagato, chiedi a chi può modificare il viaggio di registrarlo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払いが済んだら、旅行を編集できる人に記録を頼んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款后，请让可以编辑行程的人记录。"
+          }
+        }
+      }
+    },
+    "This balance is already settled. Don't send another transfer.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo já foi acertado. Não faça outra transferência."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo já está acertado. Não faça outra transferência."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo ya está saldado. No hagas otra transferencia."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo ya está saldado. No hagas otra transferencia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce solde est déjà réglé. Ne faites pas d’autre virement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Saldo ist schon beglichen. Überweise nicht noch einmal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo saldo è già stato saldato. Non fare un altro bonifico."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この残高はすでに精算済みです。もう一度送金しないでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔欠款已经结清。请不要再次转账。"
+          }
+        }
+      }
+    },
+    "Use a key registered in your own name.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use uma chave registrada no seu próprio nome."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use uma chave registada em seu próprio nome."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una clave registrada a tu propio nombre."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una clave registrada a tu propio nombre."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez une clé enregistrée à votre propre nom."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwende einen Schlüssel, der auf deinen eigenen Namen läuft."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una chiave registrata a tuo nome."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ご自身の名義で登録したキーを使ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用以你本人名义登记的密钥。"
+          }
+        }
+      }
+    },
+    "Type of key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo de chave"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo de chave"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo de clave"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo de clave"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type de clé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art des Schlüssels"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo di chiave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの種類"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥类型"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celular"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telemóvel"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teléfono"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teléfono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléphone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefono"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電話番号"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电话"
+          }
+        }
+      }
+    },
+    "Random": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aleatória"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aleatória"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aleatoria"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aleatoria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aléatoire"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällig"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casuale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机"
+          }
+        }
+      }
+    },
+    "Pix key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave Pix"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave Pix"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave Pix"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave Pix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé Pix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pix-Schlüssel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiave Pix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pixキー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pix 密钥"
+          }
+        }
+      }
+    },
+    "Your name at the bank": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu nome no banco"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O seu nome no banco"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nombre en el banco"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nombre en el banco"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre nom à la banque"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Name bei der Bank"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo nome in banca"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "銀行に登録した名前"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在银行的姓名"
+          }
+        }
+      }
+    },
+    "Whoever pays sees it to check it's you.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem paga vê o nome para conferir que é você."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem paga vê o nome para confirmar que é o próprio."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien paga lo ve para comprobar que eres tú."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quien paga lo ve para comprobar que eres tú."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La personne qui paie le voit pour vérifier que c’est vous."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer bezahlt, sieht ihn und kann prüfen, dass du es bist."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi paga lo vede per controllare che sia tu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支払う人が、あなた本人か確認するために表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款人会看到它，用来确认是你。"
+          }
+        }
+      }
+    },
+    "Only people who owe you on a trip get it, inside the payment code. We keep it encrypted and use it on all your trips in reais. You can remove it at any time.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só quem te deve em uma viagem recebe a chave, dentro do código de pagamento. Ela fica guardada com criptografia e vale para todas as suas viagens em reais. Você pode remover quando quiser."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só quem lhe deve numa viagem recebe a chave, dentro do código de pagamento. Guardamo-la encriptada e serve para todas as suas viagens em reais. Pode removê-la quando quiser."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo la reciben quienes te deben en un viaje, dentro del código de pago. La guardamos cifrada y sirve para todos tus viajes en reales. Puedes quitarla cuando quieras."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo la reciben quienes te deben en un viaje, dentro del código de pago. La guardamos cifrada y sirve para todos tus viajes en reales. Puedes quitarla cuando quieras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seules les personnes qui vous doivent de l’argent sur un voyage la reçoivent, dans le code de paiement. Nous la gardons chiffrée et elle sert pour tous vos voyages en réaux. Vous pouvez la retirer à tout moment."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur wer dir auf einer Reise etwas schuldet, erhält ihn, im Zahlungscode. Wir speichern ihn verschlüsselt und nutzen ihn für alle deine Reisen in Real. Du kannst ihn jederzeit entfernen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riceve solo chi ti deve dei soldi in un viaggio, dentro il codice di pagamento. La conserviamo cifrata e vale per tutti i tuoi viaggi in real. Puoi rimuoverla quando vuoi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行であなたに支払う必要がある人だけに、支払いコードの中で伝わります。暗号化して保存し、レアル建てのすべての旅行で使います。いつでも削除できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有在行程中欠你钱的人才能通过付款代码获得它。我们会加密保存，并用于你所有以雷亚尔计价的行程。你可以随时移除。"
+          }
+        }
+      }
+    },
+    "Save my key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvar minha chave"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar a minha chave"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar mi clave"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar mi clave"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer ma clé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meinen Schlüssel speichern"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva la mia chiave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを保存"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存我的密钥"
+          }
+        }
+      }
+    },
+    "Remove my key": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover minha chave"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover a minha chave"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar mi clave"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar mi clave"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer ma clé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meinen Schlüssel entfernen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi la mia chiave"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除我的密钥"
+          }
+        }
+      }
+    },
+    "Remove your Pix key? People who owe you will no longer be able to pay with it here.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover sua chave Pix? Quem te deve não vai mais poder pagar com ela por aqui."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover a sua chave Pix? Quem lhe deve deixará de poder pagar com ela aqui."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar tu clave Pix? Quienes te deben ya no podrán pagarte con ella aquí."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar tu clave Pix? Quienes te deben ya no podrán pagarte con ella aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer votre clé Pix ? Ceux qui vous doivent de l’argent ne pourront plus vous payer avec elle ici."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deinen Pix-Schlüssel entfernen? Wer dir etwas schuldet, kann hier dann nicht mehr damit bezahlen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovere la tua chiave Pix? Chi ti deve dei soldi non potrà più usarla per pagarti qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pixキーを削除しますか？あなたに支払う人は、ここでこのキーを使えなくなります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除你的 Pix 密钥？欠你钱的人将无法再在这里用它付款。"
+          }
+        }
+      }
+    },
+    "That doesn't look like a key of this type.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isso não parece uma chave desse tipo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isto não parece uma chave deste tipo."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eso no parece una clave de este tipo."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eso no parece una clave de este tipo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela ne ressemble pas à une clé de ce type."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das sieht nicht nach einem Schlüssel dieser Art aus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non sembra una chiave di questo tipo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この種類のキーではないようです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这看起来不是此类型的密钥。"
+          }
+        }
+      }
+    },
+    "Enter your name as it is at your bank.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite seu nome como está no banco."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduza o seu nome como está no banco."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe tu nombre como aparece en tu banco."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe tu nombre como aparece en tu banco."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez votre nom tel qu’il est à votre banque."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib deinen Namen so ein, wie er bei deiner Bank steht."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserisci il tuo nome come risulta in banca."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "銀行に登録したとおりに名前を入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入你在银行登记的姓名。"
+          }
+        }
+      }
+    },
+    "This balance was %@ and is now %@. If you've already paid, record the amount you really sent. If not, check before you send anything.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo era %1$@ e agora é %2$@. Se você já pagou, registre o valor que realmente enviou. Se não, confira antes de enviar."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo era %1$@ e agora é %2$@. Se já pagou, registe o valor que realmente enviou. Se não, confirme antes de enviar."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo era %1$@ y ahora es %2$@. Si ya pagaste, registra el monto que realmente enviaste. Si no, revisa antes de enviar."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este saldo era %1$@ y ahora es %2$@. Si ya has pagado, registra el importe que enviaste de verdad. Si no, compruébalo antes de enviar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce solde était de %1$@ et il est maintenant de %2$@. Si vous avez déjà payé, enregistrez le montant réellement envoyé. Sinon, vérifiez avant d’envoyer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Saldo betrug %1$@ und beträgt jetzt %2$@. Wenn du schon bezahlt hast, trage den tatsächlich gesendeten Betrag ein. Wenn nicht, prüfe erst, bevor du etwas sendest."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo saldo era %1$@ e ora è %2$@. Se hai già pagato, registra l’importo che hai davvero inviato. Altrimenti controlla prima di inviare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残高は%1$@から%2$@に変わりました。すでに支払った場合は、実際に送った金額を記録してください。まだの場合は、送金する前に確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这笔欠款原为 %1$@，现在是 %2$@。如果你已付款，请记录实际转出的金额。如果还没有，请先核对再转账。"
+          }
+        }
+      }
+    },
+    "Undoing here doesn't reverse a bank transfer.": {
+      "comment": "Budget: settling a balance with Pix (Brazil's instant bank transfer). Same wording as the website.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desfazer aqui não devolve uma transferência do banco."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anular aqui não reverte uma transferência bancária."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer aquí no revierte una transferencia bancaria."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer aquí no revierte una transferencia bancaria."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler ici n’annule pas un virement bancaire."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Rückgängigmachen hier holt keine Überweisung zurück."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annullare qui non annulla un bonifico."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここで元に戻しても、銀行の送金は取り消されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这里撤销不会撤回银行转账。"
+          }
+        }
+      }
+    },
+    "Pix QR code": {
+      "comment": "Spoken by VoiceOver for the picture of the payment code.",
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR Code do Pix"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR do Pix"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR de Pix"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código QR de Pix"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code Pix"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pix-QR-Code"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codice QR Pix"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PixのQRコード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pix 二维码"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

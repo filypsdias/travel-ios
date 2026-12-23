@@ -88,14 +88,14 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     static func check(_ data: Data, _ res: HTTPURLResponse) throws {
         guard !(200..<300).contains(res.statusCode) else { return }
-        struct Refused: Decodable { var error: String?; var reason: String?; var code: String?; var field: String? }
+        struct Refused: Decodable { var error: String?; var reason: String?; var code: String?; var field: String?; var amount: Double? }
         let r = try? JSONDecoder().decode(Refused.self, from: data)
         // AI features answer 403 { code: "ai_consent_required" } until the person agrees.
         // Profile checks answer 400 { code: "bad_airport" } and the like.
         let reason = r?.reason ?? r?.code
         let need = PlanNeed.read(data, status: res.statusCode)
         let words = need.flatMap(PlanNeed.words) ?? (reason == "ai_off" ? Fmt.text("AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.") : nil)
-        throw APIError(status: res.statusCode, message: words ?? r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason, plan: need, field: r?.field)
+        throw APIError(status: res.statusCode, message: words ?? r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason, plan: need, field: r?.field, amount: r?.amount)
     }
 
     func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {

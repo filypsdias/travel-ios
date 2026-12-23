@@ -205,6 +205,26 @@ final class NavigationTests: XCTestCase {
         let settle = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'settle-'")).firstMatch
         XCTAssertTrue(settle.waitForExistence(timeout: 5), "Who owes whom")
         pause(1); shot("60-balances")
+        // Pix: the code to copy, then on to writing the payment down.
+        let pix = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pix-'")).firstMatch
+        XCTAssertTrue(tapWhenReady(pix), "Pay with Pix")
+        XCTAssertTrue(app.buttons["pixCopy"].waitForExistence(timeout: 8), "The code to pay with")
+        app.buttons["pixToggleQR"].tap()
+        XCTAssertTrue(app.images["pixQR"].waitForExistence(timeout: 5), "And as a QR code")
+        pause(1); shot("64-pix")
+        for _ in 0..<3 where !app.buttons["pixPaid"].isHittable { app.swipeUp() }
+        app.buttons["pixPaid"].tap()
+        XCTAssertTrue(app.buttons["markSettled"].waitForExistence(timeout: 8), "Then it's written down by hand")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["markSettled"].waitForNonExistence(timeout: 5), "Nothing recorded yet")
+        let myKey = app.buttons["pixKey"]
+        for _ in 0..<3 where !myKey.isHittable { app.swipeUp() }
+        myKey.tap()
+        XCTAssertTrue(app.textFields["pixKeyField"].waitForExistence(timeout: 5), "My own key")
+        pause(1); shot("65-pix-key")
+        app.navigationBars.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["pixKeyField"].waitForNonExistence(timeout: 5), "Closed")
+        for _ in 0..<3 where !settle.isHittable { app.swipeDown() }
         settle.tap()
         XCTAssertTrue(app.buttons["markSettled"].waitForExistence(timeout: 5), "How much was paid, and when")
         pause(1); shot("61-settle")

@@ -7,6 +7,7 @@ public actor DemoService: TravelService {
     var full: TripFull
     var budgetData: BudgetData
     var split = DemoSplit()
+    var myPixKey: PixKey?
     var settings: AISettings
     var notifyPrefs = NotifyPrefs()
     var pushPrefs = PushPrefs()

@@ -36,6 +36,12 @@ public protocol TravelService: Sendable {
     /// Writes down that one traveller paid another back; no money moves.
     func addSettlement(trip: Int, _ body: Body) async throws -> BudgetData
     func deleteSettlement(_ id: Int) async throws -> BudgetData
+    /// My own Pix key, nil when there's none. Never kept on the phone.
+    func pixKey() async throws -> PixKey?
+    func savePixKey(_ key: PixKey) async throws -> PixKey?
+    func deletePixKey() async throws
+    /// How to pay one balance with Pix. Refused with "balance_changed" when it's no longer owed.
+    func pixPay(trip: Int, from: Int, to: Int) async throws -> PixPay
 
     func addTask(trip: Int, _ body: Body) async throws -> [TripTask]
     func updateTask(_ id: Int, _ body: Body) async throws -> [TripTask]
@@ -274,7 +280,9 @@ public struct APIError: LocalizedError, Sendable, Equatable {
     public var plan: PlanNeed?
     /// The field the server didn't accept, by its name there (Price Watch).
     public var field: String?
-    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil, field: String? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan; self.field = field }
+    /// What's really owed, when the balance changed since it was shown ("balance_changed").
+    public var amount: Double?
+    public init(status: Int, message: String, reason: String? = nil, plan: PlanNeed? = nil, field: String? = nil, amount: Double? = nil) { self.status = status; self.message = message; self.reason = reason; self.plan = plan; self.field = field; self.amount = amount }
     public var errorDescription: String? { message }
     public var isSignedOut: Bool { status == 401 }
     /// An AI feature was refused because the person hasn't turned on AI features yet.
