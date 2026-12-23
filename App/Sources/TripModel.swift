@@ -68,6 +68,23 @@ final class TripModel {
         if let r = try? await service.moneyRate(trip: id) { withAnimation(Theme.spring) { rate = r } }
     }
 
+    // MARK: Holidays and closures
+    /// Plans to check and the trip's holidays. Nil from a server without them, offline, or far from the trip: then nothing shows.
+    var closures: Closures?
+    /// A day another screen asked the Days page to open on; it takes it and clears it.
+    var showDay: String?
+
+    /// The first look at a trip may still be reading its lists: with `wait`, asks twice more.
+    func loadClosures(wait: Bool = false) async {
+        guard Closures.near(start: trip?.startDate, end: trip?.endDate) else { return }
+        for left in (wait ? [2, 1, 0] : [0]) {
+            guard let c = try? await service.closures(trip: id), !Task.isCancelled else { return }
+            withAnimation(Theme.spring) { closures = c }
+            guard c.checking == true, left > 0 else { return }
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+        }
+    }
+
     // MARK: Proactive cards
     /// Weather, missing bookings and the morning brief, newest first. A server without cards (or offline) just shows none.
     var cards: [ProactiveCard] = []

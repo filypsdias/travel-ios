@@ -16,6 +16,9 @@ public actor DemoService: TravelService {
     /// Money alerts (MoneyAlerts.swift): the choices, and whether to show a made-up day over its target.
     var moneyPrefs = MoneyAlerts.Prefs()
     var moneySample = false
+    /// Holidays and closures (Closures.swift): whether to show the made-up ones, and the ones hidden.
+    var closureSample = false
+    var closuresHidden: Set<String> = []
     var pushPrefs = PushPrefs()
     var proactivePrefs = ProactivePrefs()
     var demoCards = DemoData.cards
@@ -55,7 +58,8 @@ public actor DemoService: TravelService {
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false) {
+        closureSample = closures
         self.today = today
         moneySample = moneyAlerts
         if guestTrips { followed = Self.sampleFollowed }

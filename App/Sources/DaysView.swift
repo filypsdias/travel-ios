@@ -58,6 +58,11 @@ struct DaysView: View {
                 }
             }
             .onAppear { if day.isEmpty { day = full.currentDay() ?? full.planDays.first ?? "" } }
+            .onChange(of: model.showDay, initial: true) { _, d in
+                guard let d else { return }
+                if full.planDays.contains(d) { day = d }
+                model.showDay = nil
+            }
             // QA F-71: run again when a plan's pin arrives (the server places it a few seconds after saving).
             .task(id: pins(full)) {
                 if let f = model.full { await flyRoute(f) }
