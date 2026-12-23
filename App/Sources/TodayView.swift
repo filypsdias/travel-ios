@@ -11,6 +11,7 @@ struct TodayView: View {
     @State private var openItem: Item?
     @State private var pickingPhoto = false
     @State private var reminding: Item?
+    @State private var moneyKind: MoneyAlerts.Kind?
 
     var body: some View {
         if let full = model.full {
@@ -25,6 +26,9 @@ struct TodayView: View {
                             Button { reminding = f } label: { FlightRemindersEntry(item: f, named: true) }.buttonStyle(.press).padding(.horizontal, 20)
                                 .accessibilityIdentifier("todayReminders-\(f.id)")
                         }
+                    }
+                    if let m = model.money, model.isNear(m), !m.now(model.rate).isEmpty {
+                        MoneyNow(money: m, rate: model.rate) { moneyKind = $0 }.padding(.horizontal, 20)
                     }
                     // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
                     ProactiveFeed(go: go)
@@ -43,8 +47,12 @@ struct TodayView: View {
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
             }
-            .refreshable { await model.load(); await model.loadCards() }
+            .refreshable { await model.load(); await model.loadCards(); await model.loadMoney() }
             .task { await model.loadCards() }
+            .task { await model.loadMoney() }
+            .sheet(item: $moneyKind, onDismiss: { Task { await model.loadMoney() } }) { k in
+                MoneyAlertsView(model: model, first: k) { model.showBalances = $0; go(.budget) }
+            }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(item: $reminding) { f in
                 // The reminders close before the flight's page opens.

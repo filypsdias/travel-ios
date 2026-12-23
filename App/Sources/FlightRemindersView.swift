@@ -265,7 +265,7 @@ struct FlightRemindersView: View {
 
     // MARK: Doing
 
-    private func save(_ body: Body, then next: [Step]) { run({ try await model.service.saveFlightReminders(item: item.id, body) }) { path = next } }
+    private func save(_ body: [String: JSON], then next: [Step]) { run({ try await model.service.saveFlightReminders(item: item.id, body) }) { path = next } }
     private func checkedIn(_ done: Bool) { run { try await model.service.flightCheckedIn(item: item.id, done) } }
 
     /// The phone's own reminders follow what was saved.
