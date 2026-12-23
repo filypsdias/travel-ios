@@ -134,6 +134,8 @@ final class AppModel {
     var authMode: AuthMode = .register
     /// An email link (confirm the address, choose a new password) waiting to be shown.
     var link: AppLink?
+    /// UX 09C: an invite code from a tapped link, kept (in memory only) through sign-in until the join screen takes it.
+    var pendingJoin: String?
     /// Set when a confirmation link opened in the app worked, so the banner on Home goes away.
     var emailConfirmed = false
     /// UI tests (-demo -sharePost): the share menu's screen, with a made-up post.
@@ -157,7 +159,9 @@ final class AppModel {
         if args.contains("-mockAuth") {
             UITestServer.install()
             // UI tests: open an email link as if it was tapped (-openLink https://console.tripola.app/verify?token=…).
-            if let i = args.firstIndex(of: "-openLink"), i + 1 < args.count, let url = URL(string: args[i + 1]) { link = AppLink(url: url) }
+            if let i = args.firstIndex(of: "-openLink"), i + 1 < args.count, let url = URL(string: args[i + 1]) {
+                link = AppLink(url: url); pendingJoin = AppLink.joinCode(in: url)
+            }
         }
         if args.contains("-intro") {
             // UI tests: start signed out on the first intro page.
@@ -241,7 +245,9 @@ final class AppModel {
 
     /// A tapped Tripola link; anything that isn't one of the email links is ignored. Not in the demo.
     func open(_ url: URL) {
-        guard let link = AppLink(url: url), !(service?.isDemo ?? false) else { return }
+        guard !(service?.isDemo ?? false) else { return }
+        if let code = AppLink.joinCode(in: url) { pendingJoin = code; return }
+        guard let link = AppLink(url: url) else { return }
         self.link = link
     }
 

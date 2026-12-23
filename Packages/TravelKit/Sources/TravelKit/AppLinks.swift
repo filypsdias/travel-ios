@@ -26,6 +26,15 @@ public enum AppLink: Equatable, Sendable, Identifiable {
         }
     }
 
+    /// The invite code in a "/j/CODE" link from one of those hosts, or nil.
+    public static func joinCode(in url: URL) -> String? {
+        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased(), hosts.contains(host) else { return nil }
+        let parts = url.pathComponents
+        guard parts.count == 3, parts[1].lowercased() == "j" else { return nil }
+        let code = String(ShareCodes.clean(parts[2]).prefix(8))
+        return ShareCodes.looksValid(code) ? code : nil
+    }
+
     public var token: String {
         switch self { case .verify(let t), .reset(let t): t }
     }

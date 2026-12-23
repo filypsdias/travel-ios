@@ -33,6 +33,7 @@ struct HomeView: View {
     /// A trip just created that the list doesn't show yet.
     @State private var notShown: Int?
     @State private var joining = false
+    @State private var linkCode = ""
     @State private var answering: PendingInvite?
     @State private var inbox: InboxSheet?
     /// Where a notification's Open in trip lands in the trip it opens.
@@ -61,6 +62,14 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .task { await load() }
+            // UX 09C: a tapped invite link opens the preview; joining still takes its own tap.
+            .onChange(of: app.pendingJoin, initial: true) { _, code in
+                guard let code else { return }
+                app.pendingJoin = nil
+                open = nil; pulled = nil
+                linkCode = code
+                joining = true
+            }
             // Back from another app, where a post may have been shared to a trip.
             .onChange(of: phase) { _, now in
                 if now == .background { away = true } else if now == .active, away { away = false; Task { await load() } }
@@ -122,7 +131,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .sheet(isPresented: $joining) { JoinView(service: service) { id in opened(id) } }
+            .sheet(isPresented: $joining, onDismiss: { linkCode = "" }) { JoinView(service: service, initialCode: linkCode) { id in opened(id) } }
             .sheet(isPresented: $finding) {
                 // Reads `trips` live, so a refresh behind the sheet never leaves old results. Picking one pulls its pass out, like a tap in the wallet.
                 FindTripSheet(trips: ordered) { t in finding = false; withAnimation(motion) { pulled = t } }
@@ -174,6 +183,18 @@ struct HomeView: View {
 
                 if Wallet.happening(ordered).count > 1 { overlapChoice.padding(.top, 20) }
 
+                if !invites.isEmpty {
+                    Text("Shared with you").textCase(.uppercase)
+                        .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
+                        .padding(.leading, 4).padding(.top, 18).padding(.bottom, 9)
+                    VStack(spacing: 9) {
+                        ForEach(invites) { i in
+                            InviteCard(invite: i) { answering = i }
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        }
+                    }
+                }
+
                 Group {
                     if !loaded {
                         RoundedRectangle(cornerRadius: 30).fill(Theme.ink.opacity(0.85)).frame(height: 300)
@@ -211,15 +232,11 @@ struct HomeView: View {
                     .accessibilityIdentifier("findTrip")
                 }
 
-                if !invites.isEmpty || !followed.isEmpty {
+                if !followed.isEmpty {
                     Text("Shared with you").textCase(.uppercase)
                         .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
                         .padding(.leading, 4).padding(.top, 28).padding(.bottom, 9)
                     VStack(spacing: 9) {
-                        ForEach(invites) { i in
-                            InviteCard(invite: i) { answering = i }
-                                .transition(.move(edge: .top).combined(with: .opacity))
-                        }
                         ForEach(followed) { t in SharedTripCard(trip: t) { following = t } }
                     }
                 }
