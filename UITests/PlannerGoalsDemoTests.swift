@@ -49,6 +49,7 @@ final class PlannerGoalsDemoTests: XCTestCase {
         app.launchArguments = ["-demo"]
         app.launch()
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "New trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseAI"]), "Plan with AI")
         XCTAssertTrue(app.staticTexts["plannerHeading"].waitForExistence(timeout: 5), "Planner opens")
         pause(2); shot("p01-planner")
 

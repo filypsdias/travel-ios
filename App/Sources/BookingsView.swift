@@ -32,9 +32,13 @@ struct BookingsView: View {
                     }
                     summary(full)
                     if plans.priceWatch, kind == nil || kind == .flight, (full.trip.endDate ?? "9") >= Fmt.today() { priceWatch }
-                    if all.isEmpty { EmptyState(symbol: "ticket", title: "No bookings yet", text: "Flights, stays and the rental car you add show up here.") }
-                    if let kind, model.canEdit, all.isEmpty {
-                        Button { add(full) } label: { Text(kind.addTitle).frame(maxWidth: .infinity) }
+                    if all.isEmpty {
+                        EmptyState(symbol: "ticket", title: "No bookings yet",
+                                   text: model.canEdit ? "Flights, stays and the rental car you add show up here." : "You can view this trip. Only editors can add a booking.")
+                    }
+                    if model.canEdit, all.isEmpty {
+                        // On "All" the form starts at its type picker.
+                        Button { add(full) } label: { Text(kind?.addTitle ?? "Add booking").frame(maxWidth: .infinity) }
                             .buttonStyle(.glassProminent).controlSize(.large)
                             .accessibilityIdentifier("addBooking")
                     }

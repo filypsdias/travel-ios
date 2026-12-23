@@ -108,6 +108,7 @@ final class TestFlightRound1Tests: XCTestCase {
     func editAnswer(_ language: String, _ locale: String, editLabel: String) {
         launch(["-demo"], language, locale)
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "New trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseAI"]), "Plan with AI")
         type("New York with a toddler")
         waitForReply()
         let folded = any("plannerBriefFolded")
@@ -148,6 +149,7 @@ final class TestFlightRound1Tests: XCTestCase {
     func placeCard(_ language: String, _ locale: String) {
         launch(["-demo"], language, locale)
         XCTAssertTrue(tapWhenReady(app.buttons["newTrip"], timeout: 15), "New trip")
+        XCTAssertTrue(tapWhenReady(app.buttons["chooseAI"]), "Plan with AI")
         type("New York with a toddler")
         for chip in ["In May, 4 days", "Two adults and a toddler", "R$ 10.000", "Relaxed"] {
             XCTAssertTrue(tapWhenReady(app.buttons["chip-\(chip)"], timeout: 15), "Next question (\(chip))")
