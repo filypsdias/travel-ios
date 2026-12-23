@@ -40,7 +40,7 @@ struct SharePostView: View {
             }
             .accessibilityElement(children: .combine)
         case .signedOut:
-            message("person.crop.circle", "Sign in to Tripola first", "Open the Tripola app and sign in, then share the post again.") { closeButton }
+            message("person.crop.circle", "Sign in to Tripola first", "Nothing was saved. Open the Tripola app and sign in, then share the post again.") { closeButton }
         case .noLink:
             message("link", "There's no link in this", "Share a post, a video or a web page that has a link.") { closeButton }
         case .notAvailable:
@@ -276,8 +276,8 @@ struct SharePostView: View {
             Text("Added to \(s.title)").font(Theme.display(24)).foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("sharePostDone")
             Group {
-                if s.added == 0 { Text("These places were already on this trip.") }
-                else { Text("\(s.added) ideas saved. Find them in the trip's plan, with the link to the post.") }
+                if s.added == 0 { Text("These places were already on this trip. Find them in Plan › Days › Saved ideas.") }
+                else { Text("\(s.added) ideas saved. Find them in Plan › Days › Saved ideas, with the link to the post.") }
             }
             .font(Theme.body).foregroundStyle(Theme.muted)
             Button(action: close) { Text("Done").frame(maxWidth: 280) }

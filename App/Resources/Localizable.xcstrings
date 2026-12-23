@@ -60072,180 +60072,6 @@
         }
       }
     },
-    "%lld ideas saved. Find them in the trip's plan, with the link to the post.": {
-      "comment": "Share menu (a post from another app)",
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Idee gespeichert. Du findest sie im Reiseplan, mit dem Link zum Beitrag."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Ideen gespeichert. Du findest sie im Reiseplan, mit dem Link zum Beitrag."
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idea saved. Find it in the trip's plan, with the link to the post."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideas saved. Find them in the trip's plan, with the link to the post."
-                }
-              }
-            }
-          }
-        },
-        "es-419": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idea guardada. Está en el plan del viaje, con el enlace a la publicación."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideas guardadas. Están en el plan del viaje, con el enlace a la publicación."
-                }
-              }
-            }
-          }
-        },
-        "es-ES": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idea guardada. Está en el plan del viaje, con el enlace a la publicación."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideas guardadas. Están en el plan del viaje, con el enlace a la publicación."
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idée enregistrée. Retrouvez-la dans le plan du voyage, avec le lien vers la publication."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idées enregistrées. Retrouvez-les dans le plan du voyage, avec le lien vers la publication."
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idea salvata. La trovi nel programma del viaggio, con il link al post."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld idee salvate. Le trovi nel programma del viaggio, con il link al post."
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld件のアイデアを保存しました。旅行の予定に、投稿へのリンク付きで入っています。"
-                }
-              }
-            }
-          }
-        },
-        "pt-BR": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideia salva. Ela está no roteiro da viagem, com o link da publicação."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideias salvas. Elas estão no roteiro da viagem, com o link da publicação."
-                }
-              }
-            }
-          }
-        },
-        "pt-PT": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideia guardada. Está no roteiro da viagem, com o link da publicação."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ideias guardadas. Estão no roteiro da viagem, com o link da publicação."
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "已保存 %lld 个想法。可在旅行行程中查看，并附有帖子链接。"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.": {
       "comment": "Error when the server's AI switch is off. Use the same words as the Trip settings and AI settings screens.",
       "localizations": {
@@ -85838,6 +85664,354 @@
           "stringUnit": {
             "state": "translated",
             "value": "旅行者"
+          }
+        }
+      }
+    },
+    "Saved ideas": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideias salvas"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideias guardadas"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideas guardadas"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideas guardadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idées enregistrées"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Ideen"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idee salvate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存したアイデア"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的灵感"
+          }
+        }
+      }
+    },
+    "Nothing was saved. Open the Tripola app and sign in, then share the post again.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada foi salvo. Abra o app Tripola, entre na sua conta e compartilhe a publicação de novo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada foi guardado. Abra a app Tripola, inicie sessão e partilhe a publicação novamente."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó nada. Abre la app Tripola, inicia sesión y vuelve a compartir la publicación."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha guardado nada. Abre la app Tripola, inicia sesión y vuelve a compartir la publicación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été enregistré. Ouvrez l’app Tripola, connectez-vous, puis partagez de nouveau la publication."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts wurde gespeichert. Öffne die Tripola-App, melde dich an und teile den Beitrag erneut."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato salvato nulla. Apri l’app Tripola, accedi e condividi di nuovo il post."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何も保存されていません。Tripolaアプリを開いてサインインし、投稿をもう一度共有してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存任何内容。请打开 Tripola 应用并登录，然后重新分享该帖子。"
+          }
+        }
+      }
+    },
+    "These places were already on this trip. Find them in Plan › Days › Saved ideas.": {
+      "localizations": {
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esses lugares já estavam nesta viagem. Veja em Plano › Dias › Ideias salvas."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estes locais já estavam nesta viagem. Encontre-os em Plano › Dias › Ideias guardadas."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos lugares ya estaban en este viaje. Búscalos en Plan › Días › Ideas guardadas."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos lugares ya estaban en este viaje. Los tienes en Plan › Días › Ideas guardadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces lieux étaient déjà dans ce voyage. Retrouvez-les dans Plan › Jours › Idées enregistrées."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Orte waren schon auf dieser Reise. Du findest sie unter Plan › Tage › Gespeicherte Ideen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questi luoghi erano già in questo viaggio. Li trovi in Piano › Giorni › Idee salvate."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらの場所は追加済みです。予定 › 日程 › 保存したアイデアで確認できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些地点已在此旅行中。可在“计划 › 日程 › 已保存的灵感”中查看。"
+          }
+        }
+      }
+    },
+    "%lld ideas saved. Find them in Plan › Days › Saved ideas, with the link to the post.": {
+      "comment": "Share menu (a post from another app)",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Idee gespeichert. Du findest sie unter Plan › Tage › Gespeicherte Ideen, mit dem Link zum Beitrag."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Ideen gespeichert. Du findest sie unter Plan › Tage › Gespeicherte Ideen, mit dem Link zum Beitrag."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idea saved. Find it in Plan › Days › Saved ideas, with the link to the post."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideas saved. Find them in Plan › Days › Saved ideas, with the link to the post."
+                }
+              }
+            }
+          }
+        },
+        "es-419": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idea guardada. Búscala en Plan › Días › Ideas guardadas, con el enlace a la publicación."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideas guardadas. Búscalas en Plan › Días › Ideas guardadas, con el enlace a la publicación."
+                }
+              }
+            }
+          }
+        },
+        "es-ES": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idea guardada. La tienes en Plan › Días › Ideas guardadas, con el enlace a la publicación."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideas guardadas. Las tienes en Plan › Días › Ideas guardadas, con el enlace a la publicación."
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idée enregistrée. Retrouvez-la dans Plan › Jours › Idées enregistrées, avec le lien vers la publication."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idées enregistrées. Retrouvez-les dans Plan › Jours › Idées enregistrées, avec le lien vers la publication."
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idea salvata. La trovi in Piano › Giorni › Idee salvate, con il link al post."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld idee salvate. Le trovi in Piano › Giorni › Idee salvate, con il link al post."
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld件のアイデアを保存しました。予定 › 日程 › 保存したアイデアで、投稿のリンクと一緒に確認できます。"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideia salva. Veja em Plano › Dias › Ideias salvas, com o link da publicação."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideias salvas. Veja em Plano › Dias › Ideias salvas, com o link da publicação."
+                }
+              }
+            }
+          }
+        },
+        "pt-PT": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideia guardada. Encontre-a em Plano › Dias › Ideias guardadas, com a ligação para a publicação."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ideias guardadas. Encontre-as em Plano › Dias › Ideias guardadas, com a ligação para a publicação."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "已保存 %lld 个想法。可在“计划 › 日程 › 已保存的灵感”中查看，并附有帖子链接。"
+                }
+              }
+            }
           }
         }
       }

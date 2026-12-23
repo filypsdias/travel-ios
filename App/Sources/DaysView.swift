@@ -188,6 +188,7 @@ struct DaysView: View {
                         RestRow(rest: rest, full: full)
                     }
                 }
+                savedIdeas(full)
                 // Not there with a server that doesn't have family times yet.
                 if let times = full.family, model.canEdit || !times.rests.isEmpty {
                     Button { family = true } label: { FamilyEntry(full: full) }
@@ -198,6 +199,23 @@ struct DaysView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
+        }
+    }
+
+    /// Places saved from other apps have no date yet, so no day lists them: they sit under every day.
+    @ViewBuilder
+    func savedIdeas(_ full: TripFull) -> some View {
+        let ideas = full.items.filter { $0.status == .idea && $0.startDate == nil && $0.day == nil && $0.kind != .note }
+        if !ideas.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(title: "Saved ideas")
+                ForEach(ideas) { item in
+                    Button { openItem = item } label: { PlanRow(item: item) }
+                        .buttonStyle(.press)
+                        .accessibilityIdentifier("idea-\(item.id)")
+                }
+            }
+            .padding(.top, 8)
         }
     }
 
