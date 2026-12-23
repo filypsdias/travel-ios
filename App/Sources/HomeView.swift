@@ -56,6 +56,8 @@ struct HomeView: View {
             .onChange(of: phase) { _, now in
                 if now == .background { away = true } else if now == .active, away { away = false; Task { await load() } }
             }
+            // Invites sent to this address only show once it is confirmed.
+            .onChange(of: app.emailConfirmed) { if app.emailConfirmed { Task { await load() } } }
             // A tapped notification: its trip, the invites waiting here, or a finished trip draft.
             .onChange(of: PushCenter.shared.route, initial: true) { _, route in
                 guard let route else { return }
