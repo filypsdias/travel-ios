@@ -322,6 +322,61 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Holidays and closures (#106): the way in on Today, one plan, a time that's taken, the move and its undo.
+    func testClosures() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-closures", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        let now = app.buttons["closuresNow"]
+        XCTAssertTrue(now.waitForExistence(timeout: 8), "Plans to check, on Today")
+        for _ in 0..<4 where !now.isHittable { app.swipeUp() }
+        pause(1); shot("110-closures-today")
+        now.tap()
+
+        let museum = app.buttons["closure-4"].firstMatch
+        XCTAssertTrue(museum.waitForExistence(timeout: 8), "The closed museum")
+        pause(1); shot("111-closures")
+        // A booking never moves: no other day is offered.
+        app.buttons["closure-7"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["closureDone"].waitForExistence(timeout: 5), "A booked plan")
+        XCTAssertFalse(app.buttons["closurePreview"].exists, "It stays where it is")
+        pause(1); shot("112-closure-booked")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tapWhenReady(museum), "Back on the list")
+        XCTAssertTrue(app.descendants(matching: .any)["closureReason"].firstMatch.waitForExistence(timeout: 5), "Why")
+        pause(1); shot("113-closure-warning")
+        XCTAssertTrue(tapWhenReady(app.buttons["closurePreview"]), "Preview another day")
+        XCTAssertTrue(app.buttons["closureMove"].waitForExistence(timeout: 5), "The day as it will look")
+        pause(1); shot("114-closure-preview")
+        app.buttons["closureMove"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["closureMoved"].firstMatch.waitForExistence(timeout: 8), "Plan moved")
+        pause(1); shot("115-closure-moved")
+        let undo = app.buttons["closureUndo"]
+        for _ in 0..<4 where !undo.isHittable { app.swipeUp() }
+        undo.tap()
+
+        // Again, on a day where that time is taken.
+        XCTAssertTrue(tapWhenReady(museum), "Undone: the warning is back")
+        XCTAssertTrue(tapWhenReady(app.buttons["closurePreview"]), "Preview")
+        XCTAssertTrue(tapWhenReady(app.descendants(matching: .any)["closureDate"].firstMatch), "Another day")
+        XCTAssertTrue(tapWhenReady(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apr 26'")).firstMatch), "Monday 26 April")
+        XCTAssertTrue(tapWhenReady(app.buttons["closureMove"]), "Move")
+        XCTAssertTrue(app.descendants(matching: .any)["closureClash"].firstMatch.waitForExistence(timeout: 8), "That time is taken")
+        pause(1); shot("116-closure-taken")
+        app.buttons["closureTry"].firstMatch.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["closureMove"]), "The time offered instead")
+        XCTAssertTrue(tapWhenReady(app.buttons["closureDay"], timeout: 8), "View this day")
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'April 26'")).firstMatch.waitForExistence(timeout: 8), "The plan opens on that day")
+        pause(1); shot("117-closure-day")
+        app.terminate()
+    }
+
     /// Money alerts (#109): what needs a look on Today, the three parts, the settings, and the way in on Money.
     func testMoneyAlerts() {
         lang = "en"

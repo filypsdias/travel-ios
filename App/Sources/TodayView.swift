@@ -12,6 +12,7 @@ struct TodayView: View {
     @State private var pickingPhoto = false
     @State private var reminding: Item?
     @State private var moneyKind: MoneyAlerts.Kind?
+    @State private var closing = false
 
     var body: some View {
         if let full = model.full {
@@ -30,6 +31,9 @@ struct TodayView: View {
                     if let m = model.money, model.isNear(m), !m.now(model.rate).isEmpty {
                         MoneyNow(money: m, rate: model.rate) { moneyKind = $0 }.padding(.horizontal, 20)
                     }
+                    if let c = model.closures, c.speaks {
+                        Button { closing = true } label: { ClosuresNow(closures: c) }.buttonStyle(.press).padding(.horizontal, 20).accessibilityIdentifier("closuresNow")
+                    }
                     // Weather, missing bookings and the morning brief; after the countdown so the page still opens on the trip.
                     ProactiveFeed(go: go)
                     nextUp(full)
@@ -47,12 +51,14 @@ struct TodayView: View {
                         .accessibilityLabel("All trips").accessibilityIdentifier("closeTrip")
                 }
             }
-            .refreshable { await model.load(); await model.loadCards(); await model.loadMoney() }
+            .refreshable { await model.load(); await model.loadCards(); await model.loadMoney(); await model.loadClosures() }
             .task { await model.loadCards() }
             .task { await model.loadMoney() }
+            .task { await model.loadClosures(wait: true) }
             .sheet(item: $moneyKind, onDismiss: { Task { await model.loadMoney() } }) { k in
                 MoneyAlertsView(model: model, first: k) { model.showBalances = $0; go(.budget) }
             }
+            .sheet(isPresented: $closing) { ClosuresView(model: model) { d in model.showDay = d; go(.days) } }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(item: $reminding) { f in
                 // The reminders close before the flight's page opens.

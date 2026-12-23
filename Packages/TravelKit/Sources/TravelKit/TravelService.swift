@@ -240,6 +240,12 @@ public protocol TravelService: Sendable {
     func moneyRate(trip: Int) async throws -> MoneyRate
     /// This person's choices, for all their trips.
     func saveMoneyAlerts(_ body: Body) async throws -> MoneyAlerts.Prefs
+    /// Plans on a day their place may be closed, and the trip's public holidays (Closures.swift). Any member.
+    func closures(trip: Int) async throws -> Closures
+    /// Moves a plan that isn't booked, or says why it can't be there. Editors only.
+    func moveForClosure(trip: Int, _ move: ClosureMove, undo: Bool) async throws -> ClosureMoved
+    /// Hides a warning for this person only, or shows it again.
+    func hideClosure(trip: Int, _ w: ClosureWarning, _ on: Bool) async throws
 
     /// Trip notifications the server pushes (countdown, joins and invites, changes, travel day): this account's switches.
     func pushSettings() async throws -> PushSettings
