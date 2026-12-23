@@ -168,4 +168,23 @@ final class UIFixesTests: XCTestCase {
     func testGerman() {
         run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"])
     }
+
+    /// UX 05: a long wallet offers a search by name or city, and a result pulls its pass out.
+    func testFindATrip() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-manyTrips", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips wallet")
+        app.swipeUp()
+        XCTAssertTrue(tapWhenReady(app.buttons["findTrip"]), "Find a trip")
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(tapWhenReady(search), "Search field")
+        search.typeText("patagonia")
+        shot("ux05-search")
+        let found = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'found-'"))
+        XCTAssertEqual(found.count, 1, "One match")
+        found.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["passTitle"].waitForExistence(timeout: 8), "The pass is pulled out")
+        shot("ux05-found")
+    }
 }
