@@ -125725,6 +125725,180 @@
         }
       }
     },
+    "Paste an Instagram, TikTok or X post link. AI reads it and fills in the plan." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole o link de uma publicação do Instagram, TikTok ou X. A IA lê e preenche o plano."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole a ligação de uma publicação do Instagram, TikTok ou X. A IA lê-a e preenche o plano."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega el enlace de una publicación de Instagram, TikTok o X. La IA la lee y completa el plan."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega el enlace de una publicación de Instagram, TikTok o X. La IA la lee y rellena el plan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez le lien d’une publication Instagram, TikTok ou X. L’IA la lit et remplit le plan."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge den Link zu einem Beitrag von Instagram, TikTok oder X ein. Die KI liest ihn und füllt den Plan aus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla il link di un post Instagram, TikTok o X. L’IA lo legge e compila il piano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram、TikTok、Xの投稿リンクを貼り付けると、AIが読み取ってプランに入力します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴 Instagram、TikTok 或 X 帖子链接，AI 会读取并填写计划。"
+          }
+        }
+      }
+    },
+    "The post names several places. Choose one for this plan." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A publicação cita vários lugares. Escolha um para este plano."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A publicação refere vários locais. Escolha um para este plano."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La publicación menciona varios lugares. Elige uno para este plan."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La publicación menciona varios lugares. Elige uno para este plan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La publication cite plusieurs lieux. Choisissez-en un pour ce plan."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitrag nennt mehrere Orte. Wähle einen für diesen Plan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il post cita più luoghi. Scegline uno per questo piano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投稿に複数の場所があります。このプランの場所を1つ選んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帖子提到了多个地点。请为此计划选择一个。"
+          }
+        }
+      }
+    },
+    "From the post: %@. Check the details before saving." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da publicação: %@. Confira os dados antes de salvar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da publicação: %@. Confirme os dados antes de guardar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De la publicación: %@. Revisa los datos antes de guardar."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De la publicación: %@. Revisa los datos antes de guardar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’après la publication : %@. Vérifiez les informations avant d’enregistrer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Beitrag: %@. Prüfe die Angaben vor dem Speichern."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal post: %@. Controlla i dati prima di salvare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投稿から入力：%@。保存する前に内容を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自帖子：%@。保存前请核对内容。"
+          }
+        }
+      }
+    },
     "Paste one Instagram, TikTok or X post link." : {
       "localizations" : {
         "pt-BR" : {

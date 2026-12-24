@@ -30,6 +30,9 @@ public enum PostLink {
         let path = c.percentEncodedPath
         return posts.contains { host.range(of: $0.host, options: .regularExpression) != nil && path.range(of: $0.path, options: .regularExpression) != nil } ? s : nil
     }
+
+    /// The link without what the app it was shared from adds to it (who shared it, from where).
+    public static func plain(_ link: String) -> String { String(link.prefix { $0 != "?" && $0 != "#" }) }
 }
 
 /// "Import from social media" inside a trip: paste a link, check the places, save them as ideas.
@@ -68,7 +71,7 @@ public final class SocialImportFlow {
     private var from: Step = .review
 
     public static let maxPlaces = 12
-    public static let maxName = 200
+    public nonisolated static let maxName = 200
 
     public init(service: any TravelService, trip: Int) {
         self.service = service

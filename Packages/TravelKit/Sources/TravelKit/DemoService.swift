@@ -165,9 +165,10 @@ public actor DemoService: TravelService {
     }
 
     public func addItem(trip: Int, _ body: Body) async throws -> Item {
-        let item = Item(id: newId(), kind: ItemKind(rawValue: body["kind"]?.string ?? "") ?? .activity, status: ItemStatus(rawValue: body["status"]?.string ?? "") ?? .idea,
+        var item = Item(id: newId(), kind: ItemKind(rawValue: body["kind"]?.string ?? "") ?? .activity, status: ItemStatus(rawValue: body["status"]?.string ?? "") ?? .idea,
                         title: body["title"]?.string ?? "New plan", startDate: body["start_date"]?.string, startTime: body["start_time"]?.string,
                         location: body["location"]?.string, notes: body["notes"]?.string, price: body["price"]?.number, currency: body["currency"]?.string)
+        item.url = body["url"]?.string
         full.items.append(item)
         return item
     }
