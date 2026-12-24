@@ -130083,60 +130083,60 @@
         }
       }
     },
-    "When you use “Explore flights”, we also send it your starting city, your interests and the day you chose." : {
+    "When you use “Explore flights”, we also send it your starting city, your interests, the day you chose and whether it's for a birthday." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando você usa “Explorar voos”, também enviamos a ele a sua cidade de partida, os seus interesses e o dia que você escolheu."
+            "value" : "Quando você usa “Explorar voos”, também enviamos a ele a sua cidade de partida, os seus interesses, o dia que você escolheu e se a viagem é para um aniversário."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando usa “Explorar voos”, também lhe enviamos a sua cidade de partida, os seus interesses e o dia que escolheu."
+            "value" : "Quando usa “Explorar voos”, também lhe enviamos a sua cidade de partida, os seus interesses, o dia que escolheu e se a viagem é para um aniversário."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando usas “Explorar vuelos”, también le enviamos tu ciudad de salida, tus intereses y el día que elegiste."
+            "value" : "Cuando usas “Explorar vuelos”, también le enviamos tu ciudad de salida, tus intereses, el día que elegiste y si es para un cumpleaños."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando usas “Explorar vuelos”, también le enviamos tu ciudad de salida, tus intereses y el día que has elegido."
+            "value" : "Cuando usas “Explorar vuelos”, también le enviamos tu ciudad de salida, tus intereses, el día que has elegido y si es para un cumpleaños."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous utilisez « Explorer les vols », nous lui envoyons aussi votre ville de départ, vos centres d’intérêt et le jour choisi."
+            "value" : "Quand vous utilisez « Explorer les vols », nous lui envoyons aussi votre ville de départ, vos centres d’intérêt, le jour choisi et s’il s’agit d’un anniversaire."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du „Flüge entdecken“ nutzt, senden wir ihm auch deine Abreisestadt, deine Interessen und den gewählten Tag."
+            "value" : "Wenn du „Flüge entdecken“ nutzt, senden wir ihm auch deine Abreisestadt, deine Interessen, den gewählten Tag und ob es um einen Geburtstag geht."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando usi “Esplora voli”, gli inviamo anche la città di partenza, i tuoi interessi e il giorno che hai scelto."
+            "value" : "Quando usi “Esplora voli”, gli inviamo anche la città di partenza, i tuoi interessi, il giorno che hai scelto e se è per un compleanno."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「航空券を探す」を使うと、出発する都市、興味のあること、選んだ日もAIプロバイダーに送ります。"
+            "value" : "「航空券を探す」を使うと、出発する都市、興味のあること、選んだ日、誕生日の旅行かどうかもAIプロバイダーに送ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用“探索航班”时，我们还会把你的出发城市、兴趣和所选日期发送给 AI 服务提供商。"
+            "value" : "使用“探索航班”时，我们还会把你的出发城市、兴趣、所选日期以及是否为生日出行发送给 AI 服务提供商。"
           }
         }
       }

@@ -498,8 +498,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     public func setAIConsent(_ on: Bool) async throws -> User {
         struct Box: Decodable { var user: User }
-        // Every yes comes from AIConsentSheet, which shows the text of version 2 (what a social post sends).
-        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", on ? ["version": .number(2)] : nil, as: Box.self).user
+        // Every yes comes from AIConsentSheet, which shows the text of version 3 (what a social post and Explore flights send).
+        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", on ? ["version": .number(3)] : nil, as: Box.self).user
     }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
         try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)
