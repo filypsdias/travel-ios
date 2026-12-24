@@ -371,6 +371,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
     static let caps: JSON = .array([.string("mustsee")])
 
     struct MustFound: Decodable { var places: [MustPlace] }
+    public func explore(_ query: ExploreQuery) async throws -> [ExploreIdea] {
+        let data = try await raw(request("POST", "/api/explore", body: try Coders.encoder.encode(query)))
+        return try Coders.decoder.decode(ExploreReply.self, from: data).ideas
+    }
     public func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] {
         try await write("POST", "/api/planner/mustsee/search", ["destination": .string(destination), "q": .string(query)], as: MustFound.self).places
     }
@@ -501,8 +505,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     public func setAIConsent(_ on: Bool) async throws -> User {
         struct Box: Decodable { var user: User }
-        // Every yes comes from AIConsentSheet, which shows the text of version 2 (what a social post sends).
-        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", on ? ["version": .number(2)] : nil, as: Box.self).user
+        // Every yes comes from AIConsentSheet, which shows the text of version 3 (what a social post and Explore flights send).
+        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", on ? ["version": .number(3)] : nil, as: Box.self).user
     }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
         try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)

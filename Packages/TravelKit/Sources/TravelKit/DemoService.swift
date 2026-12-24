@@ -499,6 +499,12 @@ public actor DemoService: TravelService {
         }
     }
     public func forgetAI() async throws -> AISettings { settings.hasKey = false; settings.keyHint = nil; settings.provider = "builtin"; return settings }
+    /// Made-up places: the demo never asks anyone.
+    public func explore(_ query: ExploreQuery) async throws -> [ExploreIdea] {
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        return [ExploreIdea(city: "Sample Bay", country: "Demoland", why: "Calm beaches and an aquarium for a family day.", when: "Example: March to May is mild."),
+                ExploreIdea(city: "Example Hills", country: "Demoland", why: "Easy trails and a small animal park.", when: "Example: June to August is dry.")]
+    }
     public func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply {
         // -slowPlanner keeps the drafting animation up long enough for the UI tests' screenshot (typed turns only).
         let slow = edit == nil && answer == nil && ProcessInfo.processInfo.arguments.contains("-slowPlanner")
