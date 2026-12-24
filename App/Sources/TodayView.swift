@@ -6,7 +6,6 @@ import TravelKit
 struct TodayView: View {
     @Environment(TripModel.self) private var model
     var go: (TripDestination) -> Void
-    @Binding var askOpen: Bool
     var close: () -> Void
     @State private var openItem: Item?
     @State private var pickingPhoto = false

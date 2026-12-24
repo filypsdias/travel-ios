@@ -69,7 +69,13 @@ struct WardrobeView: View {
     @State private var model: WardrobeModel
     @Environment(\.dismiss) private var dismiss
 
-    init(trip: TripModel) { _model = State(initialValue: WardrobeModel(trip: trip)) }
+    /// Where "back to the packing list" goes when this wasn't opened from that list.
+    var openPacking: (() -> Void)?
+
+    init(trip: TripModel, openPacking: (() -> Void)? = nil) {
+        _model = State(initialValue: WardrobeModel(trip: trip))
+        self.openPacking = openPacking
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -94,7 +100,7 @@ struct WardrobeView: View {
         case .result(let id):
             if let plan = model.data?.plans.first(where: { $0.id == id }) { OutfitResult(model: model, plan: plan) }
         case .done(let id, let added):
-            if let plan = model.data?.plans.first(where: { $0.id == id }) { OutfitDone(model: model, plan: plan, added: added) { dismiss() } }
+            if let plan = model.data?.plans.first(where: { $0.id == id }) { OutfitDone(model: model, plan: plan, added: added) { dismiss(); openPacking?() } }
         }
     }
 }

@@ -6,6 +6,8 @@ struct AskView: View {
     @Environment(TripModel.self) private var model
     var openMoney: () -> Void = {}
     var openPacking: () -> Void = {}
+    /// Opened from the AI tab's question field: the keyboard is ready. Nothing is sent until Send.
+    var compose = false
     @State private var text = ""
     @State private var thinking = false
     @State private var forecast = false
@@ -48,6 +50,11 @@ struct AskView: View {
             .onChange(of: thinking) { if thinking { withAnimation { proxy.scrollTo("thinking", anchor: .bottom) } } }
         }
         .scrollDismissesKeyboard(.interactively)
+        .task {
+            guard compose else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            focused = true
+        }
         .screenBackground()
         .sheet(isPresented: $forecast) { ForecastView(openPacking: openPacking).environment(model) }
         .navigationTitle("Ask AI")

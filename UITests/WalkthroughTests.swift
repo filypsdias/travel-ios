@@ -39,7 +39,8 @@ final class WalkthroughTests: XCTestCase {
     func pause(_ s: Double = 1.2) { Thread.sleep(forTimeInterval: s) }
 
     func tab(_ name: String) {
-        let b = app.tabBars.buttons[name]
+        if name != "Trip" { app.leaveTripHome() }
+        let b = name == "Trip" ? app.tripButton : app.tripTabs[name]
         if b.waitForExistence(timeout: 5) { b.tap() } else { app.buttons[name].firstMatch.tap() }
         pause()
     }
@@ -289,7 +290,9 @@ final class WalkthroughTests: XCTestCase {
             }
         }
 
-        let ask = app.buttons["askAccessory"]
+        app.leaveTripHome()
+        if app.buttons["tripTab-ai"].exists { app.buttons["tripTab-ai"].tap(); pause() }
+        let ask = app.buttons["aiAsk"]
         if ask.waitForExistence(timeout: 5) {
             ask.tap(); pause()
             let field = app.textFields["askField"].exists ? app.textFields["askField"] : app.textViews["askField"]

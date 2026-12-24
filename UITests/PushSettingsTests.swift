@@ -78,9 +78,9 @@ final class PushSettingsTests: XCTestCase {
         XCTAssertTrue(app.buttons["inboxOpenTrip"].waitForExistence(timeout: 5), "Its details")
         Thread.sleep(forTimeInterval: 0.8); shot("inbox-detail")
         app.buttons["inboxOpenTrip"].tap()
-        // The trip's own bar (Ask about this trip) shows once it has loaded; then it moves to the Plan tab.
-        XCTAssertTrue(app.buttons["askAccessory"].waitForExistence(timeout: 20), "The trip opens")
-        let plan = app.tabBars.buttons.element(boundBy: 1)
+        // The trip's own bar (with Trip on it) shows once it has loaded; then it moves to the Plan tab.
+        XCTAssertTrue(app.tripButton.waitForExistence(timeout: 20), "The trip opens")
+        let plan = app.tripTabs.element(boundBy: 1)
         _ = XCTWaiter.wait(for: [expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: plan)], timeout: 5)
         XCTAssertTrue(plan.isSelected, "Open day plan lands on the Plan tab")
         Thread.sleep(forTimeInterval: 0.8)
