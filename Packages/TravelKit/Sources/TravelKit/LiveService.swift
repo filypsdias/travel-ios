@@ -178,6 +178,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func me() async throws -> Me {
         let me = try await get("/api/me", Me.self, key: "me")
         IdentityDocs.on = me.identityDocuments == true
+        SocialImportSwitch.on = me.sharedPosts == true
         return me
     }
     public func trips() async throws -> [TripSummary] { try await get("/api/trips", Trips.self, key: "trips").trips }

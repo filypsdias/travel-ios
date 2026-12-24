@@ -64,7 +64,7 @@ struct SharePostView: View {
         case .choose, .saving:
             choose
         case .done(let saved):
-            done(saved)
+            done(saved).onAppear { ShareTip.usedShareMenu() }
         }
     }
 

@@ -67,6 +67,8 @@ public struct Me: Codable, Sendable {
     public var identityDocuments: Bool? = nil
     /// Price Watch can be used here: it's on sale and the server has a price provider.
     public var priceWatch: Bool? = nil
+    /// The server reads social posts: the in-app import and Share → Tripola work.
+    public var sharedPosts: Bool? = nil
 }
 
 /// The server's switch for identity documents, as `me()` last answered: kept on the phone, so it also holds offline.
