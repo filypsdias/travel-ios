@@ -2,7 +2,7 @@ import SwiftUI
 import TravelKit
 
 /// Pages the AI tab pushes.
-enum AIPage: Hashable { case goals, checklist }
+enum AIPage: Hashable { case goals, checklist, search(ConciergeRequest) }
 
 /// The AI tab (travel#145): what the AI can do for this trip. Opening it sends nothing: each row asks for what it needs
 /// when it is tapped, and nothing is saved before it is reviewed.
@@ -14,11 +14,13 @@ struct AIHubView: View {
     @State private var wardrobe = false
     @State private var forecast = false
     @State private var asking = false
+    @State private var searchOn = ConciergeSearchSwitch.on
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 hero
+                if searchOn { ConciergeExplore(path: $path) }
                 Text("What do you need?").font(.system(size: 21, weight: .semibold)).foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader).padding(.top, 8)
                 VStack(spacing: 0) {
@@ -40,9 +42,14 @@ struct AIHubView: View {
         }
         .screenBackground()
         .navigationTitle("Trip tools")
+        .task {
+            _ = try? await model.service.me()
+            searchOn = ConciergeSearchSwitch.on
+        }
         .navigationDestination(for: AIPage.self) { page in
             switch page {
             case .goals: ConciergeView()
+            case .search(let request): ConciergeSearchView(request: request)
             case .checklist: ChecklistView(list: .todo, review: true).navigationTitle("Checklist").navigationBarTitleDisplayMode(.inline)
             }
         }

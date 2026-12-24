@@ -1,0 +1,136 @@
+import Foundation
+
+// AI Concierge search (travel#235): a flight, stay or attraction request, checked by the person and then handed to a
+// travel site in the browser. Nothing here takes payment, and opening a site is never treated as a purchase.
+
+/// The server's switch, as `me()` last answered: kept on the phone. Off until a server says it's on.
+public enum ConciergeSearchSwitch {
+    static let key = "conciergeSearch"
+    public static var on: Bool {
+        get { UserDefaults.standard.bool(forKey: key) }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+}
+
+public enum ConciergeKind: String, Codable, Sendable, Hashable, CaseIterable { case flights, hotels, attractions }
+
+/// Empty text means "not said yet". Dates are YYYY-MM-DD.
+public struct ConciergeRequest: Codable, Sendable, Hashable {
+    public var kind: ConciergeKind
+    public var origin = "", destination = "", depart = "", back = ""
+    public var place = "", checkin = "", checkout = "", date = ""
+    public var adults = 1
+    public var children: [Int] = []
+    public var rooms = 1
+    public var cabin = "economy", bags = "carry_on"
+    public var direct = false
+    public var budget: Double? = nil
+    public var currency = ""
+    /// "total", "person" or "night": what the budget covers.
+    public var budgetPer = ""
+
+    public init(kind: ConciergeKind) { self.kind = kind }
+
+    enum CodingKeys: String, CodingKey {
+        case kind, origin, destination, depart, place, checkin, checkout, date, adults, children, rooms, cabin, bags, direct, budget, currency, budgetPer
+        case back = "return"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(ConciergeKind.self, forKey: .kind)
+        func text(_ k: CodingKeys) -> String { (try? c.decodeIfPresent(String.self, forKey: k)) ?? "" }
+        origin = text(.origin); destination = text(.destination); depart = text(.depart); back = text(.back)
+        place = text(.place); checkin = text(.checkin); checkout = text(.checkout); date = text(.date)
+        adults = (try? c.decodeIfPresent(Int.self, forKey: .adults)) ?? 1
+        children = (try? c.decodeIfPresent([Int].self, forKey: .children)) ?? []
+        rooms = (try? c.decodeIfPresent(Int.self, forKey: .rooms)) ?? 1
+        cabin = (try? c.decodeIfPresent(String.self, forKey: .cabin)) ?? "economy"
+        bags = (try? c.decodeIfPresent(String.self, forKey: .bags)) ?? "carry_on"
+        direct = (try? c.decodeIfPresent(Bool.self, forKey: .direct)) ?? false
+        budget = try? c.decodeIfPresent(Double.self, forKey: .budget)
+        currency = text(.currency)
+        budgetPer = text(.budgetPer)
+    }
+
+    /// The request filled in from the trip, for the person to check. Past dates are left out.
+    public init(kind: ConciergeKind, trip: Trip, today: String = Fmt.today()) {
+        self.init(kind: kind)
+        let from = trip.startDate.flatMap { $0 >= today ? $0 : nil } ?? ""
+        let to = from.isEmpty ? "" : trip.endDate.flatMap { $0 > from ? $0 : nil } ?? ""
+        adults = min(9, max(1, trip.travelers ?? 1))
+        currency = trip.currency ?? ""
+        let where_ = trip.destinations ?? ""
+        switch kind {
+        case .flights: destination = where_; depart = from; back = to
+        case .hotels: place = where_; checkin = from; checkout = to
+        case .attractions: place = where_; date = from
+        }
+    }
+
+    /// Ready to search: what the server needs is there.
+    public var complete: Bool {
+        func said(_ s: String) -> Bool { !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        if budget != nil && budgetPer.isEmpty { return false }
+        switch kind {
+        case .flights: return said(origin) && said(destination) && said(depart) && (back.isEmpty || back >= depart)
+        case .hotels: return said(place) && said(checkin) && checkout > checkin
+        case .attractions: return said(place)
+        }
+    }
+
+    public var body: Body {
+        var b: Body = ["kind": .string(kind.rawValue), "adults": .number(Double(adults)), "children": .array(children.map { .number(Double($0)) }),
+                       "currency": .string(currency), "budget_per": .string(budgetPer)]
+        if let budget { b["budget"] = .number(budget) }
+        switch kind {
+        case .flights:
+            b["origin"] = .string(origin); b["destination"] = .string(destination); b["depart"] = .string(depart); b["return"] = .string(back)
+            b["cabin"] = .string(cabin); b["bags"] = .string(bags); b["direct"] = .bool(direct)
+        case .hotels:
+            b["place"] = .string(place); b["checkin"] = .string(checkin); b["checkout"] = .string(checkout); b["rooms"] = .number(Double(rooms))
+        case .attractions:
+            b["place"] = .string(place); b["date"] = .string(date)
+        }
+        return b
+    }
+
+    /// Ages typed as "7, 10": up to eight, each 0 to 17.
+    public static func ages(_ text: String) -> [Int] {
+        Array(text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.filter { $0 <= 17 }.prefix(8))
+    }
+}
+
+/// One price from a price provider. There is no provider yet, so none arrive; the app never makes one up.
+public struct ConciergeOffer: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var title: String
+    public var seller: String
+    public var total: Double
+    public var currency: String
+    public var url: String
+    public var checkedAt: String
+}
+
+/// The travel site's search, filled in with the request. `leftOut` is what the address can't carry.
+public struct ConciergeHandoff: Codable, Sendable, Hashable {
+    public var site: String
+    public var host: String
+    public var url: String
+    public var leftOut: [String]
+
+    public init(site: String, host: String, url: String, leftOut: [String]) {
+        self.site = site; self.host = host; self.url = url; self.leftOut = leftOut
+    }
+
+    /// Only a secure web address is opened.
+    public var link: URL? { URL(string: url).flatMap { $0.scheme == "https" ? $0 : nil } }
+}
+
+public struct ConciergeResult: Codable, Sendable, Hashable {
+    public var offers: [ConciergeOffer]
+    public var source: String?
+    public var handoff: ConciergeHandoff
+}
+
+public struct ConciergeReading: Codable, Sendable, Hashable { public var request: ConciergeRequest }

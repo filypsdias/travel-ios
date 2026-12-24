@@ -4,6 +4,7 @@ import Foundation
 /// Names, prices and codes are invented; nothing here comes from a real account.
 public actor DemoService: TravelService {
     public nonisolated var isDemo: Bool { true }
+    let conciergeOn: Bool
     var full: TripFull
     var budgetData: BudgetData
     var split = DemoSplit()
@@ -61,7 +62,8 @@ public actor DemoService: TravelService {
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false, concierge: Bool = false) {
+        conciergeOn = concierge
         closureSample = closures
         if suggestions { demoCards.append(DemoData.fullDay); cardsClash = true }
         self.today = today
@@ -87,7 +89,8 @@ public actor DemoService: TravelService {
     public func me() async throws -> Me {
         if deleted { throw APIError(status: 401, message: "Signed out") }
         SocialImportSwitch.on = true
-        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil, sharedPosts: true)
+        ConciergeSearchSwitch.on = conciergeOn
+        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil, sharedPosts: true, conciergeSearch: conciergeOn)
     }
     public func trips() async throws -> [TripSummary] {
         if deleted { throw APIError(status: 401, message: "Signed out") }
@@ -428,6 +431,20 @@ public actor DemoService: TravelService {
     public func putPhotoVariant(_ id: Int, variant: String, jpeg: Data) async throws {}
     public func deletePhoto(_ id: Int) async throws { full.photos.removeAll { $0.id == id } }
 
+    public func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading {
+        var r = ConciergeRequest(kind: .flights, trip: full.trip)
+        r.origin = "GRU"
+        return ConciergeReading(request: r)
+    }
+    /// A search address only, as the server does without a price provider.
+    public func conciergeSearch(trip: Int, request r: ConciergeRequest) async throws -> ConciergeResult {
+        let (site, host, path) = switch r.kind {
+        case .flights: ("Google Flights", "www.google.com", "/travel/flights")
+        case .hotels: ("Booking.com", "www.booking.com", "/searchresults.html")
+        case .attractions: ("GetYourGuide", "www.getyourguide.com", "/s/")
+        }
+        return ConciergeResult(offers: [], source: nil, handoff: ConciergeHandoff(site: site, host: host, url: "https://\(host)\(path)", leftOut: r.budget == nil ? [] : ["budget"]))
+    }
     public func ask(trip: Int, messages: [ChatMessage]) async throws -> AskReply {
         if let need = plans?.aiNeed(trip: trip) {
             // As LiveService does for a 402: offer the plans, then answer if one was bought.
