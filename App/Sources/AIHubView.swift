@@ -43,7 +43,7 @@ struct AIHubView: View {
         .navigationDestination(for: AIPage.self) { page in
             switch page {
             case .goals: ConciergeView()
-            case .checklist: ChecklistView(list: .todo).navigationTitle("Checklist").navigationBarTitleDisplayMode(.inline)
+            case .checklist: ChecklistView(list: .todo, review: true).navigationTitle("Checklist").navigationBarTitleDisplayMode(.inline)
             }
         }
         .sheet(isPresented: $wardrobe) { WardrobeView(trip: model, openPacking: openPacking) }

@@ -171,10 +171,10 @@ final class UIFixesTests: XCTestCase {
     }
 
     func testEnglish() {
-        run("en", "en_US", inviteLabel: "Invite code", listsTitle: "Lists", bookingsTitle: "Bookings", tabs: ["Today", "Plan", "AI Concierge", "Money", "Lists"])
+        run("en", "en_US", inviteLabel: "Invite code", listsTitle: "Lists", bookingsTitle: "Bookings", tabs: ["Today", "Plan", "AI", "Money", "Lists"])
     }
     func testGerman() {
-        run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "KI-Concierge", "Kosten", "Listen"])
+        run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "KI", "Kosten", "Listen"])
     }
 
     /// UX 01: the Flights filter opens a flight form, and the saved flight is confirmed on the list.

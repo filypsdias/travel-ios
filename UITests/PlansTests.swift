@@ -121,7 +121,9 @@ final class PlansTests: XCTestCase {
     func testAskOffersPlans() {
         launch()
         openTrip()
-        tap("tripTab-ai", "The AI tab")
+        let ai = app.tripTabs.element(boundBy: 2)
+        XCTAssertTrue(ai.waitForExistence(timeout: 15), "The AI tab")
+        ai.tap()
         tap("aiAsk", "Ask")
         // Ask asks once whether the AI may be used, over the question field.
         let agree = app.buttons["aiConsentAgree"]

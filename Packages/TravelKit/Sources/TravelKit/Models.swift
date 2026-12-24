@@ -586,6 +586,8 @@ public struct BudgetData: Codable, Sendable {
     public var split: SplitInfo? = nil
     /// Booked plans that could be added as expenses.
     public var offers: [BudgetOffer]? = nil
+    /// The limit set for the whole trip; nil when there's only limits per category (their sum is then `totalBudget`).
+    public var overall: Double? = nil
 }
 
 public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {

@@ -115,7 +115,7 @@ struct MoneyLeftView: View {
                     }
                     ProgressView(value: min(1, max(0, pace.spent / pace.budget))).tint(over ? Theme.red : Theme.blue)
                     if !bad, let d = pace.perDay() { LabeledContent("Per day") { Text(Fmt.money(d)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
-                    if pace.toBuy > 0 { LabeledContent("Shopping list") { Text(Fmt.money(pace.toBuy)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
+                    if pace.toBuy > 0 { LabeledContent("Still to buy") { Text(Fmt.money(pace.toBuy)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
                     LabeledContent("Budget") { Text(Fmt.money(pace.budget)).fontWeight(.semibold).foregroundStyle(Theme.ink) }
                 }
                 .card(radius: Theme.rLg)

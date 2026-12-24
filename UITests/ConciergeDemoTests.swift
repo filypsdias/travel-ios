@@ -151,11 +151,14 @@ final class ConciergeDemoTests: XCTestCase {
         if lists.waitForExistence(timeout: 5) { lists.tap(); pause(1) }
         if tapWhenReady(app.segmentedControls["listPart"].buttons["Shopping"], timeout: 5) {
             XCTAssertTrue(app.buttons["list-All"].waitForExistence(timeout: 3), "Shopping")
+            app.unfold("aiSuggestions")
             pause(2.5)
             shot("c19-shopping")
+            app.swipeDown(velocity: .fast)
             if tapWhenReady(app.buttons["list-Grandma's list"], timeout: 3) { pause(2); shot("c20-grandmas-list") }
         }
         if tapWhenReady(app.segmentedControls["listPart"].buttons["Checklist"], timeout: 5) {
+            app.unfold("aiSuggestions")
             pause(2.5)
             shot("c21-checklist")
         }

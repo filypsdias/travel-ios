@@ -188,6 +188,15 @@ public actor DemoService: TravelService {
     public func deleteItem(_ id: Int) async throws { full.items.removeAll { $0.id == id } }
 
     public func budget(trip: Int) async throws -> BudgetData { demoBudget() }
+    /// Like the server: what isn't sent is no longer limited.
+    public func setBudget(trip: Int, _ body: Body) async throws -> BudgetData {
+        if withTrip(trip, { $0.trip.role }) == .viewer { throw APIError(status: 403, message: "Only the owner and editors can do this.") }
+        func limit(_ k: String) -> Double? { body[k]?.number.flatMap { $0 > 0 ? $0 : nil } }
+        for i in budgetData.categories.indices { budgetData.categories[i].budget = limit(budgetData.categories[i].id) }
+        budgetData.overall = limit("total")
+        budgetData.totalBudget = budgetData.overall ?? budgetData.categorySum
+        return demoBudget()
+    }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData {
         let m = try Self.money(body, full.exchange)
         var e = Expense(id: newId(), category: body["category"]?.string ?? "other", title: body["title"]?.string ?? "Expense", date: body["date"]?.string,
@@ -1000,7 +1009,8 @@ public enum DemoData {
                      BudgetCategory(id: "food", budget: 6_000, spent: 840), BudgetCategory(id: "shopping", budget: 3_000, spent: 135), BudgetCategory(id: "other", budget: nil, spent: 0)],
         totalBudget: 54_000, totalSpent: 42_505,
         expenses: [Expense(id: 80, category: "food", title: "Groceries · Publix", date: "2026-12-10", amount: 155, currency: "USD", payment: "card", brl: 840, notes: nil, createdByName: "Maria", createdBy: 2),
-                   Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex", createdBy: 1)])
+                   Expense(id: 81, category: "shopping", title: "Kids' rain ponchos", date: "2026-12-08", amount: 24, currency: "USD", payment: "card", brl: 135, notes: nil, createdByName: "Alex", createdBy: 1)],
+        overall: 54_000)
 }
 
 

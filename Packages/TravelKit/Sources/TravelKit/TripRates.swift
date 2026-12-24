@@ -73,7 +73,7 @@ extension TripFull {
 
 extension ShopItem {
     /// Its price times how many, or nil without a price.
-    func cost(or tripCurrency: String) -> CurrencySum? {
+    public func cost(or tripCurrency: String) -> CurrencySum? {
         guard let price, price > 0 else { return nil }
         return CurrencySum(currency: currency ?? tripCurrency, amount: price * Double(max(1, qty ?? 1)))
     }

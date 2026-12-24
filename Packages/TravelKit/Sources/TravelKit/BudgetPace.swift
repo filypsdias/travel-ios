@@ -24,6 +24,15 @@ public struct BudgetPace: Sendable, Equatable {
     public var step: Double { pow(10, max(0, floor(log10(max(scale, 20) / 20)))) }
     /// Where the slider ends. Bigger costs can still be typed.
     public var top: Double { max(step * 20, (scale * 1.25 / step).rounded(.up) * step) }
+    /// How far past the budget, 0 when it isn't.
+    public var over: Double { max(0, -left()) }
+    /// The drawing's two parts, spent and still to buy, as shares of the budget. Together never more than the whole bar:
+    /// the amounts beside it say how far over it is.
+    public var bar: (spent: Double, toBuy: Double) {
+        guard isSet else { return (0, 0) }
+        let s = min(1, max(0, spent / budget))
+        return (s, min(1 - s, max(0, toBuy / budget)))
+    }
     private var scale: Double { max(left(), budget / 4) }
 }
 
@@ -38,3 +47,39 @@ public struct CostTest: Codable, Sendable, Hashable, Identifiable {
 
 /// A booked plan with a price that isn't an expense yet. Only counted here, so its details aren't read.
 public struct BudgetOffer: Codable, Sendable, Hashable { public var id: Int }
+
+extension BudgetData {
+    public var categorySum: Double { categories.reduce(0) { $0 + ($1.budget ?? 0) } }
+    /// The limit for the whole trip, when somebody set one. A server that doesn't say which it is sends only the total:
+    /// then it's a limit of its own unless it's just the categories added up.
+    public var tripLimit: Double? {
+        if let overall { return overall > 0 ? overall : nil }
+        guard let t = totalBudget, t > 0, categorySum == 0 || abs(t - categorySum) >= 0.005 else { return nil }
+        return t
+    }
+    /// Only limits per category: their sum is what the trip counts with.
+    public var categoriesOnly: Bool { tripLimit == nil && categorySum > 0 }
+    /// What to send to change the whole trip's limit. The server keeps only what it's sent, so every category's goes too.
+    public func limits(total: Double) -> Body {
+        var body: Body = ["total": .number(total)]
+        for c in categories { if let b = c.budget, b > 0 { body[c.id] = .number(b) } }
+        return body
+    }
+}
+
+/// The trip's limit as it's being typed. Nothing is saved until the person says so.
+public struct BudgetDraft: Sendable, Equatable {
+    public var text: String
+    /// The categories' sum, when it's what supplies the total now; the field then starts empty, so it isn't replaced by accident.
+    public let fromCategories: Double?
+    public init(_ b: BudgetData?) {
+        text = Amount.input(b?.tripLimit)
+        fromCategories = b.flatMap { $0.categoriesOnly ? $0.categorySum : nil }
+    }
+    /// What can be saved: an amount of at least a cent.
+    public var total: Double? { Amount.parse(text).flatMap { $0 >= 0.01 && $0.isFinite ? $0 : nil } }
+    /// Something is typed and it isn't an amount to save.
+    public var invalid: Bool { !text.trimmingCharacters(in: .whitespaces).isEmpty && total == nil }
+    /// What the preview counts with: the amount typed, or the categories' sum while nothing is.
+    public var preview: Double? { total ?? (invalid ? nil : fromCategories) }
+}

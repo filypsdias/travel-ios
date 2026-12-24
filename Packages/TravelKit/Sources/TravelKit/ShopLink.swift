@@ -20,6 +20,13 @@ public struct ShopLink: Codable, Sendable, Hashable {
     }
 }
 
+extension ShopItem {
+    /// Its price times how many, in the trip's currency; nil without a price or a rate.
+    public func cost(in rates: TripRates) -> Double? { cost(or: rates.to).flatMap { rates.convert($0.amount, from: $0.currency) } }
+    /// Without a price it counts for nothing, so its row says so.
+    public var isPriced: Bool { (price ?? 0) > 0 }
+}
+
 /// What's still to buy, and the money to set aside for it in the trip's currency.
 public struct ToBuy: Sendable, Equatable {
     public var count = 0

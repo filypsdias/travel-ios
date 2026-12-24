@@ -69,7 +69,7 @@ struct BookingsView: View {
             .screenBackground()
             .navigationTitle("Bookings")
             .navigationBarTitleDisplayMode(.inline)
-            .tripToolbar(when: model.canEdit, id: "addPlan") { add(full) }
+            .tripToolbar(when: model.canEdit, id: "addPlan", label: "Add plan") { add(full) }
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(item: $newPlan) { new in
