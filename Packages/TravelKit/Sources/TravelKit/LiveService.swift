@@ -364,6 +364,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
     static let caps: JSON = .array([.string("mustsee")])
 
     struct MustFound: Decodable { var places: [MustPlace] }
+    public func explore(_ query: ExploreQuery) async throws -> [ExploreIdea] {
+        let data = try await raw(request("POST", "/api/explore", body: try Coders.encoder.encode(query)))
+        return try Coders.decoder.decode(ExploreReply.self, from: data).ideas
+    }
     public func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] {
         try await write("POST", "/api/planner/mustsee/search", ["destination": .string(destination), "q": .string(query)], as: MustFound.self).places
     }

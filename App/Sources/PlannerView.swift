@@ -411,7 +411,17 @@ struct PlannerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
     @State private var model: PlannerModel
-    @State private var text = ""
+    @State private var ownText = ""
+    /// Set when Home pushes the planner: the composer's words are Home's, so they survive going back.
+    private let kept: Binding<String>?
+    private var text: String {
+        get { kept?.wrappedValue ?? ownText }
+        nonmutating set { if let kept { kept.wrappedValue = newValue } else { ownText = newValue } }
+    }
+    private var textBinding: Binding<String> { kept ?? $ownText }
+    private var pushed: Bool { kept != nil }
+    /// A starter tapped while something is already written: add it, or leave the draft alone.
+    @State private var starter: String?
     @State private var tab: Tab = .chat
     @State private var manual = false
     @State private var dayFilter: Int?
@@ -443,6 +453,14 @@ struct PlannerView: View {
     init(service: any TravelService, resume: Bool = false, created: @escaping (Int) -> Void) {
         self.service = service; self.created = created
         _model = State(initialValue: PlannerModel(service: service, resume: resume))
+        kept = nil
+    }
+
+    /// Pushed onto Home's stack with a chat and draft Home holds. Starters fill the composer; nothing sends itself.
+    init(service: any TravelService, model: PlannerModel, draftText: Binding<String>, created: @escaping (Int) -> Void) {
+        self.service = service; self.created = created
+        _model = State(initialValue: model)
+        kept = draftText
     }
 
     let ideas: [(icon: String, text: String, tint: Color)] = [
@@ -451,7 +469,10 @@ struct PlannerView: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        if pushed { screen.toolbar(.visible, for: .navigationBar) } else { NavigationStack { screen } }
+    }
+
+    private var screen: some View {
             Group {
                 if tab == .plan && model.hasDays { planView.transition(.move(edge: .trailing).combined(with: .opacity)) }
                 else { chatView.transition(.move(edge: .leading).combined(with: .opacity)) }
@@ -463,8 +484,10 @@ struct PlannerView: View {
             .navigationTitle(model.hasDays ? "" : "New trip")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("closePlanner")
+                if !pushed {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("closePlanner")
+                    }
                 }
                 if model.hasDays {
                     ToolbarItem(placement: .principal) {
@@ -509,7 +532,10 @@ struct PlannerView: View {
                 if phase == .active { model.resume() } else if phase == .background { model.pause() }
             }
             .onDisappear { model.pause() }
-        }
+            .confirmationDialog("You already have a draft.", isPresented: Binding(get: { starter != nil }, set: { if !$0 { starter = nil } }), titleVisibility: .visible) {
+                Button("Add to draft") { if let s = starter { text = "\(text) \(s)"; focused = true } }
+                Button("Cancel", role: .cancel) {}
+            }
     }
 
     // MARK: Chat
@@ -661,7 +687,7 @@ struct PlannerView: View {
                 .padding(.top, 6).padding(.horizontal, 4)
             VStack(spacing: 8) {
                 ForEach(ideas, id: \.text) { idea in
-                    Button { send(idea.text) } label: {
+                    Button { suggest(idea.text) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: idea.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(idea.tint)
                                 .frame(width: 34, height: 34).background(idea.tint.opacity(0.14), in: .circle)
@@ -697,7 +723,7 @@ struct PlannerView: View {
     }
 
     func shortcut(_ icon: String, _ title: String, _ detail: String, _ colors: [Color], ask: String) -> some View {
-        Button { send(ask) } label: {
+        Button { suggest(ask) } label: {
             tile(icon: icon, title: title, detail: detail)
                 .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 28))
         }
@@ -852,7 +878,7 @@ struct PlannerView: View {
 
     var inputBar: some View {
         HStack(spacing: 10) {
-            TextField(model.messages.isEmpty ? "New York, Orlando, Lisbon…" : "Reply", text: $text, axis: .vertical)
+            TextField(model.messages.isEmpty ? "New York, Orlando, Lisbon…" : "Reply", text: textBinding, axis: .vertical)
                 .lineLimit(1...4)
                 .focused($focused)
                 .submitLabel(.send)
@@ -870,6 +896,12 @@ struct PlannerView: View {
         }
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
         .padding(.horizontal, 12).padding(.bottom, 8)
+    }
+
+    /// A ready-made line: from Home it waits in the composer to be edited.
+    func suggest(_ s: String) {
+        guard pushed else { send(s); return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { text = s; focused = true } else { starter = s }
     }
 
     func send(_ s: String) {

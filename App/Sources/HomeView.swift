@@ -39,6 +39,13 @@ struct HomeView: View {
     @State private var inbox: InboxSheet?
     /// Where a notification's Open in trip lands in the trip it opens.
     @State private var openAt: TripDestination?
+    /// Pushed from the two rows under the wallet. Their state stays here, so coming back restores it.
+    @State private var route: HomeRoute?
+    @State private var planner: PlannerModel?
+    @State private var plannerText = ""
+    /// The pushed chat made its trip, so the next tap starts a new one (cleared then, not while it slides away).
+    @State private var plannerDone = false
+    @State private var explore: ExploreModel?
     @Environment(\.scenePhase) private var phase
     @State private var away = false
 
@@ -68,11 +75,25 @@ struct HomeView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(item: $route) { r in
+                switch r {
+                case .plan:
+                    if let planner {
+                        PlannerView(service: service, model: planner, draftText: $plannerText) { id in
+                            plannerDone = true
+                            opened(id, created: true)
+                        }
+                    }
+                case .explore:
+                    if let explore { ExploreView(model: explore) }
+                }
+            }
             .task { await load() }
             // UX 09C: a tapped invite link opens the preview; joining still takes its own tap.
             .onChange(of: app.pendingJoin, initial: true) { _, code in
                 guard let code else { return }
                 app.pendingJoin = nil
+                route = nil
                 open = nil; pulled = nil; menu = false
                 linkCode = code
                 joining = true
@@ -88,6 +109,7 @@ struct HomeView: View {
                 guard let route else { return }
                 PushCenter.shared.route = nil
                 menu = false
+                self.route = nil
                 switch route {
                 case .trip(let id):
                     if open?.id == id { return }
@@ -209,6 +231,7 @@ struct HomeView: View {
                             .redacted(reason: .placeholder)
                     } else if ordered.isEmpty {
                         VStack(spacing: 0) {
+                            newTripRows.padding(.bottom, 14)
                             VStack(alignment: .leading, spacing: 9) {
                                 Text("Where to next?").font(.system(size: 22, weight: .heavy)).foregroundStyle(Theme.ink)
                                     .accessibilityAddTraits(.isHeader)
@@ -240,6 +263,12 @@ struct HomeView: View {
                     .accessibilityIdentifier("findTrip")
                 }
 
+                if loaded && !ordered.isEmpty {
+                    Text("Tap a pass to pull it out").font(.system(size: 12)).foregroundStyle(Wallet.label)
+                        .frame(maxWidth: .infinity).padding(.top, 14)
+                }
+                if loaded && !ordered.isEmpty { newTripRows.padding(.top, 18) }
+
                 if !followed.isEmpty {
                     Text("Shared with you").textCase(.uppercase)
                         .font(.system(size: 12.5, weight: .semibold)).tracking(0.7).foregroundStyle(Theme.muted)
@@ -248,16 +277,51 @@ struct HomeView: View {
                         ForEach(followed) { t in SharedTripCard(trip: t) { following = t } }
                     }
                 }
-                if loaded && !ordered.isEmpty {
-                    Text("Tap a pass to pull it out").font(.system(size: 12)).foregroundStyle(Wallet.label)
-                        .frame(maxWidth: .infinity).padding(.top, 14)
-                }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
         .refreshable { await load() }
+    }
+
+    /// Explore flights and Plan a trip with AI, right by the wallet.
+    var newTripRows: some View {
+        VStack(spacing: 0) {
+            newTripRow("airplane", "Explore flights", "Even without dates or a destination", Theme.blue, "homeExplore") {
+                if explore == nil { explore = ExploreModel(service: service) }
+                route = .explore
+            }
+            Divider().padding(.leading, 74)
+            newTripRow("bubble.left", "Plan a trip with AI", "Start a conversation", Color(hex: 0x6041BD), "homePlan") {
+                if planner == nil || plannerDone { planner = PlannerModel(service: service); plannerText = ""; plannerDone = false }
+                route = .plan
+            }
+        }
+        .background(.white, in: .rect(cornerRadius: 22))
+    }
+
+    func newTripRow(_ symbol: String, _ title: LocalizedStringKey, _ hint: LocalizedStringKey, _ tint: Color, _ id: String, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).foregroundStyle(tint)
+                    .frame(width: 44, height: 44).background(tint.opacity(0.12), in: .rect(cornerRadius: 12))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Text(hint).font(.subheadline).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .frame(minHeight: 74)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier(id)
     }
 
     /// Two or more trips on today's date: each with its dates and whose it is, so the wrong itinerary isn't opened by habit.
@@ -402,6 +466,7 @@ struct HomeView: View {
 }
 
 enum StartChoice { case manual, ai, join }
+enum HomeRoute: Hashable { case plan, explore }
 
 /// The three ways to start, side by side: own bookings, an AI draft, or someone else's code.
 struct StartChoices: View {

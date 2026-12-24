@@ -149,6 +149,8 @@ public protocol TravelService: Sendable {
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanReply
     /// Make the trip from the draft (places become ideas); returns its id.
     /// `requestId` stays the same across retries of one draft, so the server makes the trip only once.
+    /// Destination ideas from an origin (travel#242). No fares are searched.
+    func explore(_ query: ExploreQuery) async throws -> [ExploreIdea]
     func plannerCreate(draft: PlanDraft, requestId: String) async throws -> Int
     /// The same turn as a job on the server (travel #120): returns at once, still running or already done.
     /// Drafting keeps going if the app leaves or loses its connection; `plannerJob` picks it up again.
@@ -368,6 +370,7 @@ public extension TravelService {
         let r = try await plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit)
         return PlanJob(job: "local", status: "done", result: r)
     }
+    func explore(_ query: ExploreQuery) async throws -> [ExploreIdea] { throw APIError(status: 404, message: "Not found") }
     func plannerJob(_ id: String) async throws -> PlanJob { throw APIError(status: 404, message: "Not found") }
     func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] { [] }
     func setLanguage(_ code: String) async throws {}
