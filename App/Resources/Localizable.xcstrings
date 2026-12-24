@@ -77233,6 +77233,72 @@
         }
       }
     },
+    "If you import or share a social post, we also send its caption, who posted it, any tagged place, its cover picture, anything you type about it, and the names, destinations and dates of your trips that aren't over." : {
+      "comment" : "AI consent: what a social post sends",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you import or share a social post, we also send its caption, who posted it, any tagged place, its cover picture, anything you type about it, and the names, destinations and dates of your trips that aren't over."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você importar ou compartilhar um post de rede social, também enviamos a legenda, quem publicou, o local marcado, se houver, a imagem de capa, o que você escrever sobre o post e os nomes, destinos e datas das suas viagens que ainda não terminaram."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importar ou partilhar uma publicação de uma rede social, também enviamos a legenda, quem publicou, o local identificado, se houver, a imagem de capa, o que escrever sobre a publicação e os nomes, destinos e datas das suas viagens que ainda não terminaram."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si importas o compartes una publicación de redes sociales, también enviamos su texto, quién la publicó, el lugar etiquetado, si lo hay, su imagen de portada, lo que escribas sobre ella y los nombres, destinos y fechas de tus viajes que no han terminado."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si importas o compartes una publicación de redes sociales, también enviamos su texto, quién la ha publicado, el lugar etiquetado, si lo hay, su imagen de portada, lo que escribas sobre ella y los nombres, destinos y fechas de tus viajes que no han terminado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous importez ou partagez une publication d’un réseau social, nous envoyons aussi sa légende, son auteur, le lieu identifié le cas échéant, son image de couverture, ce que vous écrivez à son sujet, ainsi que les noms, destinations et dates de vos voyages qui ne sont pas terminés."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn Sie einen Social-Media-Beitrag importieren oder teilen, senden wir auch seinen Text, wer ihn veröffentlicht hat, einen gegebenenfalls markierten Ort, das Titelbild, was Sie selbst dazu eingeben sowie Namen, Ziele und Daten Ihrer noch nicht beendeten Reisen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importi o condividi un post dai social, inviamo anche la didascalia, chi lo ha pubblicato, l'eventuale luogo taggato, l'immagine di copertina, ciò che scrivi sul post e i nomi, le destinazioni e le date dei tuoi viaggi non ancora conclusi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SNSの投稿を読み込んだり共有したりする場合は、投稿の本文、投稿者、タグ付けされた場所（ある場合）、カバー画像、あなたが投稿について入力した内容、まだ終わっていない旅行の名前・目的地・日付も送信します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您导入或分享社交媒体帖子，我们还会发送帖子的文字说明、发布者、标记的地点（如有）、封面图片、您输入的相关内容，以及您尚未结束的旅行的名称、目的地和日期。"
+          }
+        }
+      }
+    },
     "When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read." : {
       "comment" : "AI consent and Account → AI features",
       "extractionState" : "manual",

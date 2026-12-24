@@ -76,7 +76,7 @@ struct AIFeaturesSection: View {
     var body: some View {
         Section {
             Toggle(isOn: Binding(get: { user?.aiConsent == true }, set: { on in
-                if on { Task { await set(true) } } else { confirmOff = true }
+                if on { Task { if await AIConsentPrompt.ask() { await set(true) } } } else { confirmOff = true }
             })) {
                 Label("AI features", systemImage: "sparkles")
             }
