@@ -185,9 +185,9 @@ final class AppModel {
         })
     }
 
-    func startDemo(manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false, concierge: Bool = false) {
+    func startDemo(manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false, concierge: Bool = false, flightPrices: Bool = false, pricesDown: Bool = false) {
         introSeen = true
-        service = DemoService(manyTrips: manyTrips, plans: plans, priceWatch: priceWatch, guestTrips: guestTrips, moneyAlerts: moneyAlerts, closures: closures, suggestions: suggestions, concierge: concierge)
+        service = DemoService(manyTrips: manyTrips, plans: plans, priceWatch: priceWatch, guestTrips: guestTrips, moneyAlerts: moneyAlerts, closures: closures, suggestions: suggestions, concierge: concierge, flightPrices: flightPrices, pricesDown: pricesDown)
         userName = "Alex"
     }
 
