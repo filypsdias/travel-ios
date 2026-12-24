@@ -476,6 +476,8 @@ public struct TripFull: Codable, Sendable {
     public var plan: TripPlan? = nil
     /// Rest times and the plans that overlap them (Family.swift); nil from a server without them.
     public var family: FamilyTimes? = nil
+    /// Every currency's rate into the trip's (TripRates.swift); nil from a server without it. Read `exchange` instead.
+    public var rates: TripRates? = nil
 }
 
 // MARK: Sharing

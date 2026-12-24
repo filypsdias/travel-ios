@@ -317,7 +317,7 @@ struct ShoppingView: View {
         }
         .animation(Theme.spring, value: all)
         .refreshable { await model.refresh() }
-        .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
+        .tripToolbar(id: "addShopping") { adding = true }
         .sheet(isPresented: $adding) { ShopForm(listId: listFilter == 0 ? nil : listFilter).environment(model) }
         .alert("New list", isPresented: $naming) {
             TextField("Grandma's list", text: $newList).accessibilityIdentifier("listName")

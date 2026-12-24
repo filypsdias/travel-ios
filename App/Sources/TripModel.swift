@@ -8,6 +8,8 @@ final class TripModel {
     let service: any TravelService
     var full: TripFull?
     var budget: BudgetData?
+    /// What the shopping list still needs, from the list on screen, so a change there shows in Money at once.
+    var toBuy: ToBuy { full?.toBuy ?? ToBuy([], rates: TripRates(to: Fmt.currency)) }
     var error: String?
     var loading = false
     var chat: [ChatMessage] = []

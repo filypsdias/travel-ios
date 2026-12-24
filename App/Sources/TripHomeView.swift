@@ -282,8 +282,8 @@ struct ListsView: View {
     var body: some View {
         Group {
             switch part {
-            case .checklist: ChecklistView(list: .todo).id(ListPart.checklist)
-            case .packing: ChecklistView(list: .packing).id(ListPart.packing)
+            case .checklist: ChecklistView(list: .todo).id(ListPart.checklist).tripToolbar()
+            case .packing: ChecklistView(list: .packing).id(ListPart.packing).tripToolbar()
             case .shopping: ShoppingView()
             }
         }

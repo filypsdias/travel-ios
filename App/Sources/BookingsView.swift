@@ -69,11 +69,7 @@ struct BookingsView: View {
             .screenBackground()
             .navigationTitle("Bookings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if model.canEdit {
-                    ToolbarItem(placement: .topBarTrailing) { Button { add(full) } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan") }
-                }
-            }
+            .tripToolbar(when: model.canEdit, id: "addPlan") { add(full) }
             .refreshable { await model.load() }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(item: $newPlan) { new in
@@ -137,16 +133,14 @@ struct BookingsView: View {
 
     func summary(_ full: TripFull) -> some View {
         let booked = full.bookings.filter { $0.status == .booked }
-        // In the trip's currency (QA B6): its own prices as they are, dollars on a real trip at today's rate.
-        let cur = full.trip.currency ?? Fmt.currency
-        let total = booked.reduce(0.0) { t, i in
-            let c = i.currency ?? cur, p = i.price ?? 0
-            return t + (c == cur ? p : c == "USD" && cur == "BRL" ? p * (full.fx?.rate ?? 0) : 0)
-        }
+        // In the trip's currency (QA B6), at today's rates; a price without a rate is named, never dropped in silence.
+        let rates = full.exchange
+        let total = rates.total(booked.compactMap { i in i.price.map { CurrencySum(currency: i.currency ?? rates.to, amount: $0) } }, iof: false)
         return HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(booked.count) of \(full.bookings.count) booked").font(Theme.title).foregroundStyle(Theme.ink)
-                Text("Booked total ≈ \(Fmt.money(total))").font(Theme.small).foregroundStyle(Theme.muted)
+                Text("Booked total ≈ \(Fmt.money(total.amount))").font(Theme.small).foregroundStyle(Theme.muted)
+                NotCounted(sums: total.unconverted)
             }
             Spacer()
             Gauge(value: Double(booked.count), in: 0...Double(max(1, full.bookings.count))) { EmptyView() }
@@ -287,8 +281,8 @@ struct BookingDetail: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let p = item.price {
                     Text(Fmt.money(p, item.currency)).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
-                    if item.currency == "USD", let rate = model.full?.fx?.rate {
-                        Text("≈ \(Fmt.money(p * rate)) at \(Fmt.money(rate))").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    if let c = item.currency, let x = model.full?.exchange, c != x.to, let rate = x.rate(c), let v = x.convert(p, from: c, iof: false) {
+                        Text("≈ \(Fmt.money(v)) at \(Fmt.money(rate))").font(.system(size: 12)).foregroundStyle(Theme.muted)
                     }
                 } else {
                     Text(item.status.label).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)

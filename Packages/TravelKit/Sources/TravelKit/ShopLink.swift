@@ -20,29 +20,23 @@ public struct ShopLink: Codable, Sendable, Hashable {
     }
 }
 
-/// What's still to buy, with the money to set aside for it. Money keeps each currency apart: nothing is converted.
+/// What's still to buy, and the money to set aside for it in the trip's currency.
 public struct ToBuy: Sendable, Equatable {
-    public struct Sum: Sendable, Equatable, Identifiable {
-        public var currency: String
-        public var amount: Double
-        public var id: String { currency }
-    }
     public var count = 0
     /// The things without a price, left out of the sums.
     public var unpriced = 0
-    /// The trip's own currency first, then the others by name.
-    public var sums: [Sum] = []
+    /// In the trip's currency, without what's in `unconverted`.
+    public var total = 0.0
+    /// No rate for these right now, so they aren't in `total`.
+    public var unconverted: [CurrencySum] = []
 
     /// Suggestions, bought things and private ones stay out, as they do from the trip's budget.
-    public init(_ items: [ShopItem], tripCurrency: String) {
-        var by: [String: Double] = [:]
-        for i in items where i.counts && !i.bought && !i.isPrivate {
-            count += 1
-            guard let p = i.price, p > 0 else { unpriced += 1; continue }
-            by[i.currency ?? tripCurrency, default: 0] += p * Double(max(1, i.qty ?? 1))
-        }
-        sums = by.map { Sum(currency: $0.key, amount: $0.value) }
-            .sorted { ($0.currency == tripCurrency ? 0 : 1, $0.currency) < ($1.currency == tripCurrency ? 0 : 1, $1.currency) }
+    public init(_ items: [ShopItem], rates: TripRates) {
+        let open = items.filter { $0.counts && !$0.bought && !$0.isPrivate }
+        let costs = open.compactMap { $0.cost(or: rates.to) }
+        let t = rates.total(costs)
+        count = open.count; unpriced = open.count - costs.count
+        total = t.amount; unconverted = t.unconverted
     }
 }
 

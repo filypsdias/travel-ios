@@ -71,13 +71,7 @@ struct DaysView: View {
             .screenBackground()
             .navigationTitle(day.isEmpty ? String(localized: "Days") : day.hasPrefix("#") ? String(localized: "Day \(dayIndex(full, day))") : Fmt.longDate(day))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if model.canEdit {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { newPlan = NewPlan(date: day) } label: { Image(systemName: "plus") }.accessibilityIdentifier("addPlan")
-                    }
-                }
-            }
+            .tripToolbar(when: model.canEdit, id: "addPlan") { newPlan = NewPlan(date: day) }
             .onAppear { if !full.planDays.contains(day) { day = full.currentDay() ?? full.planDays.first ?? "" } }
             .onChange(of: model.showDay, initial: true) { _, d in
                 guard let d else { return }

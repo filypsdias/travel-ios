@@ -189,7 +189,7 @@ public actor DemoService: TravelService {
 
     public func budget(trip: Int) async throws -> BudgetData { demoBudget() }
     public func addExpense(trip: Int, _ body: Body) async throws -> BudgetData {
-        let m = Self.money(body, rate: full.fx?.rate ?? 5.4)
+        let m = try Self.money(body, full.exchange)
         var e = Expense(id: newId(), category: body["category"]?.string ?? "other", title: body["title"]?.string ?? "Expense", date: body["date"]?.string,
                         amount: m.amount, currency: m.currency, payment: body["payment"]?.string, brl: m.total, notes: nil, createdByName: "Alex", createdBy: 1)
         Self.splitting(&e, body)
@@ -978,7 +978,8 @@ public enum DemoData {
                        Member(id: 3, email: "grandma@example.com", name: "Rosa", role: .viewer, hasPassword: false, picture: DemoData.picture(3, "Rosa"))]
         return TripFull(trip: t, members: members, items: items, photos: photos, travellers: travellers, tasks: tasks, shopping: shopping, passes: [pass, pass2],
                         fx: FX(rate: 5.42, quoted: "2026-12-14"),
-                        invites: [SentInvite(id: 501, userId: 5, email: "bruno@example.com", name: "Bruno", role: .editor, createdAt: nil)])
+                        invites: [SentInvite(id: 501, userId: 5, email: "bruno@example.com", name: "Bruno", role: .editor, createdAt: nil)],
+                        rates: rates)
     }
 
     /// Bundled covers dressed up as Wikimedia Commons results. "asset:" paths are drawn from the app's own images.

@@ -952,6 +952,36 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Build 151: where a tab has both, the (+) is the rightmost button and Trip is to its left.
+    func testAddIsRightOfTrip() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        func check(_ id: String, _ name: String) {
+            let add = app.buttons[id].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 8), "\(name): the (+)")
+            XCTAssertTrue(app.tripButton.waitForExistence(timeout: 5), "\(name): Trip")
+            pause(0.8)
+            XCTAssertGreaterThanOrEqual(add.frame.minX, app.tripButton.frame.maxX, "\(name): (+) is right of Trip")
+            shot("180-add-\(name)")
+        }
+        XCTAssertTrue(app.tripTabs.element(boundBy: 1).waitForExistence(timeout: 15), "The tabs")
+        app.tripTabs.element(boundBy: 1).tap()
+        check("addPlan", "days")
+        app.segmentedControls.buttons["Bookings"].firstMatch.tap()
+        check("addPlan", "bookings")
+        app.tripTabs.element(boundBy: 3).tap()
+        check("addExpense", "money")
+        app.tripTabs.element(boundBy: 4).tap()
+        app.segmentedControls.buttons["Shopping"].firstMatch.tap()
+        check("addShopping", "shopping")
+        app.terminate()
+    }
+
     func testFeedback148() { feedback148("en", "en_US") }
     func testFeedback148German() { feedback148("de", "de_DE") }
 

@@ -67,7 +67,7 @@ private struct FreshBudget<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let b = model.budget {
-                    let pace = BudgetPace(b, start: model.trip?.startDate, end: model.trip?.endDate)
+                    let pace = BudgetPace(b, start: model.trip?.startDate, end: model.trip?.endDate, toBuy: model.toBuy.total)
                     if !pace.isSet { unset }
                     content(b, pace)
                 } else if tried {
@@ -103,7 +103,7 @@ struct MoneyLeftView: View {
     var openMoney: () -> Void
     var body: some View {
         FreshBudget(openMoney: openMoney) { b, pace in
-            let left = pace.left(), bad = left < 0
+            let left = pace.left(), bad = left < 0, over = pace.spent > pace.budget
             if pace.isSet {
                 BigAmount(label: bad ? Text("Over the budget by") : pace.days.map { Text("Available for \($0) days") } ?? Text("Left in the budget"), value: left, bad: bad)
                     .accessibilityIdentifier("moneyLeft")
@@ -111,13 +111,15 @@ struct MoneyLeftView: View {
                     HStack {
                         Text("\(Fmt.money(pace.spent)) spent").fontWeight(.semibold).foregroundStyle(Theme.ink)
                         Spacer()
-                        Text(pace.spent / pace.budget, format: .percent.precision(.fractionLength(0)).locale(Fmt.locale)).fontWeight(.semibold).foregroundStyle(bad ? Theme.red : Theme.blue)
+                        Text(pace.spent / pace.budget, format: .percent.precision(.fractionLength(0)).locale(Fmt.locale)).fontWeight(.semibold).foregroundStyle(over ? Theme.red : Theme.blue)
                     }
-                    ProgressView(value: min(1, max(0, pace.spent / pace.budget))).tint(bad ? Theme.red : Theme.blue)
+                    ProgressView(value: min(1, max(0, pace.spent / pace.budget))).tint(over ? Theme.red : Theme.blue)
                     if !bad, let d = pace.perDay() { LabeledContent("Per day") { Text(Fmt.money(d)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
+                    if pace.toBuy > 0 { LabeledContent("Shopping list") { Text(Fmt.money(pace.toBuy)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
                     LabeledContent("Budget") { Text(Fmt.money(pace.budget)).fontWeight(.semibold).foregroundStyle(Theme.ink) }
                 }
                 .card(radius: Theme.rLg)
+                NotCounted(sums: model.toBuy.unconverted)
             }
             if pace.ended { note(Text("The trip is over, so there's no amount per day.")) }
             if let n = b.offers?.count, n > 0 { note(Text("\(n) booked plans aren't in the expenses yet, so they're not taken off.")) }

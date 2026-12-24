@@ -4,19 +4,21 @@ import Foundation
 public struct BudgetPace: Sendable, Equatable {
     public var budget: Double
     public var spent: Double
+    /// What the shopping list still needs, in the trip's currency: it isn't spent yet, but it's no longer free.
+    public var toBuy: Double
     /// Days what's left has to last: the whole trip before it starts, the rest of it (today included) during, nil after or without dates.
     public var days: Int?
     public var ended: Bool
 
-    public init(_ b: BudgetData, start: String?, end: String?, today: String = Fmt.today()) {
-        budget = b.totalBudget ?? 0; spent = b.totalSpent ?? 0
+    public init(_ b: BudgetData, start: String?, end: String?, today: String = Fmt.today(), toBuy: Double = 0) {
+        budget = b.totalBudget ?? 0; spent = b.totalSpent ?? 0; self.toBuy = toBuy
         ended = false
         guard let start, let end, !start.isEmpty, !end.isEmpty else { return }
         ended = today > end
         if !ended { let n = Fmt.days(from: max(today, start), to: end).count; days = n > 0 ? n : nil }
     }
     public var isSet: Bool { budget > 0 }
-    public func left(after cost: Double = 0) -> Double { ((budget - spent - cost) * 100).rounded() / 100 }
+    public func left(after cost: Double = 0) -> Double { ((budget - spent - toBuy - cost) * 100).rounded() / 100 }
     public func perDay(after cost: Double = 0) -> Double? { days.map { max(0, left(after: cost)) / Double($0) } }
     /// A round step for trying costs out: 10 when about 1,200 is left, 1,000 when it's 150,000 yen.
     public var step: Double { pow(10, max(0, floor(log10(max(scale, 20) / 20)))) }

@@ -87,20 +87,13 @@ private struct BarPress: ButtonStyle {
 }
 
 /// Trip (people, documents, photos, notes, settings), at the top of every tab.
-private struct TripButton: ViewModifier {
+private struct TripButton: View {
     @Environment(TripModel.self) private var model
     @Environment(\.dynamicTypeSize) private var type
     var narrow: Bool
     var open: () -> Void
 
-    func body(content: Content) -> some View {
-        content.toolbar {
-            ToolbarItem(placement: .topBarTrailing) { button }
-                .sharedBackgroundVisibility(.hidden)
-        }
-    }
-
-    private var button: some View {
+    var body: some View {
         let title = String(localized: "tab.trip", defaultValue: "Trip", comment: "Trip tab bar: people, documents, photos, notes, settings")
         let warnings = model.full?.warningCount ?? 0
         let small = narrow || type.isAccessibilitySize
@@ -125,6 +118,44 @@ private struct TripButton: ViewModifier {
     }
 }
 
+/// Opens Trip from a tab's first screen. TripView sets it for the tabs; `tripToolbar` draws it.
+struct TripBarItem: Sendable {
+    var narrow: Bool
+    var open: @MainActor @Sendable () -> Void
+}
+private struct TripBarItemKey: EnvironmentKey { static let defaultValue: TripBarItem? = nil }
+extension EnvironmentValues {
+    var tripBarItem: TripBarItem? {
+        get { self[TripBarItemKey.self] }
+        set { self[TripBarItemKey.self] = newValue }
+    }
+}
+
+/// A tab's top corner. Trip and the screen's own (+) are declared here together, in this order: added by two separate
+/// toolbars, Trip came out to the right of the (+).
+private struct TripToolbar<Add: View>: ViewModifier {
+    @Environment(\.tripBarItem) private var trip
+    var hasAdd: Bool
+    @ViewBuilder var add: Add
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if let trip {
+                ToolbarItem(placement: .topBarTrailing) { TripButton(narrow: trip.narrow, open: trip.open) }
+                    .sharedBackgroundVisibility(.hidden)
+            }
+            if hasAdd { ToolbarItem(placement: .topBarTrailing) { add } }
+        }
+    }
+}
+
 extension View {
-    func tripButton(narrow: Bool, open: @escaping () -> Void) -> some View { modifier(TripButton(narrow: narrow, open: open)) }
+    /// Trip alone, on the tabs without a (+).
+    func tripToolbar() -> some View { modifier(TripToolbar(hasAdd: false) { EmptyView() }) }
+    /// Trip, then the (+), which is always the rightmost. `when` is false for people who can't add here.
+    func tripToolbar(when: Bool = true, id: String, add: @escaping () -> Void) -> some View {
+        modifier(TripToolbar(hasAdd: when) {
+            Button(action: add) { Image(systemName: "plus") }.accessibilityIdentifier(id)
+        })
+    }
 }

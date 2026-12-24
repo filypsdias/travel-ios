@@ -44,12 +44,13 @@ struct TripView: View {
             if model.full != nil {
                 VStack(spacing: 0) {
                     TabView(selection: $tab) {
-                        Tab(value: TripTab.today) { page { TodayView(go: go, close: close) } } label: { EmptyView() }
+                        Tab(value: TripTab.today) { page { TodayView(go: go, close: close).tripToolbar() } } label: { EmptyView() }
                         Tab(value: TripTab.plan) { page { PlanView(part: $planPart, openChecklist: { go(.checklist) }, day: $planDay) } } label: { EmptyView() }
                         Tab(value: TripTab.ai) {
                             NavigationStack(path: $aiPath) {
                                 AIHubView(path: $aiPath, ask: ask, openPacking: { go(.packing) })
-                                    .tripButton(narrow: narrow, open: openTrip)
+                                    .tripToolbar()
+                                    .environment(\.tripBarItem, tripBarItem)
                                     .hidesSystemTabBar()
                             }
                             .hidesSystemTabBar()
@@ -107,8 +108,10 @@ struct TripView: View {
 
     /// A tab's first screen: its own stack, Trip in the corner, and the system bar out of the way.
     private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
-        NavigationStack { content().tripButton(narrow: narrow, open: openTrip).hidesSystemTabBar() }.hidesSystemTabBar()
+        NavigationStack { content().environment(\.tripBarItem, tripBarItem).hidesSystemTabBar() }.hidesSystemTabBar()
     }
+
+    private var tripBarItem: TripBarItem { TripBarItem(narrow: narrow) { openTrip() } }
 
     private func openTrip() { tripPath = []; tripOpen = true }
 

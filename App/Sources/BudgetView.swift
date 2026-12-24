@@ -43,7 +43,7 @@ struct BudgetView: View {
                         ForEach(b.categories.filter { ($0.budget ?? 0) > 0 || $0.spent > 0 }) { c in category(c) }
                     }
                     .card(radius: Theme.rLg)
-                    toBuy(ToBuy(model.full?.shopping ?? [], tripCurrency: b.currency ?? Fmt.currency))
+                    toBuy(model.toBuy)
                     if model.money != nil {
                         Button { alerts = true } label: { MoneyAlertsEntry() }.buttonStyle(.press).accessibilityIdentifier("moneyAlerts")
                     }
@@ -73,7 +73,7 @@ struct BudgetView: View {
         .refreshable { await model.refresh(); await model.loadMoney() }
         .screenBackground()
         .navigationTitle("Budget")
-        .toolbar { if model.canEdit { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addExpense") } }
+        .tripToolbar(when: model.canEdit, id: "addExpense") { adding = true }
         .sheet(isPresented: $adding) { ExpenseForm(me: me).environment(model) }
         .sheet(item: $open) { e in ExpenseDetail(id: e.id, me: me).environment(model) }
         .sheet(isPresented: $settings) { SplitSettings().environment(model) }
@@ -83,7 +83,8 @@ struct BudgetView: View {
         .task { await model.loadBudget(); withAnimation(.smooth(duration: 1.1).delay(0.15)) { appeared = true } }
     }
 
-    /// The money the shopping list still needs, as on the web. It isn't spent yet, so it's apart from the ring.
+    /// The money the shopping list still needs, as on the web. It isn't spent yet, so it's apart from the ring's share,
+    /// but it's taken off what's left.
     @ViewBuilder func toBuy(_ t: ToBuy) -> some View {
         if t.count > 0 {
             Button(action: openShopping) {
@@ -92,11 +93,10 @@ struct BudgetView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Shopping list").font(Theme.title).foregroundStyle(Theme.ink)
                         Text("\(t.count) still to buy").font(Theme.small).foregroundStyle(Theme.muted)
+                        NotCounted(sums: t.unconverted)
                     }
                     Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        ForEach(t.sums) { Text(Fmt.money($0.amount, $0.currency)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink) }
-                    }
+                    if t.total > 0 { Text(Fmt.money(t.total)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink) }
                     Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
                 }
                 .contentShape(.rect)
@@ -137,7 +137,7 @@ struct BudgetView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Fmt.money(e.brl ?? e.amount)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(e.inTrip).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                 if e.currency != (b.currency ?? Fmt.currency) { Text(Fmt.money(e.amount, e.currency)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
             }
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
@@ -154,7 +154,8 @@ struct BudgetView: View {
     }
 
     func ring(_ b: BudgetData) -> some View {
-        let total = b.totalBudget ?? 0, spent = b.totalSpent ?? 0
+        let total = b.totalBudget ?? 0, spent = b.totalSpent ?? 0, toBuy = model.toBuy.total
+        let left = BudgetPace(b, start: nil, end: nil, toBuy: toBuy).left()
         let frac = total > 0 ? min(1.2, spent / total) : 0
         return HStack(spacing: 20) {
             ZStack {
@@ -169,7 +170,14 @@ struct BudgetView: View {
                 Text("Spent").font(Theme.small).foregroundStyle(Theme.muted)
                 Text(Fmt.money(spent)).font(Theme.display(24)).foregroundStyle(Theme.ink).minimumScaleFactor(0.7).lineLimit(1)
                 Text(total > 0 ? "of \(Fmt.money(total))" : "No budget set").font(Theme.small).foregroundStyle(Theme.muted)
-                if total > 0 { Text(spent <= total ? "\(Fmt.money(total - spent)) left" : "\(Fmt.money(spent - total)) over").font(.system(size: 14, weight: .semibold)).foregroundStyle(spent <= total ? Theme.green : Theme.red) }
+                if toBuy > 0 {
+                    Text(verbatim: "\(String(localized: "Shopping list")) · \(Fmt.money(toBuy))").font(Theme.small).foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("budgetShopping")
+                }
+                if total > 0 {
+                    Text(left >= 0 ? "\(Fmt.money(left)) left" : "\(Fmt.money(-left)) over").font(.system(size: 14, weight: .semibold)).foregroundStyle(left >= 0 ? Theme.green : Theme.red)
+                        .accessibilityIdentifier("budgetLeft")
+                }
             }
         }
         .card(radius: Theme.rLg, padding: 20)
@@ -194,6 +202,24 @@ struct BudgetView: View {
             .frame(height: 8)
         }
     }
+}
+
+/// Amounts left out of a total because their currency has no exchange rate right now. Nothing when there are none.
+struct NotCounted: View {
+    var sums: [CurrencySum]
+    var body: some View {
+        if !sums.isEmpty {
+            Text("Not counted, no exchange rate right now: \(sums.map { Fmt.money($0.amount, $0.currency) }.joined(separator: " + "))")
+                .font(Theme.small).foregroundStyle(Theme.red).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("notCounted")
+        }
+    }
+}
+
+extension Expense {
+    /// Its amount in the trip's currency; in its own when the server sent no converted one.
+    var inTrip: String { brl.map { Fmt.money($0) } ?? Fmt.money(amount, currency) }
 }
 
 /// A new expense, or an old one being changed. On a trip that splits its expenses: who paid and who shares it, with
@@ -223,7 +249,12 @@ struct ExpenseForm: View {
         _payment = State(initialValue: expense?.payment ?? "card")
         _date = State(initialValue: Fmt.date(expense?.date) ?? Date())
     }
-    /// The server adds 3.5% IOF to card and cash purchases in dollars.
+    /// Only currencies with a rate: an older server sends just the dollar's, on a trip in reais.
+    var currencies: [String] {
+        let known = model.full?.exchange.currencies ?? [Fmt.currency]
+        return known.contains(currency) ? known : known + [currency]
+    }
+    /// On a trip in reais the server adds 3.5% IOF to card and cash purchases in another currency.
     var hasIOF: Bool { payment != "other" }
 
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
@@ -242,7 +273,7 @@ struct ExpenseForm: View {
                     HStack {
                         TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
                             .accessibilityIdentifier("expenseAmount")
-                        CurrencyPicker(selection: $currency, only: Fmt.currency == "BRL" ? ["BRL", "USD"] : [Fmt.currency])
+                        CurrencyPicker(selection: $currency, only: currencies)
                     }
                     if !amount.trimmingCharacters(in: .whitespaces).isEmpty && value == nil {
                         Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("amountInvalid")
@@ -260,11 +291,11 @@ struct ExpenseForm: View {
                         .pickerStyle(.segmented).frame(width: 200)
                         .accessibilityIdentifier("expensePayment")
                     }
-                    if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
-                        if hasIOF {
-                            Text("≈ \(Fmt.money(a * r * 1.035)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
+                    if let x = model.full?.exchange, currency != x.to, let a = value, let v = x.convert(a, from: currency, iof: hasIOF) {
+                        if hasIOF, x.to == "BRL" {
+                            Text("≈ \(Fmt.money(v)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
                         } else {
-                            Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                            Text("≈ \(Fmt.money(v)) at today's rate").foregroundStyle(Theme.muted)
                         }
                     }
                 }
