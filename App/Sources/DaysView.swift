@@ -20,6 +20,12 @@ struct DaysView: View {
     @State private var moved: (day: String, undo: [PlanMove])?
     @State private var undoing = false
     @State private var finding = false
+    @State private var importing = false
+    /// The idea "View saved ideas" goes to, and the post it came from.
+    @State private var viewing: PostSaved?
+    @State private var importedFrom: (link: String, before: Set<Int>)?
+    @State private var focus: Int?
+    @AccessibilityFocusState private var spoken: Int?
     @Namespace private var chipNS
 
     var body: some View {
@@ -41,12 +47,26 @@ struct DaysView: View {
                             .accessibilityIdentifier("directions")
                         }
                     }
-                TabView(selection: $day) {
-                    ForEach(days, id: \.self) { d in
-                        dayPage(full, d).tag(d)
+                if days.isEmpty {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 12) {
+                                importEntry
+                                savedIdeas(full)
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 16)
+                        }
+                        .onChange(of: focus, initial: true) { _, id in show(id, proxy) }
                     }
+                } else {
+                    TabView(selection: $day) {
+                        ForEach(days, id: \.self) { d in
+                            dayPage(full, d).tag(d)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
             }
             .screenBackground()
             .navigationTitle(day.isEmpty ? String(localized: "Days") : day.hasPrefix("#") ? String(localized: "Day \(dayIndex(full, day))") : Fmt.longDate(day))
@@ -67,6 +87,18 @@ struct DaysView: View {
             // QA F-71: run again when a plan's pin arrives (the server places it a few seconds after saving).
             .task(id: pins(full)) {
                 if let f = model.full { await flyRoute(f) }
+            }
+            // "View saved ideas" on another trip opened this one: go to the idea it asked for.
+            .onAppear {
+                if let next = IdeaFocus.next, next.trip == model.id { IdeaFocus.next = nil; focusIdea(next.link, before: []) }
+            }
+            .sheet(isPresented: $importing, onDismiss: viewSaved) {
+                SocialImportView(service: model.service, trip: model.id) { link, saved in
+                    importedFrom = (link, Set(unscheduled(model.full).map(\.id)))
+                    viewing = saved
+                } changed: {
+                    Task { await model.load() }
+                }
             }
             .sheet(item: $openItem) { item in BookingDetail(item: item).environment(model) }
             .sheet(isPresented: $finding) { FindPlaceView(model: model, day: day) { d in finding = false; withAnimation(Theme.spring) { day = d } } }
@@ -172,7 +204,7 @@ struct DaysView: View {
     func dayPage(_ full: TripFull, _ d: String) -> some View {
         let items = full.items(on: d), clashes = full.conflicts(on: d)
         let index = dayIndex(full, d)
-        return ScrollView {
+        return ScrollViewReader { proxy in ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Day \(index)").font(Theme.display(24)).foregroundStyle(Theme.ink)
@@ -187,6 +219,7 @@ struct DaysView: View {
                 if let saved, saved.startDate == d { SavedNotice(text: "Saved on Day \(index)") }
                 if moved?.day == d { MovedNotice(busy: undoing) { undoMove() } }
                 if !clashes.isEmpty { RestWarning(conflicts: clashes, full: full, review: model.canEdit ? { reviewing = true } : nil) }
+                importEntry
                 if items.isEmpty {
                     EmptyState(symbol: "sun.horizon.fill", title: "A free day", text: "Nothing planned yet. Tap + to add a plan, or ask AI for ideas.")
                     if model.canEdit {
@@ -225,6 +258,59 @@ struct DaysView: View {
             .padding(.bottom, 32)
         }
         .refreshable { await model.refresh() }
+        // Also when this page becomes the shown one: the day may be picked after the idea is asked for.
+        .onChange(of: "\(focus ?? 0) \(d == day)", initial: true) { if d == day { show(focus, proxy) } }
+        }
+    }
+
+    @ViewBuilder
+    var importEntry: some View {
+        if model.canEdit, SocialImportSwitch.on {
+            Button { importing = true } label: {
+                Label("Import from social media", systemImage: "link")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.blue)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .padding(.horizontal, 12)
+                    .background(Theme.soft, in: .capsule)
+            }
+            .buttonStyle(.press)
+            .accessibilityIdentifier("socialImport")
+        }
+    }
+
+    func unscheduled(_ full: TripFull?) -> [Item] {
+        (full?.items ?? []).filter { $0.status == .idea && $0.startDate == nil && $0.day == nil && $0.kind != .note }
+    }
+
+    /// After the import sheet closes with "View saved ideas".
+    func viewSaved() {
+        guard let saved = viewing, let from = importedFrom else { return }
+        viewing = nil
+        importedFrom = nil
+        if saved.tripId == model.id {
+            Task { await model.load(); focusIdea(from.link, before: from.before) }
+        } else {
+            // Another trip was picked: open it, as a notification's "Open in trip" does.
+            IdeaFocus.next = (saved.tripId, from.link)
+            PushCenter.shared.route = .made(saved.tripId, section: "days")
+        }
+    }
+
+    /// The first new idea; when nothing was new, the one already there from this post.
+    func focusIdea(_ link: String, before: Set<Int>) {
+        let all = unscheduled(model.full)
+        focus = (all.first { !before.contains($0.id) && $0.url == link } ?? all.first { $0.url == link } ?? all.first { !before.contains($0.id) })?.id
+    }
+
+    func show(_ id: Int?, _ proxy: ScrollViewProxy) {
+        guard let id else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(Theme.spring) { proxy.scrollTo("idea-\(id)", anchor: .center) }
+            spoken = id
+            focus = nil
+        }
     }
 
     /// Turns to the new plan's day.
@@ -236,7 +322,7 @@ struct DaysView: View {
     /// Places saved from other apps have no date yet, so no day lists them: they sit under every day.
     @ViewBuilder
     func savedIdeas(_ full: TripFull) -> some View {
-        let ideas = full.items.filter { $0.status == .idea && $0.startDate == nil && $0.day == nil && $0.kind != .note }
+        let ideas = unscheduled(full)
         if !ideas.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Saved ideas")
@@ -244,6 +330,8 @@ struct DaysView: View {
                     Button { openItem = item } label: { PlanRow(item: item) }
                         .buttonStyle(.press)
                         .accessibilityIdentifier("idea-\(item.id)")
+                        .accessibilityFocused($spoken, equals: item.id)
+                        .id("idea-\(item.id)")
                 }
             }
             .padding(.top, 8)

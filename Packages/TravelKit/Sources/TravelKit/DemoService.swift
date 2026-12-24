@@ -86,7 +86,8 @@ public actor DemoService: TravelService {
 
     public func me() async throws -> Me {
         if deleted { throw APIError(status: 401, message: "Signed out") }
-        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil)
+        SocialImportSwitch.on = true
+        return Me(user: user, timezone: "America/Sao_Paulo", payments: plans != nil, priceWatch: plans != nil, sharedPosts: true)
     }
     public func trips() async throws -> [TripSummary] {
         if deleted { throw APIError(status: 401, message: "Signed out") }

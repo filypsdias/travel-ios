@@ -178,6 +178,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func me() async throws -> Me {
         let me = try await get("/api/me", Me.self, key: "me")
         IdentityDocs.on = me.identityDocuments == true
+        SocialImportSwitch.on = me.sharedPosts == true
         return me
     }
     public func trips() async throws -> [TripSummary] { try await get("/api/trips", Trips.self, key: "trips").trips }
@@ -492,7 +493,8 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     public func setAIConsent(_ on: Bool) async throws -> User {
         struct Box: Decodable { var user: User }
-        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", nil, as: Box.self).user
+        // Every yes comes from AIConsentSheet, which shows the text of version 2 (what a social post sends).
+        return try await write(on ? "POST" : "DELETE", "/api/me/ai-consent", on ? ["version": .number(2)] : nil, as: Box.self).user
     }
     public func resetPassword(token: String, password: String, deviceName: String) async throws -> PairResult {
         try await Self.resetPassword(server: server, token: token, password: password, deviceName: deviceName, session: session)
