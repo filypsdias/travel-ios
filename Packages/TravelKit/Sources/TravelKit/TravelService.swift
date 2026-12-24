@@ -296,6 +296,9 @@ public protocol TravelService: Sendable {
     func sendVerifyEmail() async throws -> VerifySend
     /// AI features on or off (consent): nothing goes to an AI provider until the person agrees.
     func setAIConsent(_ on: Bool) async throws -> User
+    /// AI Concierge search (ConciergeSearch.swift): read a typed request, and search with a checked one.
+    func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading
+    func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult
 
     /// The profile screen: the account's fields and its travel numbers.
     func profile() async throws -> ProfileInfo
@@ -371,6 +374,8 @@ public extension TravelService {
     func plannerJob(_ id: String) async throws -> PlanJob { throw APIError(status: 404, message: "Not found") }
     func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] { [] }
     func setLanguage(_ code: String) async throws {}
+    func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading { throw APIError(status: 404, message: "Not found") }
+    func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult { throw APIError(status: 404, message: "Not found") }
     func searchDestinations(_ query: String) async throws -> [String] { [] }
     func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo { PlacesInfo(source: nil, places: []) }
 

@@ -110,6 +110,35 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// AI Concierge search (travel#235): details checked, then the travel site offered, with no prices.
+    func testConciergeSearch() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-concierge", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(tapWhenReady(app.tripTabs.element(boundBy: 2), timeout: 15), "The AI tab")
+        let hotels = app.buttons["concierge-hotels"]
+        XCTAssertTrue(hotels.waitForExistence(timeout: 10), "Find and book")
+        pause(1); shot("concierge-1-ai")
+        hotels.tap()
+        let search = app.buttons["conciergeSearch"]
+        XCTAssertTrue(app.textFields["conciergePlace"].waitForExistence(timeout: 5), "The details to check")
+        pause(1); shot("concierge-2-details")
+        // Dates the trip doesn't give are asked for, never guessed.
+        for _ in 0..<2 where app.buttons["Choose a date"].firstMatch.exists { app.buttons["Choose a date"].firstMatch.tap(); pause(0.5) }
+        XCTAssertTrue(app.scrollDown(to: search), "Search")
+        XCTAssertTrue(search.isEnabled, "Search is ready once the dates are chosen")
+        search.tap()
+        XCTAssertTrue(app.scrollDown(to: app.buttons["conciergeOpen"]), "Open the travel site")
+        XCTAssertTrue(app.staticTexts["www.booking.com"].exists, "The real address shows")
+        pause(1); shot("concierge-3-result")
+        app.terminate()
+    }
+
     /// Lists › Packing › Plan outfits: outfits for each day, onto the packing list and off it again.
     func testWardrobe() {
         lang = "en"

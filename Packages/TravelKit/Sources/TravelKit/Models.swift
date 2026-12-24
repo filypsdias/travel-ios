@@ -69,6 +69,8 @@ public struct Me: Codable, Sendable {
     public var priceWatch: Bool? = nil
     /// The server reads social posts: the in-app import and Share → Tripola work.
     public var sharedPosts: Bool? = nil
+    /// AI Concierge search is switched on (travel#235).
+    public var conciergeSearch: Bool? = nil
 }
 
 /// The server's switch for identity documents, as `me()` last answered: kept on the phone, so it also holds offline.

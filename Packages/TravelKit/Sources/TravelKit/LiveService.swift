@@ -179,6 +179,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         let me = try await get("/api/me", Me.self, key: "me")
         IdentityDocs.on = me.identityDocuments == true
         SocialImportSwitch.on = me.sharedPosts == true
+        ConciergeSearchSwitch.on = me.conciergeSearch == true
         return me
     }
     public func trips() async throws -> [TripSummary] { try await get("/api/trips", Trips.self, key: "trips").trips }
@@ -307,6 +308,12 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func ask(trip: Int, messages: [ChatMessage]) async throws -> AskReply {
         let msgs = JSON.array(messages.suffix(20).map { .object(["role": .string($0.role), "content": .string($0.content)]) })
         return try await write("POST", "/api/trips/\(trip)/ask", ["messages": msgs], as: AskReply.self)
+    }
+    public func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading {
+        try await write("POST", "/api/trips/\(trip)/concierge-search/parse", ["text": .string(text), "today": .string(Fmt.today())], as: ConciergeReading.self)
+    }
+    public func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult {
+        try await write("POST", "/api/trips/\(trip)/concierge-search", request.body, as: ConciergeResult.self)
     }
     public func notifySettings() async throws -> NotifySettings { try await get("/api/notifications", NotifySettings.self, key: "notify") }
     public func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings {
