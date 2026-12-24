@@ -476,6 +476,8 @@ public struct TripFull: Codable, Sendable {
     public var plan: TripPlan? = nil
     /// Rest times and the plans that overlap them (Family.swift); nil from a server without them.
     public var family: FamilyTimes? = nil
+    /// Every currency's rate into the trip's (TripRates.swift); nil from a server without it. Read `exchange` instead.
+    public var rates: TripRates? = nil
 }
 
 // MARK: Sharing
@@ -584,6 +586,8 @@ public struct BudgetData: Codable, Sendable {
     public var split: SplitInfo? = nil
     /// Booked plans that could be added as expenses.
     public var offers: [BudgetOffer]? = nil
+    /// The limit set for the whole trip; nil when there's only limits per category (their sum is then `totalBudget`).
+    public var overall: Double? = nil
 }
 
 public struct AIProviderInfo: Codable, Sendable, Hashable, Identifiable {

@@ -417,7 +417,7 @@ struct ExpenseDetail: View {
                             .foregroundStyle(Theme.blue).listRowBackground(Theme.soft)
                     }
                     Section {
-                        LabeledContent("Amount") { Text(Fmt.money(e.brl ?? e.amount)).fontWeight(.semibold).foregroundStyle(Theme.ink) }
+                        LabeledContent("Amount") { Text(e.inTrip).fontWeight(.semibold).foregroundStyle(Theme.ink) }
                         if e.currency != (b.currency ?? Fmt.currency) { LabeledContent("Original amount") { Text(Fmt.money(e.amount, e.currency)) } }
                         LabeledContent("Date") { Text(Fmt.short(e.date)) }
                         LabeledContent("Category") { Text(BudgetView.label(e.category).0) }

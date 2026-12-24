@@ -226,9 +226,13 @@ extension DemoService {
         b.split = split.info(b.expenses, full.travellers, currency: b.currency ?? "BRL")
         return DemoStrings.apply(b)
     }
-    static func money(_ body: Body, rate: Double) -> (amount: Double, currency: String, total: Double) {
-        let amount = body["amount"]?.number ?? 0, cur = body["currency"]?.string ?? "BRL"
-        return (amount, cur, cur == "USD" ? amount * rate * 1.035 : amount)
+    /// Card and cash purchases abroad pay IOF, as on the server; without a rate nothing is saved.
+    static func money(_ body: Body, _ rates: TripRates) throws -> (amount: Double, currency: String, total: Double) {
+        let amount = body["amount"]?.number ?? 0, cur = body["currency"]?.string ?? rates.to
+        guard let total = rates.convert(amount, from: cur, iof: body["payment"]?.string != "other") else {
+            throw APIError(status: 502, message: "No exchange rate for \(cur) right now.", reason: "no_rate")
+        }
+        return (amount, cur, total)
     }
     static func splitting(_ e: inout Expense, _ body: Body) {
         guard let how = body["split"]?.string else { return }
@@ -251,7 +255,7 @@ extension DemoService {
         if let d = body["date"]?.string { e.date = d }
         if let p = body["payment"]?.string { e.payment = p }
         if body["amount"] != nil {
-            let m = Self.money(body, rate: full.fx?.rate ?? 5.4)
+            let m = try Self.money(body, full.exchange)
             if m.amount != e.amount || m.currency != e.currency { e.amount = m.amount; e.currency = m.currency; e.brl = m.total }
         }
         Self.splitting(&e, body)

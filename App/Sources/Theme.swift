@@ -12,6 +12,11 @@ enum Theme {
     static let green = Color(hex: 0x1F9D55)
     static let orange = Color(hex: 0xF08C00)
     static let red = Color(hex: 0xE5484D)
+    /// For words and amounts on white: actions, money that's left, money that's over, and what the AI suggests.
+    static let action = Color(hex: 0x005ABF)
+    static let positive = Color(hex: 0x10694D)
+    static let overage = Color(hex: 0xB42318)
+    static let ai = Color(hex: 0x6041BD)
 
     // Radii (DESIGN.md): sm 8, md 14 cards, lg 20, xl 32, pills full.
     static let rSm: CGFloat = 8, rMd: CGFloat = 14, rLg: CGFloat = 20, rXl: CGFloat = 32

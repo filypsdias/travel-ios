@@ -291,7 +291,7 @@ final class WalkthroughTests: XCTestCase {
         }
 
         app.leaveTripHome()
-        if app.buttons["tripTab-ai"].exists { app.buttons["tripTab-ai"].tap(); pause() }
+        if app.tripTabs.element(boundBy: 2).exists { app.tripTabs.element(boundBy: 2).tap(); pause() }
         let ask = app.buttons["aiAsk"]
         if ask.waitForExistence(timeout: 5) {
             ask.tap(); pause()
@@ -413,7 +413,7 @@ final class WalkthroughTests: XCTestCase {
             XCTAssertTrue(tapWhenReady(app.buttons["task-91"], timeout: 3), "A viewer can tick a shared item")
             let add = app.textFields["newTask"]
             if add.waitForExistence(timeout: 3) { add.tap(); add.typeText("Snorkel mask\n"); pause(1.2) }
-            XCTAssertTrue(app.staticTexts["Snorkel mask"].exists, "The viewer's own item is added")
+            XCTAssertTrue(app.scrollDown(to: app.staticTexts["Snorkel mask"].firstMatch), "The viewer's own item is added")
             shot("s10-viewer-packing-private")
         }
         tab("Trip")

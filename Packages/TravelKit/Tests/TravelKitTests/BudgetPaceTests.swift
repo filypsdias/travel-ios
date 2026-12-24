@@ -27,6 +27,12 @@ final class BudgetPaceTests: XCTestCase {
         XCTAssertFalse(pace(nil, 100, "2027-04-25").isSet)
         XCTAssertGreaterThan(pace(1000, 2000, "2027-04-25").top, 0, "already over: the slider still moves")
     }
+    func testTheShoppingListComesOffWhatsLeft() {
+        let b = BudgetData(categories: [], totalBudget: 5000, totalSpent: 3800, expenses: [])
+        let p = BudgetPace(b, start: "2027-04-22", end: "2027-04-28", today: "2027-04-25", toBuy: 400)
+        XCTAssertEqual(p.left(), 800); XCTAssertEqual(p.perDay(), 200); XCTAssertEqual(p.left(after: 900), -100)
+        XCTAssertEqual(p.spent, 3800, "Not spent yet")
+    }
     func testReadsBookedPlans() throws {
         let b = try Coders.decoder.decode(BudgetData.self, from: Data(#"{"categories":[],"expenses":[],"offers":[{"id":4,"kind":"hotel","title":"Inn","price":90,"currency":"USD","start_date":null,"category":"hotels"}]}"#.utf8))
         XCTAssertEqual(b.offers?.count, 1)

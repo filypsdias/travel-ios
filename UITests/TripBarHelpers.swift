@@ -1,10 +1,31 @@
 import XCTest
 
-/// The trip draws its own bar, so its tabs are found by identifier, in order: Today, Plan, AI, Money, Lists.
+/// The trip's tabs, in the system's tab bar, in order: Today, Plan, AI, Money, Lists.
 /// Trip is a button at the top of each tab and opens over them.
 extension XCUIApplication {
-    var tripTabs: XCUIElementQuery { buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tripTab-'")) }
+    var tripTabs: XCUIElementQuery { tabBars.buttons }
     var tripButton: XCUIElement { buttons["tripButton"].firstMatch }
+
+    /// Something in a list that may be further down: the list only builds its rows once they're near the screen. Stops with
+    /// it clear of the tab bar, where a tap would go to the bar.
+    @discardableResult
+    func scrollDown(to e: XCUIElement, swipes: Int = 6) -> Bool {
+        for _ in 0..<swipes where !(e.exists && e.isHittable && e.frame.maxY < frame.height * 0.86) {
+            swipeUp(velocity: .slow)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        return e.exists
+    }
+
+    /// Unfolds a section (Packing tools, AI suggestions, Done…) unless it's open already.
+    @discardableResult
+    func unfold(_ id: String) -> Bool {
+        let row = buttons[id].firstMatch
+        _ = row.waitForExistence(timeout: 5)
+        guard scrollDown(to: row) else { return false }
+        if ["Collapsed", "Eingeklappt", "Recolhido", "Réduit"].contains(row.value as? String ?? "") { row.tap(); Thread.sleep(forTimeInterval: 0.8) }
+        return true
+    }
 
     /// Back out of Trip, however deep in it, so the bar can be tapped again.
     func leaveTripHome() {

@@ -1,7 +1,7 @@
 import SwiftUI
 import TravelKit
 
-/// Budget in the trip's currency: an animated ring for the whole trip, one bar per category and the expense list.
+/// Budget in the trip's currency: the limit with what's spent, still to buy and left, the expenses, and one bar per category.
 struct BudgetView: View {
     @Environment(TripModel.self) private var model
     var openShopping: () -> Void = {}
@@ -9,6 +9,7 @@ struct BudgetView: View {
     @State private var open: Expense?
     @State private var settings = false
     @State private var alerts = false
+    @State private var editing = false
     @State private var me: Int?
     @State private var appeared = false
 
@@ -38,12 +39,7 @@ struct BudgetView: View {
         ScrollView {
             if let b = model.budget {
                 VStack(alignment: .leading, spacing: 20) {
-                    ring(b)
-                    VStack(spacing: 14) {
-                        ForEach(b.categories.filter { ($0.budget ?? 0) > 0 || $0.spent > 0 }) { c in category(c) }
-                    }
-                    .card(radius: Theme.rLg)
-                    toBuy(ToBuy(model.full?.shopping ?? [], tripCurrency: b.currency ?? Fmt.currency))
+                    BudgetCard(budget: b, toBuy: model.toBuy, canEdit: model.canEdit, appeared: appeared, openShopping: openShopping) { editing = true }
                     if model.money != nil {
                         Button { alerts = true } label: { MoneyAlertsEntry() }.buttonStyle(.press).accessibilityIdentifier("moneyAlerts")
                     }
@@ -64,8 +60,13 @@ struct BudgetView: View {
                     } else {
                         expenses(b)
                     }
+                    let categories = b.categories.filter { ($0.budget ?? 0) > 0 || $0.spent > 0 }
+                    if !categories.isEmpty {
+                        SectionTitle(title: "By category")
+                        VStack(spacing: 14) { ForEach(categories) { c in category(c) } }.card(radius: Theme.rLg)
+                    }
                 }
-                .padding(20)
+                .padding(.horizontal, 16).padding(.vertical, 12)
             } else {
                 ProgressView().padding(60)
             }
@@ -73,8 +74,9 @@ struct BudgetView: View {
         .refreshable { await model.refresh(); await model.loadMoney() }
         .screenBackground()
         .navigationTitle("Budget")
-        .toolbar { if model.canEdit { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addExpense") } }
+        .tripToolbar(when: model.canEdit, id: "addExpense", label: "Add expense") { adding = true }
         .sheet(isPresented: $adding) { ExpenseForm(me: me).environment(model) }
+        .sheet(isPresented: $editing) { BudgetSheet(budget: model.budget).environment(model) }
         .sheet(item: $open) { e in ExpenseDetail(id: e.id, me: me).environment(model) }
         .sheet(isPresented: $settings) { SplitSettings().environment(model) }
         .sheet(isPresented: $alerts, onDismiss: { Task { await model.loadMoney() } }) { MoneyAlertsView(model: model) { model.showBalances = $0 } }
@@ -83,32 +85,8 @@ struct BudgetView: View {
         .task { await model.loadBudget(); withAnimation(.smooth(duration: 1.1).delay(0.15)) { appeared = true } }
     }
 
-    /// The money the shopping list still needs, as on the web. It isn't spent yet, so it's apart from the ring.
-    @ViewBuilder func toBuy(_ t: ToBuy) -> some View {
-        if t.count > 0 {
-            Button(action: openShopping) {
-                HStack(spacing: 12) {
-                    Image(systemName: "bag.fill").foregroundStyle(Theme.blue).frame(width: 40, height: 40).background(Theme.soft, in: .circle)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Shopping list").font(Theme.title).foregroundStyle(Theme.ink)
-                        Text("\(t.count) still to buy").font(Theme.small).foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        ForEach(t.sums) { Text(Fmt.money($0.amount, $0.currency)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink) }
-                    }
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
-                }
-                .contentShape(.rect)
-                .card(radius: Theme.rLg)
-            }
-            .buttonStyle(.press)
-            .accessibilityIdentifier("budgetToBuy")
-        }
-    }
-
     @ViewBuilder func expenses(_ b: BudgetData) -> some View {
-        SectionTitle(title: "Expenses")
+        SectionTitle(title: "Recent expenses")
         if b.expenses.isEmpty {
             EmptyState(symbol: "creditcard", title: "No expenses yet", text: "Add what you spend; other currencies convert to the trip's.")
         } else {
@@ -137,7 +115,7 @@ struct BudgetView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(Fmt.money(e.brl ?? e.amount)).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                Text(e.inTrip).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                 if e.currency != (b.currency ?? Fmt.currency) { Text(Fmt.money(e.amount, e.currency)).font(.system(size: 12)).foregroundStyle(Theme.muted) }
             }
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
@@ -151,28 +129,6 @@ struct BudgetView: View {
         guard let split, split.on else { return nil }
         guard let payer = e.shared(in: split).payer else { return String(localized: "Nobody yet") }
         return String(localized: "paid by \(split.name(payer))")
-    }
-
-    func ring(_ b: BudgetData) -> some View {
-        let total = b.totalBudget ?? 0, spent = b.totalSpent ?? 0
-        let frac = total > 0 ? min(1.2, spent / total) : 0
-        return HStack(spacing: 20) {
-            ZStack {
-                Circle().stroke(Theme.line, lineWidth: 14)
-                Circle().trim(from: 0, to: appeared ? min(1, frac) : 0)
-                    .stroke(frac > 1 ? Theme.red : Theme.blue, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(Fmt.percent(frac)).font(.system(size: 22, weight: .semibold)).contentTransition(.numericText())
-            }
-            .frame(width: 110, height: 110)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Spent").font(Theme.small).foregroundStyle(Theme.muted)
-                Text(Fmt.money(spent)).font(Theme.display(24)).foregroundStyle(Theme.ink).minimumScaleFactor(0.7).lineLimit(1)
-                Text(total > 0 ? "of \(Fmt.money(total))" : "No budget set").font(Theme.small).foregroundStyle(Theme.muted)
-                if total > 0 { Text(spent <= total ? "\(Fmt.money(total - spent)) left" : "\(Fmt.money(spent - total)) over").font(.system(size: 14, weight: .semibold)).foregroundStyle(spent <= total ? Theme.green : Theme.red) }
-            }
-        }
-        .card(radius: Theme.rLg, padding: 20)
     }
 
     func category(_ c: BudgetCategory) -> some View {
@@ -194,6 +150,246 @@ struct BudgetView: View {
             .frame(height: 8)
         }
     }
+}
+
+/// The first thing in Money: the limit, what's spent and what the shopping list still needs, and what's left. Without a
+/// limit there's nothing to be left of, so it only says the first two.
+struct BudgetCard: View {
+    var budget: BudgetData
+    var toBuy: ToBuy
+    var canEdit: Bool
+    var appeared: Bool
+    var openShopping: () -> Void
+    var edit: () -> Void
+
+    var body: some View {
+        let pace = BudgetPace(budget, start: nil, end: nil, toBuy: toBuy.total)
+        VStack(alignment: .leading, spacing: 12) {
+            row { Text("Trip budget").font(.headline).foregroundStyle(Theme.ink) } trailing: {
+                if canEdit, pace.isSet {
+                    Button(action: edit) {
+                        Text("Edit budget").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.action)
+                            .padding(.horizontal, 18).padding(.vertical, 8).frame(minHeight: 44)
+                            .background(Theme.soft, in: .capsule).contentShape(.capsule)
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityIdentifier("editBudget")
+                }
+            }
+            if pace.isSet {
+                Text(Fmt.money(pace.budget)).font(.largeTitle.weight(.bold)).monospacedDigit().foregroundStyle(Theme.ink)
+                    .minimumScaleFactor(0.5).contentTransition(.numericText()).accessibilityIdentifier("budgetTotal")
+                if budget.categoriesOnly {
+                    Text("The sum of your category limits").font(.subheadline).foregroundStyle(Theme.muted)
+                }
+                SplitBar(spent: appeared ? pace.bar.spent : 0, toBuy: appeared ? pace.bar.toBuy : 0)
+            } else {
+                Text("No budget set").font(.title2.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityIdentifier("noBudget")
+                if canEdit {
+                    Button(action: edit) {
+                        Text("Set budget").font(.headline).foregroundStyle(.white).multilineTextAlignment(.center)
+                            .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Theme.action, in: .capsule).contentShape(.capsule)
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityIdentifier("setBudget")
+                }
+            }
+            row { dot(AITheme.accent, Text("Spent").foregroundStyle(Theme.ink)) } trailing: { sum(pace.spent) }
+                .frame(minHeight: 32)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("budgetSpent")
+            Button(action: openShopping) {
+                row {
+                    dot(Theme.ai, Text("Still to buy").foregroundStyle(Theme.action))
+                } trailing: {
+                    HStack(spacing: 8) {
+                        sum(toBuy.total)
+                        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.action).accessibilityHidden(true)
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.press)
+            .accessibilityHint(Text("Open shopping list"))
+            .accessibilityIdentifier("budgetToBuy")
+            if toBuy.unpriced > 0 {
+                Text("\(toBuy.unpriced) items without a price").font(.subheadline).foregroundStyle(Theme.muted).accessibilityIdentifier("budgetUnpriced")
+            }
+            NotCounted(sums: toBuy.unconverted)
+            if pace.isSet {
+                Divider()
+                let left = pace.left()
+                row {
+                    (pace.over > 0 ? Text("Over budget by") : Text("Left to spend")).font(.headline).foregroundStyle(pace.over > 0 ? Theme.overage : Theme.ink)
+                } trailing: {
+                    Text(Fmt.money(abs(left))).font(.title2.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(pace.over > 0 ? Theme.overage : Theme.positive).contentTransition(.numericText())
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("budgetLeft")
+                if !toBuy.unconverted.isEmpty {
+                    Text("Partial: some amounts aren't counted.").font(.subheadline).foregroundStyle(Theme.muted).accessibilityIdentifier("budgetPartial")
+                }
+            }
+        }
+        .card(radius: 24, padding: 18)
+    }
+
+    private func sum(_ v: Double) -> some View {
+        Text(Fmt.money(v)).font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink).contentTransition(.numericText())
+    }
+    private func dot(_ color: Color, _ text: Text) -> some View {
+        HStack(spacing: 10) {
+            Circle().fill(color).frame(width: 10, height: 10).accessibilityHidden(true)
+            text.font(.body)
+        }
+    }
+    /// The amount beside its name; under it when the text is too big for both, so no amount is ever cut.
+    private func row<L: View, T: View>(@ViewBuilder _ leading: () -> L, @ViewBuilder trailing: () -> T) -> some View {
+        let l = leading(), t = trailing()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { l.fixedSize(horizontal: true, vertical: false); Spacer(minLength: 0); t.fixedSize(horizontal: true, vertical: false) }
+            VStack(alignment: .leading, spacing: 4) { l; t }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Spent and still to buy, as parts of the limit. Only a drawing: the amounts beside it say the same.
+private struct SplitBar: View {
+    var spent: Double
+    var toBuy: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Theme.line
+                HStack(spacing: 2) {
+                    if spent > 0 { AITheme.accent.frame(width: g.size.width * spent) }
+                    if toBuy > 0 { Theme.ai.frame(width: max(0, g.size.width * toBuy - (spent > 0 ? 2 : 0))) }
+                }
+            }
+        }
+        .frame(height: 10)
+        .clipShape(.capsule)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Sets or changes the whole trip's limit. Nothing is saved until Save budget.
+struct BudgetSheet: View {
+    @Environment(TripModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
+    var isNew: Bool
+    @State private var draft: BudgetDraft
+    @State private var selection: TextSelection?
+    @State private var saving = false
+    @State private var error: String?
+    @FocusState private var typing: Bool
+
+    init(budget: BudgetData?) {
+        let d = BudgetDraft(budget)
+        isNew = d.text.isEmpty && d.fromCategories == nil
+        _draft = State(initialValue: d)
+        // The amount there is, picked, so typing replaces it.
+        _selection = State(initialValue: d.text.isEmpty ? nil : TextSelection(range: d.text.startIndex..<d.text.endIndex))
+    }
+
+    private var currency: String { model.budget?.currency ?? Fmt.currency }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Trip total").font(.headline).foregroundStyle(Theme.ink)
+                    HStack(spacing: 14) {
+                        Text(verbatim: currency).font(.headline).foregroundStyle(Theme.muted).accessibilityHidden(true)
+                        TextField("Trip total", text: $draft.text, selection: $selection, prompt: draft.fromCategories.map { Text(verbatim: Amount.input($0)) })
+                            .font(.title2.weight(.semibold)).monospacedDigit()
+                            .keyboardType(.decimalPad)
+                            .focused($typing)
+                            .accessibilityIdentifier("budgetAmount")
+                    }
+                    .padding(.horizontal, 18).frame(minHeight: 64)
+                    .background(.white, in: .rect(cornerRadius: 20))
+                    .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(draft.invalid ? Theme.overage : Theme.action, lineWidth: 2))
+                    Text("Trip currency · \(Fmt.locale.localizedString(forCurrencyCode: currency) ?? currency)").font(.subheadline).foregroundStyle(Theme.muted)
+                    if draft.invalid {
+                        Text("Enter an amount greater than zero.").font(.subheadline).foregroundStyle(Theme.overage).accessibilityIdentifier("budgetInvalid")
+                    }
+                    if let sum = draft.fromCategories {
+                        Text("Your category limits add up to \(Fmt.money(sum)), and that's the total now. An amount here replaces that total; the category limits stay.")
+                            .font(.subheadline).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("budgetFromCategories")
+                    }
+                    if let total = draft.preview { preview(total) }
+                    NotCounted(sums: model.toBuy.unconverted)
+                    if let error {
+                        Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
+                            .font(.subheadline).foregroundStyle(Theme.overage).accessibilityIdentifier("budgetError")
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
+            .bottomAction {
+                Button { save() } label: {
+                    Group { if saving { ProgressView() } else { Text("Save budget") } }.font(.headline).frame(maxWidth: .infinity, minHeight: 32)
+                }
+                .tint(Theme.action)
+                .disabled(draft.total == nil || saving)
+                .accessibilityIdentifier("saveBudget")
+            }
+            .screenBackground()
+            .navigationTitle(isNew ? Text("Set budget") : Text("Edit budget")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(saving).accessibilityIdentifier("cancelBudget") } }
+        }
+        .onAppear { typing = true }
+        .interactiveDismissDisabled(saving)
+        .presentationDetents(type.isAccessibilitySize ? [.large] : [.medium, .large])
+    }
+
+    private func preview(_ total: Double) -> some View {
+        let left = total - (model.budget?.totalSpent ?? 0) - model.toBuy.total, over = left < 0
+        let name = (over ? Text("Over budget by") : Text("After expenses and shopping")).font(.subheadline.weight(.semibold)).foregroundStyle(over ? Theme.overage : Theme.ink)
+        let sum = Text(Fmt.money(abs(left))).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(over ? Theme.overage : Theme.positive)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { name.fixedSize(); Spacer(minLength: 0); sum.fixedSize() }
+            VStack(alignment: .leading, spacing: 4) { name; sum }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("budgetPreview")
+    }
+
+    private func save() {
+        guard let total = draft.total, !saving else { return }
+        saving = true; error = nil
+        Task {
+            let problem = await model.setBudget(total: total)
+            saving = false
+            if let problem { error = problem; AccessibilityNotification.Announcement(problem).post() } else { dismiss() }
+        }
+    }
+}
+
+/// Amounts left out of a total because their currency has no exchange rate right now. Nothing when there are none.
+struct NotCounted: View {
+    var sums: [CurrencySum]
+    var body: some View {
+        if !sums.isEmpty {
+            Text("Not counted — exchange rate unavailable: \(sums.map { Fmt.money($0.amount, $0.currency) }.joined(separator: " + "))")
+                .font(Theme.small).foregroundStyle(Theme.overage).multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("notCounted")
+        }
+    }
+}
+
+extension Expense {
+    /// Its amount in the trip's currency; in its own when the server sent no converted one.
+    var inTrip: String { brl.map { Fmt.money($0) } ?? Fmt.money(amount, currency) }
 }
 
 /// A new expense, or an old one being changed. On a trip that splits its expenses: who paid and who shares it, with
@@ -223,7 +419,12 @@ struct ExpenseForm: View {
         _payment = State(initialValue: expense?.payment ?? "card")
         _date = State(initialValue: Fmt.date(expense?.date) ?? Date())
     }
-    /// The server adds 3.5% IOF to card and cash purchases in dollars.
+    /// Only currencies with a rate: an older server sends just the dollar's, on a trip in reais.
+    var currencies: [String] {
+        let known = model.full?.exchange.currencies ?? [Fmt.currency]
+        return known.contains(currency) ? known : known + [currency]
+    }
+    /// On a trip in reais the server adds 3.5% IOF to card and cash purchases in another currency.
     var hasIOF: Bool { payment != "other" }
 
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
@@ -242,7 +443,7 @@ struct ExpenseForm: View {
                     HStack {
                         TextField("Amount", text: $amount).keyboardType(.decimalPad).font(.system(size: 22, weight: .semibold))
                             .accessibilityIdentifier("expenseAmount")
-                        CurrencyPicker(selection: $currency, only: Fmt.currency == "BRL" ? ["BRL", "USD"] : [Fmt.currency])
+                        CurrencyPicker(selection: $currency, only: currencies)
                     }
                     if !amount.trimmingCharacters(in: .whitespaces).isEmpty && value == nil {
                         Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("amountInvalid")
@@ -260,11 +461,11 @@ struct ExpenseForm: View {
                         .pickerStyle(.segmented).frame(width: 200)
                         .accessibilityIdentifier("expensePayment")
                     }
-                    if currency == "USD", Fmt.currency == "BRL", let r = model.full?.fx?.rate, let a = value {
-                        if hasIOF {
-                            Text("≈ \(Fmt.money(a * r * 1.035)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
+                    if let x = model.full?.exchange, currency != x.to, let a = value, let v = x.convert(a, from: currency, iof: hasIOF) {
+                        if hasIOF, x.to == "BRL" {
+                            Text("≈ \(Fmt.money(v)) at today's rate, with 3.5% IOF").foregroundStyle(Theme.muted)
                         } else {
-                            Text("≈ \(Fmt.money(a * r)) at today's rate").foregroundStyle(Theme.muted)
+                            Text("≈ \(Fmt.money(v)) at today's rate").foregroundStyle(Theme.muted)
                         }
                     }
                 }

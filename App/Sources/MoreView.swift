@@ -3,115 +3,95 @@ import TravelKit
 
 // MARK: - Checklist & packing
 
+/// The checklist or the packing list: adding comes first, then what's on it, then the AI's suggestions, folded away.
 struct ChecklistView: View {
     @Environment(TripModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var type
     var list: TaskList
+    /// Opened to look at the suggestions: they're unfolded and scrolled to.
+    var review: Bool
     @State private var newTitle = ""
     @State private var reminderFor: TripTask?
     @State private var onlyMe = false
+    @State private var saving = false
+    /// Why the last one couldn't be added; its words are still in the field.
+    @State private var failed: String?
     @State private var wardrobe = false
     @State private var packing = false
     @State private var forecast = false
     @State private var editing: TripTask?
+    @State private var showDone = false
+    @State private var showTools = false
+    @State private var showSuggestions: Bool
     @FocusState private var adding: Bool
+
+    init(list: TaskList, review: Bool = false) {
+        self.list = list
+        self.review = review
+        _showSuggestions = State(initialValue: review)
+    }
 
     var body: some View {
         let all = (model.full?.tasks ?? []).filter { $0.list == list }
         let suggested = all.filter(\.isSuggestion), tasks = all.filter(\.counts)
         let open = tasks.filter { !$0.done }, done = tasks.filter(\.done)
-        List {
-            if model.suggestingTasks {
-                Section {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text("Suggesting a checklist for this trip…").font(Theme.small).foregroundStyle(Theme.muted)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("taskSuggesting")
+        // With very large text the field would cover the list, so there it scrolls with it.
+        let inList = type.isAccessibilitySize
+        ScrollViewReader { proxy in
+            List {
+                if inList {
+                    Section { addEntry }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 }
-            }
-            if !suggested.isEmpty {
-                Section {
-                    ForEach(suggested) { SuggestionRow(task: $0) }
-                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
-                    if model.canEdit && suggested.count > 1 {
-                        Button { Task { await model.acceptAll(suggested) } } label: {
-                            Label("Accept all", systemImage: "checkmark.circle")
+                if !model.isOwner, model.trip != nil {
+                    Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                }
+                if !tasks.isEmpty {
+                    Section {
+                        ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
+                            Text("\(done.count) of \(tasks.count) done").font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
                         }
-                        .accessibilityIdentifier("acceptAllTasks")
+                        .tint(Theme.positive)
+                        .animation(Theme.spring, value: done.count)
                     }
-                } header: {
-                    Label("Suggested by the AI Concierge", systemImage: "sparkles")
-                } footer: { Text("Not on the list until you accept. They don't count in the progress.") }
-            }
-            if !model.isOwner, model.trip != nil {
-                Section { AccessChip() }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
-            }
-            if list == .packing {
-                Section {
-                    entry("Packing for a child", "Quantities by age, days and washes", symbol: "suitcase.fill", color: Theme.orange) { packing = true }
-                        .accessibilityIdentifier("packingEntry")
-                    entry("Plan outfits for your trip", "What to wear each day, from the weather and your plans", symbol: "tshirt.fill", color: Theme.blue) { wardrobe = true }
-                        .accessibilityIdentifier("wardrobeEntry")
-                    Button { forecast = true } label: { ForecastRow() }.buttonStyle(.plain).accessibilityIdentifier("forecastEntry")
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
                 }
-            }
-            if !tasks.isEmpty {
-                Section {
-                    ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
-                        Text("\(done.count) of \(tasks.count) done").font(Theme.small).foregroundStyle(Theme.muted)
+                if !open.isEmpty {
+                    Section { ForEach(open) { row($0) } }
+                }
+                if !done.isEmpty {
+                    Section {
+                        FoldRow(title: Text("Done (\(done.count))"), symbol: "checkmark.circle", color: Theme.positive, words: Theme.ink, open: $showDone, id: "doneTasks")
+                        if showDone { ForEach(done) { row($0) } }
                     }
-                    .tint(Theme.green)
-                    .animation(Theme.spring, value: done.count)
                 }
-            }
-            Section {
-                ForEach(open) { row($0) }
-                // Everyone can add: a viewer's items are only theirs; owners and editors can keep one to themselves.
-                HStack {
-                    Image(systemName: "plus.circle.fill").foregroundStyle(Theme.blue).font(.title3)
-                    TextField(list == .packing ? "Add something to pack" : "Add a to-do", text: $newTitle)
-                        .focused($adding)
-                        .submitLabel(.done)
-                        .onSubmit { add() }
-                        .accessibilityIdentifier("newTask")
-                    if model.canEdit {
-                        Button { onlyMe.toggle() } label: {
-                            Label("Only me", systemImage: onlyMe ? "lock.fill" : "lock.open")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(onlyMe ? Theme.blue : Theme.muted)
-                                .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(onlyMe ? Theme.soft : Theme.line.opacity(0.5), in: .capsule)
+                if list == .packing {
+                    Section {
+                        FoldRow(title: Text("Packing tools"), symbol: "suitcase", color: Theme.action, words: Theme.ink, open: $showTools, id: "packingTools")
+                        if showTools {
+                            entry("Packing for a child", "Quantities by age, days and washes", symbol: "suitcase.fill", color: Theme.orange) { packing = true }
+                                .accessibilityIdentifier("packingEntry")
+                            entry("Plan outfits for your trip", "What to wear each day, from the weather and your plans", symbol: "tshirt.fill", color: Theme.blue) { wardrobe = true }
+                                .accessibilityIdentifier("wardrobeEntry")
+                            Button { forecast = true } label: { ForecastRow() }.buttonStyle(.plain).accessibilityIdentifier("forecastEntry")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("onlyMe")
-                        .accessibilityValue(onlyMe ? "On" : "Off")
                     }
                 }
-            } footer: {
-                if !model.canEdit {
-                    Text("What you add here only you can see. Your ticks on the shared list are yours too.")
-                } else if onlyMe {
-                    Text("New items stay private: only you see them.")
-                }
+                if model.canEdit || !suggested.isEmpty { suggestions(suggested, none: all.isEmpty) }
             }
-            if !done.isEmpty {
-                Section("Done") { ForEach(done) { row($0) } }
+            .scrollContentBackground(.hidden)
+            .screenBackground()
+            .listSectionSpacing(14)
+            .environment(\.defaultMinListRowHeight, 58)
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !inList { addEntry.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 10).background(Theme.paper) }
             }
-            if model.canEdit {
-                Section {
-                    Button { Task { await model.suggestTasks() } } label: {
-                        Label("Suggest with AI", systemImage: "sparkles")
-                    }
-                    .disabled(model.suggestingTasks)
-                    .accessibilityIdentifier("suggestTasks")
-                } footer: {
-                    if model.nothingNewToSuggest {
-                        Text("Nothing new to suggest: your checklist already covers this trip.").accessibilityIdentifier("nothingNew")
-                    } else if all.isEmpty {
-                        Text("Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.")
-                    }
-                }
+            // Only for the screen opened to review them: suggestions that come in on their own never move the list.
+            .task(id: review ? suggested.count : 0) {
+                guard review else { return }
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled, !adding else { return }
+                withAnimation(Theme.spring) { proxy.scrollTo(FoldRow.suggestions, anchor: .top) }
             }
         }
         .animation(Theme.spring, value: all.map(\.done))
@@ -124,6 +104,114 @@ struct ChecklistView: View {
         .sheet(isPresented: $wardrobe) { WardrobeView(trip: model) }
         .sheet(isPresented: $packing) { PackingView(trip: model) }
         .sheet(isPresented: $forecast) { ForecastView().environment(model) }
+    }
+
+    /// Adding, right under the picker. Everyone can add: a viewer's items are only theirs; owners and editors can keep one
+    /// to themselves.
+    private var addEntry: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            let stack = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+            stack {
+                HStack(spacing: 10) {
+                    Button { if newTitle.trimmingCharacters(in: .whitespaces).isEmpty { adding = true } else { add() } } label: {
+                        Image(systemName: "plus.circle").font(.title2).foregroundStyle(Theme.action).frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(prompt)
+                    .accessibilityIdentifier("addTask")
+                    TextField(text: $newTitle, prompt: Text(prompt).foregroundStyle(Theme.action).fontWeight(.semibold)) { Text(prompt) }
+                        .focused($adding)
+                        .submitLabel(.done)
+                        .onSubmit { add() }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("newTask")
+                }
+                if model.canEdit {
+                    Button { onlyMe.toggle() } label: {
+                        Label("Only me", systemImage: onlyMe ? "lock.fill" : "lock.open")
+                            .labelStyle(.titleAndIcon)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(onlyMe ? Theme.action : Theme.muted)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(onlyMe ? Theme.soft : .clear, in: .capsule)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .accessibilityIdentifier("onlyMe")
+                    .accessibilityValue(onlyMe ? "On" : "Off")
+                }
+            }
+            .padding(.leading, 6).padding(.trailing, 8).padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white, in: .rect(cornerRadius: 20))
+            .contentShape(.rect(cornerRadius: 20))
+            .onTapGesture { adding = true }
+            if let failed {
+                HStack(spacing: 8) {
+                    Text(verbatim: failed).font(.footnote).foregroundStyle(Theme.overage)
+                    Spacer(minLength: 0)
+                    Button("Try again") { add() }.font(.footnote.weight(.semibold)).frame(minHeight: 44).disabled(saving)
+                        .accessibilityIdentifier("retryTask")
+                }
+                .padding(.horizontal, 6)
+            }
+            if !model.canEdit {
+                hint("What you add here only you can see. Your ticks on the shared list are yours too.")
+            } else if onlyMe {
+                hint("New items stay private: only you see them.")
+            }
+        }
+    }
+
+    private var prompt: LocalizedStringKey { list == .packing ? "Add a packing item" : "Add a to-do" }
+    private func hint(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.footnote).foregroundStyle(Theme.muted).padding(.horizontal, 6).fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private func suggestions(_ suggested: [TripTask], none: Bool) -> some View {
+        Section {
+            FoldRow(title: suggested.isEmpty ? Text("AI suggestions") : Text("AI suggestions (\(suggested.count))"), symbol: "sparkles",
+                    color: Theme.ai, words: Theme.ai, open: $showSuggestions, id: FoldRow.suggestions, busy: model.suggestingTasks)
+                .id(FoldRow.suggestions)
+            if showSuggestions {
+                if model.suggestingTasks {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Suggesting a checklist for this trip…").font(Theme.small).foregroundStyle(Theme.muted)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("taskSuggesting")
+                } else if let e = model.suggestFailed {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: e).font(Theme.small).foregroundStyle(Theme.overage)
+                        Button("Try again") { Task { await model.suggestTasks() } }.buttonStyle(.borderless).fontWeight(.semibold).frame(minHeight: 44)
+                            .accessibilityIdentifier("retrySuggest")
+                    }
+                }
+                ForEach(suggested) { SuggestionRow(task: $0) }
+                    .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                if model.canEdit && suggested.count > 1 {
+                    Button { Task { await model.acceptAll(suggested) } } label: { Label("Accept all", systemImage: "checkmark.circle") }
+                        .accessibilityIdentifier("acceptAllTasks")
+                }
+                if model.canEdit && suggested.isEmpty && !model.suggestingTasks && model.suggestFailed == nil {
+                    Button { Task { await model.suggestTasks() } } label: { Label("Suggest with AI", systemImage: "sparkles") }
+                        .accessibilityIdentifier("suggestTasks")
+                }
+            }
+        } footer: {
+            if showSuggestions {
+                if !suggested.isEmpty {
+                    Text("Not on the list until you accept. They don't count in the progress.")
+                } else if model.nothingNewToSuggest {
+                    Text("Nothing new to suggest: your checklist already covers this trip.").accessibilityIdentifier("nothingNew")
+                } else if none {
+                    Text("Ideas for this trip from its places, dates and weather: passports, visas, clothes. Nothing is added until you accept.")
+                }
+            }
+        }
     }
 
     private func entry(_ title: LocalizedStringKey, _ text: LocalizedStringKey, symbol: String, color: Color, open: @escaping () -> Void) -> some View {
@@ -145,11 +233,24 @@ struct ChecklistView: View {
         .buttonStyle(.plain)
     }
 
+    /// The words stay in the field until they're saved, and the field stays ready for the next one.
     func add() {
-        let t = newTitle.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { return }
-        newTitle = ""
-        Task { await model.addTask(t, list: list, onlyMe: model.canEdit && onlyMe); adding = true }
+        let sent = newTitle, t = sent.trimmingCharacters(in: .whitespacesAndNewlines)
+        adding = true
+        guard !t.isEmpty, !saving else { return }
+        saving = true; failed = nil
+        Task {
+            let ok = await model.addTask(t, list: list, onlyMe: model.canEdit && onlyMe)
+            saving = false
+            if ok {
+                // What was typed for the next one while this one was being saved isn't lost.
+                newTitle = newTitle.hasPrefix(sent) ? String(newTitle.dropFirst(sent.count)) : newTitle
+            } else {
+                failed = model.error ?? String(localized: "Couldn't add it.")
+                model.error = nil
+                if let failed { AccessibilityNotification.Announcement(failed).post() }
+            }
+        }
     }
 
     func row(_ t: TripTask) -> some View {
@@ -196,6 +297,36 @@ struct ChecklistView: View {
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
+    }
+}
+
+/// A row that unfolds the ones under it. VoiceOver hears whether it's open, and the count in its title.
+struct FoldRow: View {
+    static let suggestions = "aiSuggestions"
+    var title: Text
+    var symbol: String
+    var color: Color
+    var words: Color
+    @Binding var open: Bool
+    var id: String
+    var busy = false
+
+    var body: some View {
+        Button { withAnimation(Theme.spring) { open.toggle() } } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(color).frame(width: 26).accessibilityHidden(true)
+                title.font(.body.weight(.semibold)).foregroundStyle(words).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if busy { ProgressView().controlSize(.small) }
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(color)
+                    .rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
+        .accessibilityIdentifier(id)
     }
 }
 
@@ -248,7 +379,9 @@ struct ShoppingView: View {
     @Environment(TripModel.self) private var model
     @State private var adding = false
     /// nil: all lists; 0: the general list; otherwise a named list.
-    @State private var listFilter: Int?
+    @Binding var listFilter: Int?
+    @State private var showBought = false
+    @State private var showSuggestions = false
     @State private var naming = false
     @State private var newList = ""
 
@@ -256,6 +389,10 @@ struct ShoppingView: View {
         let all = model.full?.shopping ?? []
         let suggested = all.filter(\.isSuggestion)
         let items = all.filter { $0.counts && inFilter($0) }
+        let open = items.filter { !$0.bought }, bought = items.filter(\.bought)
+        // What these rows take off the trip's budget. The filter only narrows this sum; Money always counts every list.
+        let rates = model.full?.exchange ?? TripRates(to: Fmt.currency)
+        let shared = ToBuy(open, rates: rates), mine = rates.total(open.filter(\.isPrivate).compactMap { $0.cost(or: rates.to) })
         let lists = model.full?.shopLists ?? []
         let goals = model.goals.filter { $0.kind == .shopping && !$0.isWorking }
         List {
@@ -292,6 +429,34 @@ struct ShoppingView: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
+            if items.isEmpty && suggested.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
+            if !open.isEmpty {
+                Section { ForEach(open) { s in row(s, lists, rates) } } header: {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline) { toBuyTitle; Spacer(minLength: 12); toBuyTotal(shared) }
+                        VStack(alignment: .leading, spacing: 2) { toBuyTitle; toBuyTotal(shared) }
+                    }
+                    .textCase(nil)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("shopTotal")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if shared.count > 0 { Text("Included in your trip budget") }
+                        if mine.amount > 0 { Text("Only yours, not in the trip budget: \(Fmt.money(mine.amount))").accessibilityIdentifier("shopPrivate") }
+                        NotCounted(sums: shared.unconverted)
+                    }
+                }
+            }
+            if !model.canEdit {
+                Text("What you add here only you can see, and it stays out of the trip's budget.")
+                    .font(Theme.small).foregroundStyle(Theme.muted)
+            }
+            if !bought.isEmpty {
+                Section {
+                    FoldRow(title: Text("Bought (\(bought.count))"), symbol: "checkmark.circle", color: Theme.positive, words: Theme.ink, open: $showBought, id: "boughtItems")
+                    if showBought { ForEach(bought) { s in row(s, lists, rates) } }
+                }
+            }
             ForEach(goals) { g in
                 if g.prefs.budgetBrl != nil || g.totals.bagKg > 0 {
                     Section { GoalMeters(goal: g, compact: true) }
@@ -300,24 +465,21 @@ struct ShoppingView: View {
             }
             if !suggested.isEmpty {
                 Section {
-                    ForEach(suggested) { SuggestionRow(shop: $0) }
-                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
-                } header: {
-                    Label("Suggested by the AI Concierge", systemImage: "sparkles")
-                } footer: { Text("Not on the list until you accept. They stay out of the totals.") }
-            }
-            if items.isEmpty && suggested.isEmpty { EmptyState(symbol: "bag", title: "Nothing to buy yet", text: "Add things to buy before or during the trip.") }
-            if !model.canEdit {
-                Text("What you add here only you can see, and it stays out of the trip's budget.")
-                    .font(Theme.small).foregroundStyle(Theme.muted)
-            }
-            Section {
-                ForEach(items.sorted { !$0.bought && $1.bought }) { s in row(s, lists) }
+                    FoldRow(title: Text("AI suggestions (\(suggested.count))"), symbol: "sparkles", color: Theme.ai, words: Theme.ai, open: $showSuggestions, id: FoldRow.suggestions)
+                    if showSuggestions {
+                        ForEach(suggested) { SuggestionRow(shop: $0) }
+                            .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                    }
+                } footer: { if showSuggestions { Text("Not on the list until you accept. They stay out of the totals.") } }
             }
         }
+        .scrollContentBackground(.hidden)
+        .screenBackground()
+        .listSectionSpacing(14)
+        .environment(\.defaultMinListRowHeight, 58)
         .animation(Theme.spring, value: all)
         .refreshable { await model.refresh() }
-        .toolbar { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityIdentifier("addShopping") }
+        .tripToolbar(id: "addShopping", label: "Add to shopping") { adding = true }
         .sheet(isPresented: $adding) { ShopForm(listId: listFilter == 0 ? nil : listFilter).environment(model) }
         .alert("New list", isPresented: $naming) {
             TextField("Grandma's list", text: $newList).accessibilityIdentifier("listName")
@@ -325,6 +487,11 @@ struct ShoppingView: View {
             Button("Add") { Task { if let id = await model.addList(newList) { listFilter = id } } }
         } message: { Text("For someone's own wishes, or a store.") }
         .overlay(alignment: .bottom) { UndoToast() }
+    }
+
+    private var toBuyTitle: some View { Text("Still to buy").font(.title3.weight(.semibold)).foregroundStyle(Theme.ink) }
+    @ViewBuilder private func toBuyTotal(_ t: ToBuy) -> some View {
+        if t.total > 0 { Text(Fmt.money(t.total)).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink) }
     }
 
     func inFilter(_ s: ShopItem) -> Bool {
@@ -347,7 +514,7 @@ struct ShoppingView: View {
         .accessibilityIdentifier("list-\(name)")
     }
 
-    func row(_ s: ShopItem, _ lists: [ShopList]) -> some View {
+    func row(_ s: ShopItem, _ lists: [ShopList], _ rates: TripRates) -> some View {
         HStack(spacing: 12) {
             Button { Task { await model.toggle(shop: s) } } label: {
                 Image(systemName: s.bought ? "checkmark.circle.fill" : "circle").font(.system(size: 24))
@@ -362,13 +529,19 @@ struct ShoppingView: View {
                     Text(s.title).strikethrough(s.bought).foregroundStyle(Theme.ink)
                     if s.isPrivate { OnlyYouBadge() }
                 }
-                Text([s.store, s.who.map { String(localized: "for \($0)") }, (s.qty ?? 1) > 1 ? "×\(s.qty!)" : nil, s.weightKg.map { Fmt.kg($0 * Double(s.qty ?? 1)) },
+                Text([s.store, s.who.map { String(localized: "for \($0)") }, s.weightKg.map { Fmt.kg($0 * Double(s.qty ?? 1)) },
                       listFilter == nil ? s.listId.flatMap { id in lists.first { $0.id == id }?.name } : nil].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                // As it was typed: the price in its own currency, and how many.
+                if let p = s.price, s.isPriced {
+                    Text(verbatim: "\(max(1, s.qty ?? 1)) × \(Fmt.money(p, s.currency))").font(.subheadline).monospacedDigit().foregroundStyle(Theme.muted)
+                } else {
+                    Text("Price missing").font(.subheadline).foregroundStyle(Theme.muted).accessibilityIdentifier("priceMissing")
+                }
                 if let g = s.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
             }
-            Spacer()
-            if let p = s.price { Text(Fmt.money(p, s.currency)).font(.system(size: 15, weight: .medium)) }
+            Spacer(minLength: 8)
+            amount(s, rates)
             if let u = s.url, let url = URL(string: u) { Link(destination: url) { Image(systemName: "safari") } }
         }
         .swipeActions {
@@ -381,6 +554,19 @@ struct ShoppingView: View {
                     ForEach(lists) { l in Button(l.name) { Task { await model.setShopping(s.id, ["list_id": .number(Double(l.id))]) } } }
                 }
             }
+        }
+    }
+}
+
+extension ShoppingView {
+    /// The row's part of the budget, in the trip's currency; in its own when there's no rate, or once it's bought and the
+    /// expense has the exact amount.
+    @ViewBuilder func amount(_ s: ShopItem, _ rates: TripRates) -> some View {
+        if s.isPriced, let own = s.cost(or: rates.to) {
+            Group {
+                if !s.bought, let v = s.cost(in: rates) { Text(Fmt.money(v)) } else { Text(Fmt.money(own.amount, own.currency)) }
+            }
+            .font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink).fixedSize()
         }
     }
 }
@@ -450,7 +636,7 @@ struct ShopForm: View {
                         Label("Only you", systemImage: "lock.fill").foregroundStyle(Theme.muted)
                     }
                 } footer: {
-                    Text(model.canEdit && !onlyMe ? "Everyone on the trip sees it, and its price counts in the budget once bought." : "Only you see it, and it stays out of the trip's budget.")
+                    Text(model.canEdit && !onlyMe ? "A shared item with a price reduces your available budget. When bought, it moves to expenses." : "Only you see it, and it stays out of the trip's budget.")
                 }
             }
             .navigationTitle("Add to shopping").navigationBarTitleDisplayMode(.inline)

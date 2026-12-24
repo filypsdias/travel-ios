@@ -170,6 +170,10 @@ extension DemoService {
         }
         let post = SharedPost(url: url, network: "instagram", author: "Mia Carter", text: "Two days in New York: the Statue of Liberty, a walk through the Oculus and pizza in Brooklyn 🗽")
         guard useAI else { return PostReading(status: .aiUnavailable, post: post, places: note.map { [PostPlace(title: $0)] } ?? [], tripId: nil, newTrip: nil, trips: trips) }
+        // A post about one place, for the UI tests.
+        if url.contains("/one-place") {
+            return PostReading(status: .ok, post: post, places: [PostPlace(title: "Juliana's Pizza", kind: .food, location: "Brooklyn, New York, USA")], tripId: nil, newTrip: nil, trips: trips)
+        }
         return PostReading(status: .ok, post: post, places: [
             PostPlace(title: "Statue of Liberty", location: "Liberty Island, New York, USA"),
             PostPlace(title: "Oculus", location: "Lower Manhattan, New York, USA"),

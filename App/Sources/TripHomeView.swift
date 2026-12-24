@@ -278,13 +278,14 @@ struct PlanView: View {
 /// The Lists tab: checklist, packing and shopping, one segmented control apart.
 struct ListsView: View {
     @Binding var part: ListPart
+    @Binding var shopList: Int?
 
     var body: some View {
         Group {
             switch part {
-            case .checklist: ChecklistView(list: .todo).id(ListPart.checklist)
-            case .packing: ChecklistView(list: .packing).id(ListPart.packing)
-            case .shopping: ShoppingView()
+            case .checklist: ChecklistView(list: .todo).id(ListPart.checklist).tripToolbar()
+            case .packing: ChecklistView(list: .packing).id(ListPart.packing).tripToolbar()
+            case .shopping: ShoppingView(listFilter: $shopList)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {

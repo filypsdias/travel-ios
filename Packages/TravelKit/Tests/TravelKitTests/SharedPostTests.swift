@@ -306,10 +306,11 @@ final class SharedPostTests: XCTestCase {
          {"id":3,"title":"C","price":5,"currency":"EUR","bought":false},{"id":4,"title":"D","bought":false},{"id":5,"title":"E","price":9,"currency":"USD","bought":true},
          {"id":6,"title":"F","price":9,"currency":"USD","bought":false,"private":true},{"id":7,"title":"G","price":9,"currency":"USD","bought":false,"ai":"pending"}]
         """#.utf8))
-        let t = ToBuy(items, tripCurrency: "BRL")
+        let t = ToBuy(items, rates: TripRates(to: "BRL", rates: ["USD": 5]))
         XCTAssertEqual(t.count, 4)
         XCTAssertEqual(t.unpriced, 1)
-        XCTAssertEqual(t.sums, [.init(currency: "BRL", amount: 50), .init(currency: "EUR", amount: 5), .init(currency: "USD", amount: 20)])
+        XCTAssertEqual(t.total, 153.5, "R$50 and US$20 at 5 with IOF")
+        XCTAssertEqual(t.unconverted, [.init(currency: "EUR", amount: 5)], "No rate: named, not counted")
 
         XCTAssertEqual(ShopLink.address(" https://www.amazon.com/dp/B0 "), "https://www.amazon.com/dp/B0")
         for no in ["", "pillow", "https://", "https://www", "https://www.", "see https://a.com/x"] { XCTAssertNil(ShopLink.address(no), no) }

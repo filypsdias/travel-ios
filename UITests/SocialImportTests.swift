@@ -94,6 +94,60 @@ final class SocialImportTests: XCTestCase {
         app.terminate()
     }
 
+    /// Plan (+) → a post's link fills in the form; what was typed stays; nothing is saved before Save.
+    func planFlow(_ language: String, _ locale: String) {
+        lang = language
+        app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        Thread.sleep(forTimeInterval: 1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        tap(app.buttons["openTrip"], "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+        tap(app.tabBars.buttons.element(boundBy: 1), "Plan")
+        tap(app.buttons["addPlan"].firstMatch, "Add plan")
+
+        let link = app.textFields["planLink"], title = app.textFields["planTitle"]
+        XCTAssertTrue(link.waitForExistence(timeout: 10), "The link comes first")
+        XCTAssertLessThan(link.frame.minY, title.frame.minY)
+        shot("plan-1-empty")
+
+        // Not a post: said so, and nothing is filled in.
+        link.tap()
+        link.typeText("instagram.com\n")
+        XCTAssertTrue(app.staticTexts["planLinkInvalid"].waitForExistence(timeout: 5))
+        tap(app.buttons["planLinkClear"], "Clear link")
+
+        // One place: the title is filled in.
+        link.tap()
+        link.typeText("https://www.instagram.com/p/one-place/\n")
+        XCTAssertTrue(app.descendants(matching: .any)["planFromPost"].firstMatch.waitForExistence(timeout: 10), "Filled in")
+        XCTAssertEqual(title.value as? String, "Juliana's Pizza")
+        shot("plan-2-filled")
+
+        // Several places: one is picked, and a typed title stays.
+        tap(app.buttons["planLinkClear"], "Clear link")
+        XCTAssertNotEqual(title.value as? String, "Juliana's Pizza", "Goes with its link")
+        title.tap()
+        title.typeText("Our day\n")
+        link.tap()
+        link.typeText("https://www.instagram.com/p/demo/\n")
+        let places = app.buttons.matching(identifier: "planPlace")
+        XCTAssertTrue(places.firstMatch.waitForExistence(timeout: 10), "Places to pick from")
+        XCTAssertEqual(places.count, 3)
+        shot("plan-3-several")
+        places.element(boundBy: 0).tap()
+        XCTAssertTrue(places.element(boundBy: 0).isSelected)
+        XCTAssertEqual(title.value as? String, "Our day")
+        shot("plan-4-picked")
+        tap(app.buttons["savePlan"], "Save")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 8), "Saved and closed")
+        app.terminate()
+    }
+
+    func testPlanFromAPostEnglish() { planFlow("en", "en_US") }
+    func testPlanFromAPostGerman() { planFlow("de", "de_DE") }
     func testEnglish() { flow("en", "en_US") }
     func testGerman() { flow("de", "de_DE") }
 }

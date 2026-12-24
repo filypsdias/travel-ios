@@ -8,6 +8,8 @@ final class TripModel {
     let service: any TravelService
     var full: TripFull?
     var budget: BudgetData?
+    /// What the shopping list still needs, from the list on screen, so a change there shows in Money at once.
+    var toBuy: ToBuy { full?.toBuy ?? ToBuy([], rates: TripRates(to: Fmt.currency)) }
     var error: String?
     var loading = false
     var chat: [ChatMessage] = []
@@ -200,6 +202,8 @@ final class TripModel {
     var suggestingTasks = false
     /// The last "Suggest with AI" found nothing that isn't on the list already.
     var nothingNewToSuggest = false
+    /// Why the last try failed, shown with a retry where the suggestions go.
+    var suggestFailed: String?
     private var autoSuggested = false
 
     /// Once: an owner or editor opening a checklist nobody has had suggested yet gets suggestions without asking.
@@ -210,10 +214,10 @@ final class TripModel {
     }
 
     /// New pending suggestions with a why (passport, visa, clothes for the weather…), replacing the earlier pending ones.
-    /// The automatic run stays quiet if it fails; the button says why.
+    /// A failure waits inside the suggestions, for whoever opens them.
     func suggestTasks(auto: Bool = false) async {
         guard !suggestingTasks else { return }
-        withAnimation(Theme.spring) { suggestingTasks = true; nothingNewToSuggest = false }
+        withAnimation(Theme.spring) { suggestingTasks = true; nothingNewToSuggest = false; suggestFailed = nil }
         do {
             let r = try await service.suggestTasks(trip: id)
             // Not in the free plan: the automatic run stays quiet, the button offers the plans and then does it.
@@ -231,7 +235,7 @@ final class TripModel {
         } catch {
             withAnimation(Theme.spring) {
                 suggestingTasks = false
-                if !auto { self.error = error.localizedDescription }
+                suggestFailed = error.localizedDescription
             }
         }
     }
@@ -389,6 +393,18 @@ final class TripModel {
     }
 
     // MARK: Budget
+    /// The whole trip's limit; the categories keep theirs. The budget is read again first, so a category's limit somebody
+    /// else changed meanwhile isn't put back. Returns what went wrong, nil when it's saved.
+    func setBudget(total: Double) async -> String? {
+        do {
+            let now = try await service.budget(trip: id)
+            let b = try await service.setBudget(trip: id, now.limits(total: total))
+            withAnimation(Theme.spring) { budget = b }
+        } catch { return error.localizedDescription }
+        await load()
+        await loadMoney()
+        return nil
+    }
     @discardableResult
     func addExpense(_ body: Fields) async -> Bool {
         await run { let b = try await service.addExpense(trip: id, body); withAnimation(Theme.spring) { budget = b } }

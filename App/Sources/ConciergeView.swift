@@ -612,14 +612,14 @@ struct GoalMeters: View {
     var compact = false
 
     var body: some View {
-        let rate = model.full?.fx?.rate ?? 5.4
-        // US$ with Florida's 7% sales tax and the card's 3.5% IOF, like the Shopping total.
-        let spent = goal.totals.usd * 1.07 * rate * 1.035 + goal.totals.brl
+        // Converted as in Money, so the same things cost the same in both.
+        let cost = model.full?.cost(goal: goal.id) ?? .init(), spent = cost.amount
         VStack(spacing: 10) {
             if let budget = goal.prefs.budgetBrl, budget > 0 {
                 meter(String(localized: "Budget"), "wallet.bifold", Fmt.money(spent), String(localized: "of \(Fmt.money(budget))"), spent / budget, Theme.blue,
                       spent > budget ? String(localized: "\(Fmt.money(spent - budget)) over") : String(localized: "\(Fmt.percent(spent / budget)) · \(Fmt.money(budget - spent)) left"))
                     .accessibilityIdentifier("budgetMeter")
+                NotCounted(sums: cost.unconverted)
             }
             if goal.totals.bagKg > 0 {
                 let kg = goal.totals.weightKg

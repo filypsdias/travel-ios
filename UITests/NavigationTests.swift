@@ -27,10 +27,18 @@ final class NavigationTests: XCTestCase {
 
     /// Ask, with the question of whether AI may be used answered the first time (over the sheet, once per install).
     func openAsk() {
-        XCTAssertTrue(tapWhenReady(app.buttons["tripTab-ai"], timeout: 15), "The AI tab")
+        XCTAssertTrue(tapWhenReady(app.tripTabs.element(boundBy: 2), timeout: 15), "The AI tab")
         XCTAssertTrue(tapWhenReady(app.buttons["aiAsk"]), "Ask about this trip")
         let agree = app.buttons["aiConsentAgree"]
         if agree.waitForExistence(timeout: 4) { agree.tap() }
+    }
+
+    /// Packing tools, folded away under the packing list.
+    func openTool(_ id: String, _ what: String) {
+        XCTAssertTrue(app.unfold("packingTools"), "Packing tools")
+        let entry = app.buttons[id].firstMatch
+        XCTAssertTrue(app.scrollDown(to: entry), what)
+        entry.tap()
     }
 
     func tab(_ name: String) -> XCUIElement {
@@ -118,7 +126,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
         lists.buttons.element(boundBy: 1).tap()
 
-        XCTAssertTrue(tapWhenReady(app.buttons["wardrobeEntry"]), "Plan outfits on the packing list")
+        openTool("wardrobeEntry", "Plan outfits on the packing list")
         XCTAssertTrue(app.buttons["planOutfits"].waitForExistence(timeout: 8), "The wardrobe opens")
         pause(1); shot("20-wardrobe")
         app.buttons["planOutfits"].tap()
@@ -145,7 +153,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["undoPack"]), "Undo")
         XCTAssertTrue(app.buttons["undoPack"].waitForNonExistence(timeout: 8), "Undone once")
         XCTAssertTrue(tapWhenReady(app.buttons["openPacking"]), "Back to the packing list")
-        XCTAssertTrue(app.buttons["wardrobeEntry"].waitForExistence(timeout: 5), "On the packing list again")
+        XCTAssertTrue(app.textFields["newTask"].waitForExistence(timeout: 5), "On the packing list again")
         app.terminate()
     }
 
@@ -164,7 +172,7 @@ final class NavigationTests: XCTestCase {
         let lists = app.segmentedControls["listPart"]
         XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
         lists.buttons.element(boundBy: 1).tap()
-        XCTAssertTrue(tapWhenReady(app.buttons["wardrobeEntry"]), "Plan outfits on the packing list")
+        openTool("wardrobeEntry", "Plan outfits on the packing list")
         XCTAssertTrue(tapWhenReady(app.buttons["planOutfits"]), "The wardrobe opens")
         XCTAssertTrue(app.buttons["suggestOutfits"].waitForExistence(timeout: 5), "What to plan for")
         pause(1); shot("24-wardrobe-plan-large")
@@ -254,7 +262,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(lists.waitForExistence(timeout: 5), "Checklist, Packing and Shopping switch")
         lists.buttons.element(boundBy: 1).tap()
 
-        XCTAssertTrue(tapWhenReady(app.buttons["packingEntry"]), "Packing for a child on the packing list")
+        openTool("packingEntry", "Packing for a child on the packing list")
         XCTAssertTrue(app.buttons["packingPreview"].waitForExistence(timeout: 5), "Who, how old and what kind of trip")
         pause(1); shot("50-child-packing")
         app.buttons["packingPreview"].tap()
@@ -269,7 +277,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["packingUndo"]), "Undo")
         XCTAssertTrue(app.staticTexts["packingUndone"].waitForExistence(timeout: 8), "Undone")
         XCTAssertTrue(tapWhenReady(app.buttons["openPackingList"]), "Back to the packing list")
-        XCTAssertTrue(app.buttons["packingEntry"].waitForExistence(timeout: 5), "On the packing list again")
+        XCTAssertTrue(app.textFields["newTask"].waitForExistence(timeout: 5), "On the packing list again")
 
         tab("Plan").tap()
         XCTAssertTrue(tapWhenReady(app.buttons["day-2"], timeout: 8), "A day")
@@ -529,7 +537,8 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 8), "Open Packing")
         for _ in 0..<4 where !open.isHittable { app.swipeUp() }
         open.tap()
-        XCTAssertTrue(app.buttons["wardrobeEntry"].waitForExistence(timeout: 8), "The packing list")
+        XCTAssertTrue(app.textFields["newTask"].waitForExistence(timeout: 8), "The packing list")
+        XCTAssertTrue(app.segmentedControls["listPart"].buttons["Packing"].isSelected, "Packing, not another list")
         pause(1); shot("75-forecast-packing")
         app.terminate()
     }
@@ -952,6 +961,112 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Build 151: where a tab has both, the (+) is the rightmost button and Trip is to its left.
+    func testAddIsRightOfTrip() {
+        lang = "en"
+        app.launchArguments = ["-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        func check(_ id: String, _ name: String) {
+            let add = app.buttons[id].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 8), "\(name): the (+)")
+            XCTAssertTrue(app.tripButton.waitForExistence(timeout: 5), "\(name): Trip")
+            pause(0.8)
+            XCTAssertGreaterThanOrEqual(add.frame.minX, app.tripButton.frame.maxX, "\(name): (+) is right of Trip")
+            shot("180-add-\(name)")
+        }
+        XCTAssertTrue(app.tripTabs.element(boundBy: 1).waitForExistence(timeout: 15), "The tabs")
+        app.tripTabs.element(boundBy: 1).tap()
+        check("addPlan", "days")
+        app.segmentedControls.buttons["Bookings"].firstMatch.tap()
+        check("addPlan", "bookings")
+        app.tripTabs.element(boundBy: 3).tap()
+        check("addExpense", "money")
+        app.tripTabs.element(boundBy: 4).tap()
+        app.segmentedControls.buttons["Shopping"].firstMatch.tap()
+        check("addShopping", "shopping")
+        app.terminate()
+    }
+
+    /// Build 151's feedback: the system's tab bar with AI in the middle, adding to a list several times from the top, the
+    /// suggestions folded away under it, and the trip's budget changed from Money.
+    func feedback151(_ language: String, _ locale: String, add: [String: String]) {
+        lang = language
+        app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        app.launch()
+        let pass = app.buttons["trip-1"]
+        XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+        pause(1)
+        pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+        XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
+
+        XCTAssertEqual(app.tripTabs.count, 5, "Five tabs")
+        XCTAssertEqual(app.tripTabs.element(boundBy: 2).frame.midX, app.frame.midX, accuracy: 12, "AI in the middle")
+
+        // Two items without touching the field again in between.
+        app.tripTabs.element(boundBy: 4).tap()
+        let part = app.segmentedControls["listPart"], field = app.textFields["newTask"]
+        XCTAssertTrue(field.waitForExistence(timeout: 8), "Add a to-do")
+        XCTAssertLessThan(field.frame.minY - part.frame.maxY, 48, "Right under the picker")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "The keyboard waits to be asked for")
+        pause(1); shot("190-checklist")
+        field.tap()
+        field.typeText("Label the suitcases\n")
+        expectation(for: NSPredicate(format: "NOT (value CONTAINS 'Label')"), evaluatedWith: field)
+        waitForExpectations(timeout: 8)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "Still typing after adding")
+        field.typeText("Water the plants\n")
+        expectation(for: NSPredicate(format: "NOT (value CONTAINS 'Water')"), evaluatedWith: field)
+        waitForExpectations(timeout: 8)
+        // Dragging the list down puts the keyboard away, and the tab bar is back.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "The keyboard is put away")
+        pause(1)
+        for title in ["Label the suitcases", "Water the plants"] {
+            XCTAssertTrue(app.scrollDown(to: app.staticTexts[title].firstMatch), "\(title) is on the list")
+        }
+        shot("191-checklist-added")
+        let accept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'acceptSuggestion-'")).firstMatch
+        XCTAssertFalse(accept.exists, "Suggestions stay folded")
+
+        // The budget: change it in its own sheet, and every number follows.
+        app.tripTabs.element(boundBy: 3).tap()
+        let total = app.staticTexts["budgetTotal"]
+        XCTAssertTrue(total.waitForExistence(timeout: 8), "The limit")
+        XCTAssertEqual(app.buttons["addExpense"].label, add["addExpense"], "What the (+) adds")
+        let left = app.descendants(matching: .any)["budgetLeft"].firstMatch
+        let before = (total.label, left.label)
+        pause(1); shot("192-money")
+        XCTAssertTrue(tapWhenReady(app.buttons["editBudget"]), "Edit budget")
+        let amount = app.textFields["budgetAmount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), "The amount")
+        // It opens picked, so typing replaces it.
+        pause(1); amount.typeText("61000")
+        XCTAssertEqual(amount.value as? String, "61000", "Typing replaced the old amount")
+        XCTAssertTrue(app.buttons["saveBudget"].isHittable, "Save above the keyboard")
+        shot("193-budget-sheet")
+        app.buttons["saveBudget"].tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 8), "Saved")
+        pause(1)
+        XCTAssertNotEqual(total.label, before.0, "The new limit")
+        XCTAssertNotEqual(left.label, before.1, "What's left follows")
+        shot("194-money-after")
+
+        app.tripTabs.element(boundBy: 4).tap()
+        part.buttons.element(boundBy: 2).tap()
+        XCTAssertTrue(app.buttons["addShopping"].waitForExistence(timeout: 5), "Shopping")
+        XCTAssertEqual(app.buttons["addShopping"].label, add["addShopping"], "What the (+) adds")
+        pause(1); shot("195-shopping")
+        app.terminate()
+    }
+
+    func testFeedback151() { feedback151("en", "en_US", add: ["addExpense": "Add expense", "addShopping": "Add to shopping"]) }
+    func testFeedback151German() { feedback151("de", "de_DE", add: ["addExpense": "Ausgabe hinzufügen", "addShopping": "Zur Einkaufsliste"]) }
+
     func testFeedback148() { feedback148("en", "en_US") }
     func testFeedback148German() { feedback148("de", "de_DE") }
 
@@ -972,9 +1087,9 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
         pause(1.5); shot("170-today-bar")
 
-        app.buttons["tripTab-ai"].tap()
+        app.tripTabs.element(boundBy: 2).tap()
         XCTAssertTrue(app.buttons["aiAsk"].waitForExistence(timeout: 5), "The AI tools")
-        XCTAssertTrue(app.buttons["tripTab-ai"].isSelected, "AI is selected")
+        XCTAssertTrue(app.tripTabs.element(boundBy: 2).isSelected, "AI is selected")
         XCTAssertFalse(app.buttons["aiConsentAgree"].exists, "Nothing asked")
         XCTAssertFalse(app.keyboards.firstMatch.exists, "No keyboard")
         pause(1); shot("171-ai-tools")
@@ -995,14 +1110,16 @@ final class NavigationTests: XCTestCase {
         app.tripButton.tap()
         XCTAssertTrue(tapWhenReady(app.buttons["trip-concierge"]), "Concierge link")
         XCTAssertTrue(app.descendants(matching: .any)["conciergeHero"].firstMatch.waitForExistence(timeout: 5), "Goals, inside AI")
-        XCTAssertTrue(app.buttons["tripTab-ai"].isSelected, "In the AI tab")
+        XCTAssertTrue(app.tripTabs.element(boundBy: 2).isSelected, "In the AI tab")
         pause(1); shot("173-goals")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         XCTAssertTrue(tapWhenReady(app.buttons["aiChecklist"]), "Suggest a checklist")
         let agree = app.buttons["aiConsentAgree"]
         if agree.waitForExistence(timeout: 4) { agree.tap() }
-        XCTAssertTrue(app.buttons["acceptAllTasks"].waitForExistence(timeout: 10), "Waiting for review")
+        // Coming to review them: they're unfolded and on screen without looking for them.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'acceptSuggestion-'")).firstMatch.waitForExistence(timeout: 12), "Unfolded for review")
+        XCTAssertTrue(app.scrollDown(to: app.buttons["acceptAllTasks"].firstMatch), "Waiting for review")
         pause(1); shot("174-checklist-review")
         app.terminate()
     }
@@ -1010,6 +1127,6 @@ final class NavigationTests: XCTestCase {
     func testAITab() { aiTab("en", "en_US") }
     func testAITabPortuguese() { aiTab("pt-BR", "pt_BR") }
 
-    func testEnglish() { tour("en", "en_US", tabs: ["Today", "Plan", "AI Concierge", "Money", "Lists"]) }
-    func testGerman() { tour("de", "de_DE", tabs: ["Heute", "Plan", "KI-Concierge", "Kosten", "Listen"]) }
+    func testEnglish() { tour("en", "en_US", tabs: ["Today", "Plan", "AI", "Money", "Lists"]) }
+    func testGerman() { tour("de", "de_DE", tabs: ["Heute", "Plan", "KI", "Kosten", "Listen"]) }
 }

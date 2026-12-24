@@ -30,6 +30,8 @@ public protocol TravelService: Sendable {
     func deleteItem(_ id: Int) async throws
 
     func budget(trip: Int) async throws -> BudgetData
+    /// Replaces the trip's limits, all of them: see `BudgetData.limits(total:)`. Owners and editors only.
+    func setBudget(trip: Int, _ body: Body) async throws -> BudgetData
     func addExpense(trip: Int, _ body: Body) async throws -> BudgetData
     func deleteExpense(_ id: Int) async throws -> BudgetData
     func updateExpense(_ id: Int, _ body: Body) async throws -> BudgetData
