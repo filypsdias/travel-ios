@@ -5,6 +5,8 @@ import Foundation
 public actor DemoService: TravelService {
     public nonisolated var isDemo: Bool { true }
     let conciergeOn: Bool
+    let flightPrices: Bool
+    let pricesDown: Bool
     var full: TripFull
     var budgetData: BudgetData
     var split = DemoSplit()
@@ -62,8 +64,10 @@ public actor DemoService: TravelService {
     /// Routes in Price Watch (DemoPriceWatch.swift): empty unless a UI test asks for made-up ones (-priceWatch).
     var fares: DemoPriceWatch
 
-    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false, concierge: Bool = false) {
+    public init(today: Date = Date(), manyTrips: Bool = false, plans: Bool = false, priceWatch: Bool = false, guestTrips: Bool = false, moneyAlerts: Bool = false, closures: Bool = false, suggestions: Bool = false, concierge: Bool = false, flightPrices: Bool = false, pricesDown: Bool = false) {
         conciergeOn = concierge
+        self.flightPrices = flightPrices
+        self.pricesDown = pricesDown
         closureSample = closures
         if suggestions { demoCards.append(DemoData.fullDay); cardsClash = true }
         self.today = today
@@ -436,14 +440,28 @@ public actor DemoService: TravelService {
         r.origin = "GRU"
         return ConciergeReading(request: r)
     }
-    /// A search address only, as the server does without a price provider.
+    /// A search address only, as the server does without a price provider. UI tests can ask for flight rows marked
+    /// as examples (-flightPrices), or for a provider that didn't answer (-pricesDown).
     public func conciergeSearch(trip: Int, request r: ConciergeRequest) async throws -> ConciergeResult {
         let (site, host, path) = switch r.kind {
         case .flights: ("Google Flights", "www.google.com", "/travel/flights")
         case .hotels: ("Booking.com", "www.booking.com", "/searchresults.html")
         case .attractions: ("GetYourGuide", "www.getyourguide.com", "/s/")
         }
-        return ConciergeResult(offers: [], source: nil, handoff: ConciergeHandoff(site: site, host: host, url: "https://\(host)\(path)", leftOut: r.budget == nil ? [] : ["budget"]))
+        let link = "https://\(host)\(path)"
+        var result = ConciergeResult(offers: [], source: nil, handoff: ConciergeHandoff(site: site, host: host, url: link, leftOut: r.budget == nil ? [] : ["budget"]))
+        guard r.kind == .flights else { return result }
+        if pricesDown { result.pricesUnavailable = true }
+        if flightPrices {
+            let checked = Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+            let rows = [("08:00 → 16:30", 3210.0), ("11:15 → 21:05", 3580.0), ("22:40 → 09:10 +1", 4125.0)]
+            result.offers = rows.enumerated().map { i, row in
+                ConciergeOffer(id: "example-\(i)", title: "EXAMPLE \(i + 1) · \(row.0)", seller: "Example data", total: row.1,
+                               currency: r.currency.isEmpty ? "BRL" : r.currency, url: link, checkedAt: checked)
+            }
+            result.source = "Example data"
+        }
+        return result
     }
     public func ask(trip: Int, messages: [ChatMessage]) async throws -> AskReply {
         if let need = plans?.aiNeed(trip: trip) {

@@ -22,6 +22,16 @@ final class ConciergeSearchTests: XCTestCase {
         XCTAssertNil(ConciergeHandoff(site: "x", host: "x", url: "http://x.example.com", leftOut: []).link)
     }
 
+    func testDecodesPricesAndAProviderThatDidNotAnswer() throws {
+        let json = #"{"offers":[{"id":"gf-0","title":"XX · BSB 08:00 → MCO 16:30","seller":"Google Flights","total":3210,"currency":"BRL","url":"https://www.google.com/travel/flights","checked_at":"2026-12-24T15:04:05.123Z"}],"source":"Google Flights","prices_unavailable":false,"handoff":{"site":"Google Flights","host":"www.google.com","url":"https://www.google.com/travel/flights","left_out":[]}}"#
+        let r = try Coders.decoder.decode(ConciergeResult.self, from: Data(json.utf8))
+        XCTAssertEqual(r.offers.first?.total, 3210)
+        XCTAssertNotNil(r.offers.first?.checkedDate)
+        XCTAssertEqual(r.pricesUnavailable, false)
+        let down = #"{"offers":[],"source":null,"prices_unavailable":true,"handoff":{"site":"Google Flights","host":"www.google.com","url":"https://www.google.com/travel/flights","left_out":[]}}"#
+        XCTAssertEqual(try Coders.decoder.decode(ConciergeResult.self, from: Data(down.utf8)).pricesUnavailable, true)
+    }
+
     func testWhatIsStillMissing() {
         var r = ConciergeRequest(kind: .hotels)
         r.place = "Orlando"; r.checkin = "2027-04-10"; r.checkout = "2027-04-10"

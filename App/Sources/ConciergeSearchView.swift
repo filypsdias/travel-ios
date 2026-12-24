@@ -209,18 +209,15 @@ struct ConciergeSearchView: View {
     private func answer(_ result: ConciergeResult) -> some View {
         Section {
             ForEach(result.offers) { offer in
-                if let url = URL(string: offer.url), url.scheme == "https" {
-                    Button { openURL(url) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: offer.title).font(.system(size: 16, weight: .semibold))
-                            Text(verbatim: "\(offer.total.formatted(.currency(code: offer.currency))) · \(offer.seller)")
-                            Text(verbatim: [result.source, offer.checkedAt, url.host()].compactMap { $0 }.joined(separator: " · "))
-                                .font(Theme.small).foregroundStyle(Theme.muted)
-                        }
-                    }
+                if let url = URL(string: offer.url), url.scheme == "https" { row(offer, source: result.source, url: url) }
+            }
+            if result.offers.isEmpty {
+                if result.pricesUnavailable == true {
+                    Text("Live prices aren’t available right now. Open \(result.handoff.site) with your search filled in.")
+                } else {
+                    Text("Tripola has no live prices yet. Open \(result.handoff.site) with your search filled in.")
                 }
             }
-            if result.offers.isEmpty { Text("Tripola has no live prices yet. Open \(result.handoff.site) with your search filled in.") }
             if !result.handoff.leftOut.isEmpty {
                 Text("Set these on the site: \(result.handoff.leftOut.map(name).formatted(.list(type: .and))).").foregroundStyle(Theme.muted)
             }
@@ -236,6 +233,31 @@ struct ConciergeSearchView: View {
                 Text("You buy and pay on their site.")
             }
         }
+    }
+
+    /// One price: the flight, what it costs, and where and when it was read. Tapping opens the seller's search.
+    private func row(_ offer: ConciergeOffer, source: String?, url: URL) -> some View {
+        let checked = offer.checkedDate?.formatted(date: .abbreviated, time: .shortened)
+        let read = source.map { name in checked.map { String(localized: "\(name), checked \($0)") } ?? name }
+        return Button { openURL(url) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: offer.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(offer.total, format: .currency(code: offer.currency)).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
+                    Text(verbatim: offer.seller).font(.system(size: 14)).foregroundStyle(Theme.muted)
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(AITheme.accent)
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: [read, url.host()].compactMap { $0 }.joined(separator: " · "))
+                    .font(Theme.small).foregroundStyle(Theme.muted)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, 4)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("conciergeOffer")
     }
 
     private func name(_ leftOut: String) -> String {

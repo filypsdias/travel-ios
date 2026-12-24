@@ -139,6 +139,36 @@ final class NavigationTests: XCTestCase {
         app.terminate()
     }
 
+    /// Flight prices in the Concierge (travel#241): rows marked as example data, then a provider that didn't answer.
+    func testConciergeFlightPrices() {
+        lang = "en"
+        for (flag, name) in [("-flightPrices", "concierge-4-prices"), ("-pricesDown", "concierge-5-prices-down")] {
+            app.launchArguments = ["-demo", "-concierge", flag, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            app.launch()
+            let pass = app.buttons["trip-1"]
+            XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+            pause(1)
+            pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+            XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+            XCTAssertTrue(tapWhenReady(app.tripTabs.element(boundBy: 2), timeout: 15), "The AI tab")
+            let flights = app.buttons["concierge-flights"]
+            XCTAssertTrue(flights.waitForExistence(timeout: 10), "Find and book")
+            flights.tap()
+            let from = app.textFields["conciergeFrom"]
+            XCTAssertTrue(from.waitForExistence(timeout: 5), "The details to check")
+            from.tap(); from.typeText("BSB\n")
+            for _ in 0..<2 where app.buttons["Choose a date"].firstMatch.exists { app.buttons["Choose a date"].firstMatch.tap(); pause(0.5) }
+            let search = app.buttons["conciergeSearch"]
+            XCTAssertTrue(app.scrollDown(to: search), "Search")
+            XCTAssertTrue(search.isEnabled, "Search is ready")
+            search.tap()
+            XCTAssertTrue(app.scrollDown(to: app.buttons["conciergeOpen"]), "The plain search link")
+            XCTAssertEqual(app.buttons.matching(identifier: "conciergeOffer").firstMatch.exists, flag == "-flightPrices")
+            pause(1); shot(name)
+            app.terminate()
+        }
+    }
+
     /// Lists › Packing › Plan outfits: outfits for each day, onto the packing list and off it again.
     func testWardrobe() {
         lang = "en"
