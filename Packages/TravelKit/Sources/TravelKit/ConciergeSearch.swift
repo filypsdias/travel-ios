@@ -118,7 +118,7 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
     }
 }
 
-/// One price from a price provider. There is no provider yet, so none arrive; the app never makes one up.
+/// One price from the server's price provider (travel#239). The app shows what arrives and never makes one up.
 public struct ConciergeOffer: Codable, Sendable, Hashable, Identifiable {
     public var id: String
     public var title: String
@@ -127,6 +127,9 @@ public struct ConciergeOffer: Codable, Sendable, Hashable, Identifiable {
     public var currency: String
     public var url: String
     public var checkedAt: String
+
+    /// When the price was read: an ISO 8601 time with milliseconds, as the server writes it.
+    public var checkedDate: Date? { try? Date(checkedAt, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
 }
 
 /// The travel site's search, filled in with the request. `leftOut` is what the address can't carry.
@@ -148,6 +151,8 @@ public struct ConciergeResult: Codable, Sendable, Hashable {
     public var offers: [ConciergeOffer]
     public var source: String?
     public var handoff: ConciergeHandoff
+    /// A price provider covers this search but didn't answer: the travel site's link still works.
+    public var pricesUnavailable: Bool? = nil
 }
 
 public struct ConciergeReading: Codable, Sendable, Hashable { public var request: ConciergeRequest }

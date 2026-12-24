@@ -167,7 +167,7 @@ final class AppModel {
             // UI tests: start signed out on the first intro page.
             introSeen = false
         } else if args.contains("-demo") {
-            startDemo(manyTrips: args.contains("-manyTrips"), plans: args.contains("-plans"), priceWatch: args.contains("-priceWatch"), guestTrips: args.contains("-guestTrips"), moneyAlerts: args.contains("-moneyAlerts"), closures: args.contains("-closures"), suggestions: args.contains("-suggestions"), concierge: args.contains("-concierge"))
+            startDemo(manyTrips: args.contains("-manyTrips"), plans: args.contains("-plans"), priceWatch: args.contains("-priceWatch"), guestTrips: args.contains("-guestTrips"), moneyAlerts: args.contains("-moneyAlerts"), closures: args.contains("-closures"), suggestions: args.contains("-suggestions"), concierge: args.contains("-concierge"), flightPrices: args.contains("-flightPrices"), pricesDown: args.contains("-pricesDown"))
         } else if let token = Keychain.read("device-token"), let url = URL(string: server) {
             service = LiveService(server: url, token: token, cache: .standard())
             userName = UserDefaults.standard.string(forKey: "userName") ?? ""

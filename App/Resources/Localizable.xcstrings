@@ -74381,6 +74381,122 @@
         }
       }
     },
+    "Live prices aren’t available right now. Open %@ with your search filled in." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os preços ao vivo não estão disponíveis agora. Abra o %@ com a sua busca preenchida."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os preços em tempo real não estão disponíveis neste momento. Abra o %@ com a sua pesquisa preenchida."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los precios en vivo no están disponibles en este momento. Abre %@ con tu búsqueda ya completada."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los precios en directo no están disponibles ahora. Abre %@ con tu búsqueda rellenada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les prix en direct ne sont pas disponibles pour le moment. Ouvrez %@ avec votre recherche déjà remplie."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuelle Preise sind gerade nicht verfügbar. Öffne %@ mit deiner ausgefüllten Suche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I prezzi in tempo reale non sono disponibili al momento. Apri %@ con la ricerca già compilata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、最新の料金を表示できません。検索条件を入力済みの%@を開いてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法获取实时价格。打开 %@，搜索条件已填好。"
+          }
+        }
+      }
+    },
+    "%@, checked %@" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, consultado em %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, consultado em %@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, consultado el %@"
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, consultado el %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, vérifié le %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, geprüft %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, controllato il %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（%@に確認）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，查询于 %@"
+          }
+        }
+      }
+    },
     "Tripola has no live prices yet. Open %@ with your search filled in." : {
       "localizations" : {
         "pt-BR" : {
