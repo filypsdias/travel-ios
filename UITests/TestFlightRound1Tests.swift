@@ -195,8 +195,13 @@ final class TestFlightRound1Tests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Check that passports are valid for the trip"].waitForExistence(timeout: 10), "Suggested for a trip abroad")
         let why = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'suggestionWhy-'")).firstMatch
         XCTAssertTrue(why.waitForExistence(timeout: 3), "Each suggestion says why")
-        XCTAssertTrue(app.buttons["acceptAllTasks"].waitForExistence(timeout: 3), "Accept all")
         pause(); shot("13-checklist-ai")
+        // "Accept all" comes after the last suggestion, below the screen: the list only builds it once scrolled to.
+        let all = app.buttons["acceptAllTasks"]
+        var swipes = 0
+        while !all.exists && swipes < 4 { app.swipeUp(); pause(0.5); swipes += 1 }
+        XCTAssertTrue(all.waitForExistence(timeout: 3), "Accept all")
+        for _ in 0..<swipes { app.swipeDown(); pause(0.5) }
 
         let accept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'acceptSuggestion-'")).firstMatch
         XCTAssertTrue(accept.waitForExistence(timeout: 3), "Accept")
