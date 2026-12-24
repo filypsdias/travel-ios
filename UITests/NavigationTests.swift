@@ -131,12 +131,11 @@ final class NavigationTests: XCTestCase {
         // Dates the trip doesn't give are asked for, never guessed.
         for _ in 0..<2 where app.buttons["Choose a date"].firstMatch.exists { app.buttons["Choose a date"].firstMatch.tap(); pause(0.5) }
         XCTAssertTrue(app.scrollDown(to: search), "Search")
-        if search.isEnabled {
-            search.tap()
-            XCTAssertTrue(app.scrollDown(to: app.buttons["conciergeOpen"]), "Open the travel site")
-            XCTAssertTrue(app.staticTexts["www.booking.com"].exists, "The real address shows")
-            pause(1); shot("concierge-3-result")
-        }
+        XCTAssertTrue(search.isEnabled, "Search is ready once the dates are chosen")
+        search.tap()
+        XCTAssertTrue(app.scrollDown(to: app.buttons["conciergeOpen"]), "Open the travel site")
+        XCTAssertTrue(app.staticTexts["www.booking.com"].exists, "The real address shows")
+        pause(1); shot("concierge-3-result")
         app.terminate()
     }
 

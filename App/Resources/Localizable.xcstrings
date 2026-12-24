@@ -61511,6 +61511,7 @@
         }
       }
     },
+    "Children’s ages go up to 17. Count anyone older as an adult." : {"localizations": {"pt-BR": {"stringUnit": {"state": "translated", "value": "A idade de criança vai até 17 anos. Conte quem for mais velho como adulto."}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "A idade de criança vai até 17 anos. Conte quem for mais velho como adulto."}}, "es-419": {"stringUnit": {"state": "translated", "value": "Las edades de niños llegan hasta 17. Cuenta como adulto a quien sea mayor."}}, "es-ES": {"stringUnit": {"state": "translated", "value": "Las edades de niños llegan hasta 17. Cuenta como adulto a quien sea mayor."}}, "fr": {"stringUnit": {"state": "translated", "value": "Les enfants ont 17 ans au plus. Comptez les plus âgés comme adultes."}}, "de": {"stringUnit": {"state": "translated", "value": "Kinder sind höchstens 17. Ältere bitte als Erwachsene zählen."}}, "it": {"stringUnit": {"state": "translated", "value": "I bambini hanno al massimo 17 anni. Conta i più grandi come adulti."}}, "ja": {"stringUnit": {"state": "translated", "value": "子どもは17歳までです。18歳以上は大人に数えてください。"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "儿童年龄最大为 17 岁。更年长者请计为成人。"}}}},
     "Separate children’s ages with commas." : {
       "localizations" : {
         "pt-BR" : {

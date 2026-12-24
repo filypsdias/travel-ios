@@ -72,6 +72,7 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
     public var complete: Bool {
         func said(_ s: String) -> Bool { !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         if budget != nil && budgetPer.isEmpty { return false }
+        if hasAdultAge { return false }
         switch kind {
         case .flights: return said(origin) && said(destination) && said(depart) && (back.isEmpty || back >= depart)
         case .hotels: return said(place) && said(checkin) && checkout > checkin
@@ -79,9 +80,25 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
         }
     }
 
+    /// An age over 17 is an adult: said on screen, never dropped.
+    public var hasAdultAge: Bool { children.contains { $0 > 17 } }
+
+    /// The first day a date can be: today, the departure for a return, the night after check-in for check-out.
+    public func firstDay(return isReturn: Bool = false, checkout isCheckout: Bool = false, today: String = Fmt.today()) -> String {
+        if isReturn { return max(today, depart) }
+        if isCheckout, let day = Fmt.date(checkin), let next = Fmt.calendar.date(byAdding: .day, value: 1, to: day) { return max(today, Fmt.ymd(next)) }
+        return today
+    }
+
+    /// After the departure or check-in moves, a return or check-out left behind it moves too.
+    public mutating func keepDatesInOrder(today: String = Fmt.today()) {
+        if !back.isEmpty && back < depart { back = depart }
+        if !checkout.isEmpty && checkout <= checkin { checkout = firstDay(checkout: true, today: today) }
+    }
+
     public var body: Body {
         var b: Body = ["kind": .string(kind.rawValue), "adults": .number(Double(adults)), "children": .array(children.map { .number(Double($0)) }),
-                       "currency": .string(currency), "budget_per": .string(budgetPer)]
+                       "currency": .string(currency), "budget_per": .string(budgetPer), "today": .string(Fmt.today())]
         if let budget { b["budget"] = .number(budget) }
         switch kind {
         case .flights:
@@ -95,9 +112,9 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
         return b
     }
 
-    /// Ages typed as "7, 10": up to eight, each 0 to 17.
+    /// Ages typed as "7, 10": up to eight.
     public static func ages(_ text: String) -> [Int] {
-        Array(text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.filter { $0 <= 17 }.prefix(8))
+        Array(text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.prefix(8))
     }
 }
 

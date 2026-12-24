@@ -128,11 +128,11 @@ struct ConciergeSearchView: View {
                     field("From", $request.origin, id: "conciergeFrom")
                     field("To", $request.destination, id: "conciergeTo")
                     day("Departure", $request.depart)
-                    day("concierge.return", $request.back, optional: true)
+                    day("concierge.return", $request.back, from: request.firstDay(return: true), optional: true)
                 case .hotels:
                     field("City or area", $request.place, id: "conciergePlace")
                     day("Check-in", $request.checkin)
-                    day("Check-out", $request.checkout)
+                    day("Check-out", $request.checkout, from: request.firstDay(checkout: true))
                 case .attractions:
                     field("City or area", $request.place, id: "conciergePlace")
                     day("Date", $request.date, optional: true)
@@ -157,7 +157,12 @@ struct ConciergeSearchView: View {
                     }
                     Toggle("Direct flights only", isOn: $request.direct)
                 }
-            } footer: { Text("Separate children’s ages with commas.") }
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Separate children’s ages with commas.")
+                    if request.hasAdultAge { Text("Children’s ages go up to 17. Count anyone older as an adult.").foregroundStyle(Theme.red) }
+                }
+            }
             Section {
                 TextField("Budget (optional)", text: $budget).keyboardType(.decimalPad).accessibilityIdentifier("conciergeBudget")
                 Picker("Currency", selection: $request.currency) {
@@ -190,6 +195,8 @@ struct ConciergeSearchView: View {
         .navigationTitle(Text(request.kind.title))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: ages) { request.children = ConciergeRequest.ages(ages) }
+        .onChange(of: request.depart) { request.keepDatesInOrder() }
+        .onChange(of: request.checkin) { request.keepDatesInOrder() }
         .onChange(of: budget) {
             let n = Double(budget.replacingOccurrences(of: ",", with: "."))
             request.budget = n.flatMap { $0 > 0 ? $0 : nil }
@@ -247,8 +254,8 @@ struct ConciergeSearchView: View {
 
     /// A date not said yet is never guessed: it shows a button until the person picks one.
     @ViewBuilder
-    private func day(_ title: LocalizedStringKey, _ value: Binding<String>, optional: Bool = false) -> some View {
-        let start = Fmt.date(Fmt.today()) ?? Date()
+    private func day(_ title: LocalizedStringKey, _ value: Binding<String>, from: String = Fmt.today(), optional: Bool = false) -> some View {
+        let start = Fmt.date(from) ?? Date()
         if let date = Fmt.date(value.wrappedValue) {
             HStack {
                 DatePicker(title, selection: Binding(get: { date }, set: { value.wrappedValue = Fmt.ymd($0) }), in: start..., displayedComponents: .date)

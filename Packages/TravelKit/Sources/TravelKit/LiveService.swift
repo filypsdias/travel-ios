@@ -310,7 +310,7 @@ public final class LiveService: TravelService, @unchecked Sendable {
         return try await write("POST", "/api/trips/\(trip)/ask", ["messages": msgs], as: AskReply.self)
     }
     public func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading {
-        try await write("POST", "/api/trips/\(trip)/concierge-search/parse", ["text": .string(text)], as: ConciergeReading.self)
+        try await write("POST", "/api/trips/\(trip)/concierge-search/parse", ["text": .string(text), "today": .string(Fmt.today())], as: ConciergeReading.self)
     }
     public func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult {
         try await write("POST", "/api/trips/\(trip)/concierge-search", request.body, as: ConciergeResult.self)

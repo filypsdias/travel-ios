@@ -32,7 +32,23 @@ final class ConciergeSearchTests: XCTestCase {
         XCTAssertFalse(r.complete)
         r.budgetPer = "night"
         XCTAssertTrue(r.complete)
-        XCTAssertEqual(ConciergeRequest.ages("7, 10 and 30"), [7, 10])
+        XCTAssertEqual(ConciergeRequest.ages("7, 10 and 30"), [7, 10, 30])
+        r.children = [7, 19]
+        XCTAssertTrue(r.hasAdultAge)
+        XCTAssertFalse(r.complete)
+    }
+
+    func testReturnAndCheckOutNeverStartBeforeTheStart() {
+        var r = ConciergeRequest(kind: .hotels)
+        r.checkin = "2027-04-10"
+        XCTAssertEqual(r.firstDay(checkout: true, today: "2026-12-24"), "2027-04-11")
+        r.checkout = "2027-04-02"
+        r.keepDatesInOrder(today: "2026-12-24")
+        XCTAssertEqual(r.checkout, "2027-04-11")
+        r.depart = "2027-04-10"; r.back = "2027-04-01"
+        r.keepDatesInOrder(today: "2026-12-24")
+        XCTAssertEqual(r.back, "2027-04-10")
+        XCTAssertEqual(r.firstDay(return: true, today: "2026-12-24"), "2027-04-10")
     }
 
     /// A server from before the switch leaves it off.
