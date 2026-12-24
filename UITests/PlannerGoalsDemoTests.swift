@@ -103,8 +103,7 @@ final class PlannerGoalsDemoTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["createPlannedTrip"]), "Create trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "The new trip opens")
         pause(2.5); shot("p09-new-trip")
-        let tripTab = app.tabBars.buttons["Trip"]
-        if tripTab.waitForExistence(timeout: 5) { tripTab.tap() } else { app.buttons["Trip"].firstMatch.tap() }
+        XCTAssertTrue(tapWhenReady(app.tripButton, timeout: 5), "Trip")
         pause(1.5)
         XCTAssertTrue(tapWhenReady(app.buttons["trip-concierge"]), "Concierge tile on the Trip tab")
         XCTAssertTrue(any("conciergeHero").waitForExistence(timeout: 5), "Concierge page")

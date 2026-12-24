@@ -1,16 +1,17 @@
 import SwiftUI
 import TravelKit
 
-/// Pages the Trip tab pushes. Docs also opens from Today's document tile.
-enum TripPage: Hashable { case docs, people, invite, photos, notes, concierge, settings }
+/// Pages Trip pushes. Docs also opens from Today's document tile.
+enum TripPage: Hashable { case docs, people, invite, photos, notes, settings }
 
-/// The Trip tab (replaces the old Everything sheet): who's going, then documents, photos, notes and the
+/// Trip, opened from the top of every tab: who's going, then documents, photos, notes and the
 /// AI Concierge, the trip review once it's over, and Trip settings at the bottom.
 /// The days, bookings, money and lists have tabs of their own, so they aren't repeated here.
 struct TripHomeView: View {
     @Environment(TripModel.self) private var model
     @Binding var path: [TripPage]
     var close: () -> Void
+    var openConcierge: () -> Void
     @State private var reviewing = false
 
     var body: some View {
@@ -53,7 +54,6 @@ struct TripHomeView: View {
                 case .invite: ShareCodeView(onLeft: close)
                 case .photos: PhotosView()
                 case .notes: NotesView()
-                case .concierge: ConciergeView()
                 case .settings: TripSettingsView(close: close)
                 }
             }
@@ -135,34 +135,40 @@ struct TripHomeView: View {
     func conciergeTile(_ full: TripFull) -> some View {
         let goals = full.goals ?? []
         let waiting = (full.shopping ?? []).filter(\.isSuggestion).count + full.tasks.filter(\.isSuggestion).count
-        return tile("AI Concierge", "sparkles", [0x5AC8FA, 0x7A5AF8], page: .concierge, badge: waiting, badgeColor: Theme.blue,
-                    caption: goals.isEmpty ? String(localized: "The best places for what you want from the trip") : goals.map(\.title).joined(separator: " · "))
+        return Button(action: openConcierge) {
+            tileFace("AI Concierge", "sparkles", [0x5AC8FA, 0x7A5AF8], badge: waiting, badgeColor: Theme.blue,
+                     caption: goals.isEmpty ? String(localized: "The best places for what you want from the trip") : goals.map(\.title).joined(separator: " · "))
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("trip-concierge")
     }
 
     // MARK: - Pieces
 
     func tile(_ title: LocalizedStringKey, _ symbol: String, _ colors: [UInt32], page: TripPage, badge: Int, badgeColor: Color = Theme.red, caption: String) -> some View {
-        NavigationLink(value: page) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .top) {
-                    icon(symbol, colors)
-                    Spacer()
-                    if badge > 0 {
-                        Text(verbatim: "\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-                            .frame(minWidth: 22, minHeight: 22).background(badgeColor, in: .capsule)
-                    }
+        NavigationLink(value: page) { tileFace(title, symbol, colors, badge: badge, badgeColor: badgeColor, caption: caption) }
+            .buttonStyle(.press)
+            .accessibilityIdentifier("trip-\(page)")
+    }
+
+    private func tileFace(_ title: LocalizedStringKey, _ symbol: String, _ colors: [UInt32], badge: Int, badgeColor: Color, caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top) {
+                icon(symbol, colors)
+                Spacer()
+                if badge > 0 {
+                    Text(verbatim: "\(badge)").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                        .frame(minWidth: 22, minHeight: 22).background(badgeColor, in: .capsule)
                 }
-                Spacer(minLength: 8)
-                Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
-                Text(caption).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-            .background(.white, in: .rect(cornerRadius: 22))
-            .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
+            Spacer(minLength: 8)
+            Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.75)
+            Text(caption).font(Theme.small).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .buttonStyle(.press)
-        .accessibilityIdentifier("trip-\(page)")
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
+        .background(.white, in: .rect(cornerRadius: 22))
+        .shadow(color: .black.opacity(0.04), radius: 6, y: 2)
     }
 
     func row(_ title: LocalizedStringKey, _ symbol: String, _ colors: [UInt32], detail: String?) -> some View {

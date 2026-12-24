@@ -32,8 +32,8 @@ final class UIFixesTests: XCTestCase {
     /// While a trip opens, iOS builds the tab bar and can list a tab twice for a moment, so a tap by name finds two buttons.
     /// Waits for the five tabs, each there once, and fails if the bar never settles.
     func waitForTabBar(timeout: Double = 10) {
-        let five = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 5"), object: app.tabBars.buttons)
-        XCTAssertEqual(XCTWaiter().wait(for: [five], timeout: timeout), .completed, "Five tabs, each once (got \(app.tabBars.buttons.count))")
+        let five = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 5"), object: app.tripTabs)
+        XCTAssertEqual(XCTWaiter().wait(for: [five], timeout: timeout), .completed, "Five tabs, each once (got \(app.tripTabs.count))")
     }
 
     var pocketTabs: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")) }
@@ -139,7 +139,7 @@ final class UIFixesTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens on Today")
         waitForTabBar()
-        app.tabBars.buttons[tabs[3]].tap()
+        app.tripTabs[tabs[4]].tap()
         XCTAssertTrue(app.segmentedControls["listPart"].waitForExistence(timeout: 5), "Lists")
         XCTAssertTrue(app.navigationBars[listsTitle].waitForExistence(timeout: 3), "Lists has its title")
         let bar = app.navigationBars[listsTitle].frame, picker = app.segmentedControls["listPart"].frame
@@ -148,7 +148,7 @@ final class UIFixesTests: XCTestCase {
         app.segmentedControls["listPart"].buttons.element(boundBy: 2).tap(); pause(1.2)
         XCTAssertTrue(app.navigationBars[listsTitle].exists, "Shopping keeps the Lists title")
         shot("08-lists-shopping")
-        app.tabBars.buttons[tabs[1]].tap()
+        app.tripTabs[tabs[1]].tap()
         XCTAssertTrue(app.segmentedControls["planPart"].waitForExistence(timeout: 5), "Plan")
         app.segmentedControls["planPart"].buttons.element(boundBy: 1).tap(); pause(1.5)
         XCTAssertTrue(app.navigationBars[bookingsTitle].waitForExistence(timeout: 3), "Bookings has its title")
@@ -165,16 +165,16 @@ final class UIFixesTests: XCTestCase {
         pause(1)
         XCTAssertFalse(app.buttons["openInGoogleMaps"].exists, "The choice closes without opening a maps app")
 
-        app.tabBars.buttons[tabs[2]].tap(); pause(1.5)
+        app.tripTabs[tabs[3]].tap(); pause(1.5)
         shot("10-money")
         app.terminate()
     }
 
     func testEnglish() {
-        run("en", "en_US", inviteLabel: "Invite code", listsTitle: "Lists", bookingsTitle: "Bookings", tabs: ["Today", "Plan", "Money", "Lists", "Trip"])
+        run("en", "en_US", inviteLabel: "Invite code", listsTitle: "Lists", bookingsTitle: "Bookings", tabs: ["Today", "Plan", "AI Concierge", "Money", "Lists"])
     }
     func testGerman() {
-        run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "Kosten", "Listen", "Reise"])
+        run("de", "de_DE", inviteLabel: "Einladungscode", listsTitle: "Listen", bookingsTitle: "Buchungen", tabs: ["Heute", "Plan", "KI-Concierge", "Kosten", "Listen"])
     }
 
     /// UX 01: the Flights filter opens a flight form, and the saved flight is confirmed on the list.
@@ -185,7 +185,7 @@ final class UIFixesTests: XCTestCase {
         XCTAssertTrue(app.buttons["trip-1"].waitForExistence(timeout: 15), "Trips wallet")
         app.buttons["trip-1"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"]), "Open trip")
-        XCTAssertTrue(tapWhenReady(app.tabBars.buttons["Plan"], timeout: 15), "Plan tab")
+        XCTAssertTrue(tapWhenReady(app.tripTabs["Plan"], timeout: 15), "Plan tab")
         XCTAssertTrue(tapWhenReady(app.buttons["Bookings"]), "Bookings")
         XCTAssertTrue(tapWhenReady(app.buttons["Flight"]), "Flight filter")
         XCTAssertTrue(tapWhenReady(app.buttons["addPlan"]), "Add")

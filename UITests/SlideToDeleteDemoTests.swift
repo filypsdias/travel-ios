@@ -42,8 +42,7 @@ final class SlideToDeleteDemoTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens")
         pause(1.5)
 
-        let tripTab = app.tabBars.buttons["Trip"]
-        if tripTab.waitForExistence(timeout: 5) { tripTab.tap() } else { app.buttons["Trip"].firstMatch.tap() }
+        XCTAssertTrue(tapWhenReady(app.tripButton, timeout: 5), "Trip")
         XCTAssertTrue(tapWhenReady(app.buttons["trip-Trip settings"]), "Trip settings at the bottom of the Trip tab")
         let delete = app.buttons["deleteTrip"]
         XCTAssertTrue(delete.waitForExistence(timeout: 8), "Delete trip at the bottom of Trip settings")

@@ -2,15 +2,15 @@ import SwiftUI
 import TravelKit
 
 /// The five tabs. Every tab is a real page; nothing in the tab bar opens a sheet.
-enum TripTab: Hashable { case today, plan, money, lists, trip }
+enum TripTab: Hashable { case today, plan, ai, money, lists }
 enum PlanPart: Hashable { case days, bookings }
 enum ListPart: Hashable { case checklist, packing, shopping }
 
 /// Places other screens link to. The old Days, Bookings and Docs tabs and the Everything sheet's tiles map here.
 enum TripDestination { case days, bookings, budget, checklist, packing, shopping, docs, people, photos, notes, concierge }
 
-/// One trip: a Liquid Glass tab bar (Today, Plan, Money, Lists, Trip) that shrinks while scrolling,
-/// with Ask AI floating above it. Trip holds people, documents, photos, notes, the Concierge and Trip settings.
+/// One trip: a bar with Today, Plan, AI, Money and Lists, the AI tab in a circle in the middle.
+/// Trip (people, documents, photos, notes and Trip settings) opens from the top of every tab.
 struct TripView: View {
     @State private var model: TripModel
     var summary: TripSummary
@@ -21,7 +21,11 @@ struct TripView: View {
     @State private var planDay = ""
     @State private var listPart: ListPart = .checklist
     @State private var tripPath: [TripPage] = []
+    @State private var aiPath: [AIPage] = []
+    @State private var tripOpen = false
     @State private var askOpen = false
+    @State private var typing = false
+    @State private var narrow = false
     @Environment(\.scenePhase) private var phase
     @State private var away = false
 
@@ -38,47 +42,48 @@ struct TripView: View {
     var body: some View {
         Group {
             if model.full != nil {
-                TabView(selection: $tab) {
-                    Tab(String(localized: "tab.today", defaultValue: "Today", comment: "Trip tab bar"), systemImage: "sun.max.fill", value: TripTab.today) {
-                        NavigationStack { TodayView(go: go, askOpen: $askOpen, close: close).keepsTabBar() }
+                VStack(spacing: 0) {
+                    TabView(selection: $tab) {
+                        Tab(value: TripTab.today) { page { TodayView(go: go, close: close) } } label: { EmptyView() }
+                        Tab(value: TripTab.plan) { page { PlanView(part: $planPart, openChecklist: { go(.checklist) }, day: $planDay) } } label: { EmptyView() }
+                        Tab(value: TripTab.ai) {
+                            NavigationStack(path: $aiPath) {
+                                AIHubView(path: $aiPath, ask: ask, openPacking: { go(.packing) })
+                                    .tripButton(narrow: narrow, open: openTrip)
+                                    .hidesSystemTabBar()
+                            }
+                            .hidesSystemTabBar()
+                        } label: { EmptyView() }
+                        Tab(value: TripTab.money) { page { BudgetView(openShopping: { go(.shopping) }) } } label: { EmptyView() }
+                        Tab(value: TripTab.lists) { page { ListsView(part: $listPart) } } label: { EmptyView() }
                     }
-                    Tab(String(localized: "tab.plan", defaultValue: "Plan", comment: "Trip tab bar: the days and the bookings"), systemImage: "map.fill", value: TripTab.plan) {
-                        NavigationStack { PlanView(part: $planPart, openChecklist: { go(.checklist) }, day: $planDay).keepsTabBar() }
-                    }
-                    Tab(String(localized: "tab.money", defaultValue: "Money", comment: "Trip tab bar: the budget and expenses"), systemImage: "banknote.fill", value: TripTab.money) {
-                        NavigationStack { BudgetView(openShopping: { go(.shopping) }).keepsTabBar() }
-                    }
-                    Tab(String(localized: "tab.lists", defaultValue: "Lists", comment: "Trip tab bar: checklist, packing and shopping"), systemImage: "checklist", value: TripTab.lists) {
-                        NavigationStack { ListsView(part: $listPart).keepsTabBar() }
-                    }
-                    Tab(String(localized: "tab.trip", defaultValue: "Trip", comment: "Trip tab bar: people, documents, photos, notes, settings"), systemImage: "suitcase.rolling.fill", value: TripTab.trip) {
-                        NavigationStack(path: $tripPath) { TripHomeView(path: $tripPath, close: close).keepsTabBar() }
-                    }
-                    .badge(model.full?.warningCount ?? 0)
+                    // Under the keyboard the bar would ride up over what is being typed.
+                    if !typing { TripBar(tab: $tab, narrow: narrow) }
                 }
-                .tabBarMinimizeBehavior(.onScrollDown)
-                .tabViewBottomAccessory {
-                    Button { Task { if await AIConsentPrompt.ensure(model.service) { askOpen = true } } } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "sparkles").symbolEffect(.pulse, options: .repeat(.periodic(delay: 3)))
-                            Text("Ask about this trip").font(.system(size: 15, weight: .medium))
-                            Spacer()
-                        }
-                        .foregroundStyle(Theme.ink)
-                        .padding(.horizontal, 16)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("askAccessory")
-                }
+                .background(Theme.paper)
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+                .onGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { narrow = $0 }
                 .sensoryFeedback(.selection, trigger: tab)
             } else {
                 loading
             }
         }
         .environment(model)
+        // Over the tabs, so closing it comes back to the same tab, scroll position and focus.
+        .fullScreenCover(isPresented: $tripOpen) {
+            NavigationStack(path: $tripPath) {
+                TripHomeView(path: $tripPath, close: { tripOpen = false; close() }, openConcierge: { go(.concierge) })
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close", systemImage: "xmark") { tripOpen = false }.accessibilityIdentifier("closeTripHome")
+                        }
+                    }
+            }
+            .environment(model)
+        }
         .sheet(isPresented: $askOpen) {
-            NavigationStack { AskView(openMoney: { askOpen = false; go(.budget) }, openPacking: { askOpen = false; go(.packing) }) }
+            NavigationStack { AskView(openMoney: { askOpen = false; go(.budget) }, openPacking: { askOpen = false; go(.packing) }, compose: true) }
                 .environment(model)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
@@ -91,7 +96,7 @@ struct TripView: View {
         .onChange(of: PlanStore.shared.version) { Task { await model.load() } }
         .task {
             await model.load()
-            // Land on the notification's place once the tab bar exists; set before, the tab doesn't stick.
+            // Land on the notification's place once the tabs exist; set before, the tab doesn't stick.
             if let start, model.full != nil {
                 try? await Task.sleep(for: .milliseconds(150))
                 go(start)
@@ -100,7 +105,19 @@ struct TripView: View {
         }
     }
 
+    /// A tab's first screen: its own stack, Trip in the corner, and the system bar out of the way.
+    private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        NavigationStack { content().tripButton(narrow: narrow, open: openTrip).hidesSystemTabBar() }.hidesSystemTabBar()
+    }
+
+    private func openTrip() { tripPath = []; tripOpen = true }
+
+    private func ask() {
+        Task { if await AIConsentPrompt.ensure(model.service) { askOpen = true } }
+    }
+
     func go(_ d: TripDestination) {
+        tripOpen = false
         switch d {
         case .days: planPart = .days; tab = .plan
         case .bookings: planPart = .bookings; tab = .plan
@@ -108,11 +125,11 @@ struct TripView: View {
         case .checklist: listPart = .checklist; tab = .lists
         case .packing: listPart = .packing; tab = .lists
         case .shopping: listPart = .shopping; tab = .lists
-        case .docs: tripPath = [.docs]; tab = .trip
-        case .people: tripPath = [.people]; tab = .trip
-        case .photos: tripPath = [.photos]; tab = .trip
-        case .notes: tripPath = [.notes]; tab = .trip
-        case .concierge: tripPath = [.concierge]; tab = .trip
+        case .docs: tripPath = [.docs]; tripOpen = true
+        case .people: tripPath = [.people]; tripOpen = true
+        case .photos: tripPath = [.photos]; tripOpen = true
+        case .notes: tripPath = [.notes]; tripOpen = true
+        case .concierge: aiPath = [.goals]; tab = .ai
         }
     }
 
@@ -140,7 +157,6 @@ struct TripView: View {
 }
 
 extension View {
-    /// Each tab's first screen asks for the tab bar. Minimised on scroll it may shrink, but on iOS 26 it could stay fully
-    /// hidden after a full-screen viewer or a pushed page closed; asking again on every tab root brings it back.
-    func keepsTabBar() -> some View { toolbarVisibility(.visible, for: .tabBar) }
+    /// The trip draws its own bar (TripBar); the TabView only keeps each tab's place.
+    func hidesSystemTabBar() -> some View { toolbarVisibility(.hidden, for: .tabBar) }
 }

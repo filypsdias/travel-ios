@@ -32,9 +32,10 @@ final class LanguageScreensTests: XCTestCase {
         e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap(); return true
     }
 
-    /// Tab bar labels are translated, so tabs go by position: Today, Plan, Money, Lists, Trip.
+    /// Tab bar labels are translated, so tabs go by position: Today, Plan, Money, Lists, skipping AI; 4 is Trip.
     func tab(_ i: Int) {
-        let b = app.tabBars.buttons.element(boundBy: i)
+        if i < 4 { app.leaveTripHome() }
+        let b = i < 4 ? app.tripTabs.element(boundBy: [0, 1, 3, 4][i]) : app.tripButton
         if b.waitForExistence(timeout: 5) { b.tap() }
         pause()
     }

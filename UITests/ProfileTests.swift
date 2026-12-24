@@ -134,7 +134,7 @@ final class ProfileTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["trip-1"]), "Pull out a pass")
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"]), "Open the trip")
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip")
-        app.tabBars.buttons.element(boundBy: 4).tap()
+        app.tripButton.tap()
         XCTAssertTrue(app.buttons["trip-People"].waitForExistence(timeout: 8), "People & access row")
         pause(1)
         shot("06d-trip-people")

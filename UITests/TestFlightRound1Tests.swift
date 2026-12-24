@@ -190,7 +190,7 @@ final class TestFlightRound1Tests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tripTitle"].waitForExistence(timeout: 15), "Trip opens")
         pause(1.5)
         // Lists (the fourth tab) opens on the checklist.
-        XCTAssertTrue(tapWhenReady(app.tabBars.buttons.element(boundBy: 3), timeout: 5), "Lists tab")
+        XCTAssertTrue(tapWhenReady(app.tripTabs.element(boundBy: 4), timeout: 5), "Lists tab")
         if any("taskSuggesting").waitForExistence(timeout: 2) { shot("12-checklist-suggesting") }
         XCTAssertTrue(app.staticTexts["Check that passports are valid for the trip"].waitForExistence(timeout: 10), "Suggested for a trip abroad")
         let why = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'suggestionWhy-'")).firstMatch
