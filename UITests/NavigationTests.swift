@@ -380,8 +380,10 @@ final class NavigationTests: XCTestCase {
         app.swipeUp()
         pause(1); shot("127-quiet-hours")
         app.swipeDown()
-        on.switches.firstMatch.exists ? on.switches.firstMatch.tap() : on.tap()
+        // On the knob itself, as in Money alerts, and checked here: a tap that doesn't flip it fails at the switch.
+        on.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         pause(1)
+        XCTAssertEqual(on.value as? String, "0", "Switched off")
         app.buttons["closeChoices"].tap()
         XCTAssertTrue(app.buttons["suggestionsEmpty"].waitForExistence(timeout: 8), "Off, with a way back on")
         pause(1); shot("128-suggestions-off")
@@ -633,7 +635,11 @@ final class NavigationTests: XCTestCase {
         let amount = app.textFields["expenseAmount"]
         amount.tap(); amount.typeText("100")
         let owes = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'owes-'")).firstMatch
-        for _ in 0..<4 where !(owes.exists && owes.isHittable) { app.swipeUp() }
+        // Dragged by the left edge: a swipe from the middle starts on the Paid with picker and doesn't scroll the form.
+        for _ in 0..<6 where !(owes.exists && owes.isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.2)))
+        }
         XCTAssertTrue(owes.exists, "Who owes whom for it, before saving")
         pause(1); shot("63-split-expense")
         app.buttons["saveExpense"].tap()
@@ -917,8 +923,9 @@ final class NavigationTests: XCTestCase {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
                 pause(1)
             }
-            XCTAssertTrue(app.tripTabs.element(boundBy: i).exists, "Pulling down in tab \(i + 1) keeps the trip open")
-            XCTAssertFalse(app.buttons["openTrip"].exists, "Not back at the pass")
+            XCTAssertTrue(app.tripTabs.element(boundBy: i).isHittable, "Pulling down in tab \(i + 1) keeps the trip open")
+            // The pass stays in the element tree under the trip, so what counts is whether it can be touched.
+            XCTAssertFalse(app.buttons["openTrip"].isHittable, "Not back at the pass")
         }
 
         app.tripTabs.element(boundBy: 3).tap()
