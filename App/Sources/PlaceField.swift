@@ -3,6 +3,9 @@ import TravelKit
 
 enum PlaceKind { case airport, place }
 
+/// Airports already named in this session, so a form that is shown again has the city at once, also offline.
+@MainActor private enum NamedAirports { static var byCode: [String: AirportHit] = [:] }
+
 /// A place chosen by name instead of typed blind: the same search in every form that needs an airport or a city.
 /// An airport field holds its code ("BSB") and shows its city; words left in it that name one airport become its code.
 struct PlaceField<Label: View>: View {
@@ -18,10 +21,10 @@ struct PlaceField<Label: View>: View {
     @State private var known: AirportHit?
     @State private var open = false
 
-    private var shown: String? {
+    @MainActor private var shown: String? {
         let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if v.isEmpty { return nil }
-        return known?.code == v ? known?.label : v
+        return (known?.code == v ? known : NamedAirports.byCode[v])?.label ?? v
     }
 
     var body: some View {
@@ -29,14 +32,16 @@ struct PlaceField<Label: View>: View {
             .accessibilityIdentifier(id)
             .sheet(isPresented: $open) {
                 PlacePicker(kind: kind, service: service, title: title, none: none) { text, airport in
+                    if let airport { NamedAirports.byCode[airport.code] = airport }
                     known = airport
                     value = text
                 }
             }
             .task(id: value) {
                 let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard kind == .airport, !v.isEmpty, known?.code != v else { return }
+                guard kind == .airport, !v.isEmpty, known?.code != v, NamedAirports.byCode[v] == nil else { return }
                 guard let match = try? await service.airports(v).match, !Task.isCancelled else { return }
+                NamedAirports.byCode[match.code] = match
                 known = match
                 if value != match.code { value = match.code }
             }
