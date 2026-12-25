@@ -443,6 +443,22 @@ def fits(shape, labels, closure):
         for m in re.finditer(r"\([^()]*\)~", shape))
 
 
+def instructions():
+    """Instructions for agents stay short: every session reads them, and a check with a message reaches the person or agent who needs
+    it at the right moment. When something goes wrong twice, add a check here instead of a rule in CLAUDE.md, a skill or a review guide.
+    What CLAUDE.md and README.md name has to exist."""
+    for name in in_git("--cached", "--others", "--exclude-standard"):
+        if name not in ("CLAUDE.md", ".claude/settings.json") and re.search(
+                r"(?i)(^|/)(CLAUDE|AGENTS|GEMINI|REVIEW|SKILL)(\.local)?\.md$|^\.(claude|cursor|agents)/|^\.github/copilot", name):
+            yield f"{name}: more instructions for agents"
+    if (size := (ROOT / "CLAUDE.md").stat().st_size) > 1200:
+        yield f"CLAUDE.md: {size} bytes, and 1,200 is the limit"
+    for name in ("CLAUDE.md", "README.md"):
+        for path in re.findall(r"`((?:App|Packages|UITests|scripts)/[\w./-]*)`|^(scripts/[\w./-]+)", read(name), re.M):
+            if not (ROOT / (path := path[0] or path[1])).exists():
+                yield f"{name}: {path} doesn't exist"
+
+
 def syntax():
     """The app only compiles on a Mac, so CI is its first real compile. This finds the mistakes in its Swift that show without one;
     a wrong type or name is still found in CI."""
@@ -454,7 +470,7 @@ def syntax():
         yield from [x.replace(f"{ROOT}/", "") for x in run.stderr.splitlines() if ": error: " in x] or [run.stderr[-2000:]]
 
 
-CHECKS = [answers, ui_tests, bundle_ids, strings, fields, private, generated, wordmark, words, calls, syntax]
+CHECKS = [answers, ui_tests, bundle_ids, strings, fields, private, generated, wordmark, words, calls, instructions, syntax]
 
 if __name__ == "__main__":
     names = sys.argv[1:] or [check.__name__ for check in CHECKS]

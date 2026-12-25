@@ -2,34 +2,10 @@
 
 The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 and uses Liquid Glass. It talks to the Tripola server (`AppModel.defaultServer`, https://tripola.app).
 
-**What it does:**
-- Lists your trips.
-- **Today:** the photo hero and a countdown.
-- **Days:** a map with the route and directions, and the day's own checklist.
-- **Bookings:** flights, stays and the car.
-- **Docs:** boarding passes, with the codes redrawn on the phone, plus each traveller's documents and files.
-- **More:**
-  - checklist and packing, with reminders on the phone, and quantities worked out for a child;
-  - budget in any currency;
-  - shopping;
-  - photos;
-  - people;
-  - notes;
-  - Ask AI, where suggestions wait for your Apply;
-  - AI settings.
-- **Share menu:** share an Instagram, TikTok or other post to Tripola, check the places and the trip, and add them as ideas. Off for now: a build has it only when the project is generated with `SHARE_MENU=YES xcodegen generate`, and the server's `shared_posts` switch must be on.
-- **Offline:** everything you've opened stays readable without a connection.
+Trips, days on a map, bookings, boarding passes, documents, budget, shopping and photos, readable without a connection. The share menu
+is left out unless the project is generated with `SHARE_MENU=YES xcodegen generate`.
 
-## Layout
-
-| Path | What |
-|---|---|
-| `Packages/TravelKit` | Models, the server client, the offline cache, formatting and the demo trip. Plain Swift; it also builds and tests on Linux. |
-| `App/Sources` | The SwiftUI app. |
-| `UITests` | A demo walkthrough that saves a screenshot per screen. |
-| `project.yml` | The XcodeGen spec. `Travel.xcodeproj` is generated from it. |
-| `share-menu.yml` | The share menu extension, added to the spec with `SHARE_MENU=YES`. CI builds and tests it; TestFlight leaves it out unless `share_menu` is ticked. |
-| `.github/workflows/ios.yml` | CI on GitHub's macOS runners: it builds the app, runs the tests and records the walkthrough on an iPhone simulator. |
+`App/` is the app, `Packages/TravelKit` everything that needs no screen (it also builds on Linux), and `project.yml` makes the Xcode project.
 
 ## Run it on your iPhone (free Apple ID, no paid account)
 
@@ -61,8 +37,8 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
 ## Develop
 
 ```sh
-cd Packages/TravelKit && swift test            # core tests (macOS or Linux)
-TRAVEL_SERVER=https://… TRAVEL_TOKEN=tr_… swift test --filter testLiveServerDecodes   # check the real server's JSON still decodes
+scripts/check.sh     # everything that can be checked without a Mac
+cd Packages/TravelKit && TRAVEL_SERVER=https://… TRAVEL_TOKEN=tr_… swift test --filter testLiveServerDecodes   # check the real server's JSON still decodes
 ```
 
 To run the app with a made-up trip and no server, add `-demo` to the launch arguments.
