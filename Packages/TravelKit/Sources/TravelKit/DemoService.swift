@@ -534,6 +534,14 @@ public actor DemoService: TravelService {
     /// The must-see step so far (board 5), kept like the server keeps it in the brief.
     var plannerMust = DemoPlanner.Must()
 
+    /// New trip's search box: the places of the demo's own trips, whatever the accents ("brasilia" finds Brasília).
+    public func searchDestinations(_ query: String) async throws -> [String] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard q.count >= 2 else { return [] }
+        return DemoStrings.apply(["Brasília", "Cape Town", "Kyoto", "Lisbon", "Miami", "Orlando", "Paris", "Porto", "Rio de Janeiro", "Tokyo"])
+            .filter { $0.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     public func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] {
         try? await Task.sleep(nanoseconds: 400_000_000)
         let q = query.lowercased().trimmingCharacters(in: .whitespaces)

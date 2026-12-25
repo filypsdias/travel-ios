@@ -171,6 +171,22 @@ final class BillingTests: XCTestCase {
         XCTAssertEqual(after.plan?.covered, true); XCTAssertEqual(after.plan?.ai.limit, 500)
         do { _ = try await demo.applePurchase(transaction: "nope", renewal: nil); XCTFail("not a purchase") } catch {}
     }
+
+    func testDemoUsesAPassBoughtWithoutATrip() async throws {
+        let demo = DemoService(plans: true)
+        let trip = try await demo.trips()[0]
+        let token = try await demo.appleIntent(product: PlanID.tripPass, trip: nil, environment: "Xcode")
+        let payload = Data(#"{"productId":"com.filypsdias.tripola.trippass","appAccountToken":"\#(token.uuidString)"}"#.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        let bought = try await demo.applePurchase(transaction: "h.\(payload).s", renewal: nil)
+        let pass = try XCTUnwrap(bought.purchases?.first)
+        XCTAssertEqual(pass.unused, true)
+        let used = try await demo.usePass(pass.id, trip: trip.id)
+        XCTAssertEqual(used.purchases?.first?.unused, false); XCTAssertEqual(used.purchases?.first?.tripTitle, trip.title)
+        let after = try await demo.trip(trip.id)
+        XCTAssertEqual(after.plan?.covered, true)
+        do { _ = try await demo.usePass(pass.id, trip: trip.id); XCTFail("it is used now") } catch let e as APIError { XCTAssertEqual(e.status, 404) }
+    }
 }
 
 /// What the plans sheet was asked for.

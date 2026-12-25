@@ -53,6 +53,16 @@ final class TravelKitTests: XCTestCase {
         let none = try await demo.review(trip: 1)
         XCTAssertEqual(none.status, "none")
         XCTAssertEqual(demo.reviewPhoto(3), "asset:cover-lisbon")
+        let live = LiveService(server: URL(string: "https://travel.example.com")!, token: "t", cache: OfflineCache(directory: FileManager.default.temporaryDirectory))
+        XCTAssertEqual(live.reviewPhoto(3), "/photos/3/thumb")
+    }
+
+    func testDemoSuggestsDestinations() async throws {
+        let demo = DemoService()
+        let found = try await demo.searchDestinations(" brasi")
+        XCTAssertEqual(found, ["Brasília"], "Typed without the accent")
+        let short = try await demo.searchDestinations("b")
+        XCTAssertEqual(short, [], "One letter says too little")
     }
 
     func testDaysAndSpans() throws {
@@ -520,7 +530,7 @@ final class TravelKitTests: XCTestCase {
         XCTAssertNil(GoogleSignIn.idToken(in: Data(#"{"error":"invalid_grant"}"#.utf8)))
 
         let (api, session) = mocked()
-        MockURL.reply(200, #"{"token":"tr_google","user":{"id":9,"email":"sam@gmail.com","name":"Sam","has_password":false,"google":true,"email_verified":true},"created":true}"#)
+        MockURL.reply(200, #"{"token":"tr_google","user":{"id":9,"email":"sam@example.com","name":"Sam","has_password":false,"google":true,"email_verified":true},"created":true}"#)
         let r = try await LiveService.signInWithGoogle(server: api.server, idToken: "h.p.s", nonce: "raw-nonce", deviceName: "Test iPhone", lang: "pt-BR", session: session)
         XCTAssertEqual(r.token, "tr_google")
         XCTAssertEqual(r.user.google, true)
@@ -877,7 +887,7 @@ final class TravelKitTests: XCTestCase {
         XCTAssertEqual(code.role, .editor)
         let preview = try await demo.joinPreview(code: ShareCodes.display(code.code))
         XCTAssertEqual(preview.memberRole, .owner)
-        do { _ = try await demo.inviteMember(trip: 1, email: "someone@gmail.com", role: .viewer); XCTFail("no account") }
+        do { _ = try await demo.inviteMember(trip: 1, email: "someone@example.org", role: .viewer); XCTFail("no account") }
         catch let e as APIError { XCTAssertEqual(e.status, 404) }
         let pending = try await demo.pendingInvites()
         let r = try await demo.acceptInvite(pending[0].id)

@@ -101,11 +101,6 @@ public struct AgainDraft: Sendable, Hashable {
     }
 }
 
-public extension TravelService {
-    func again(trip: Int) async throws -> AgainChoices { throw APIError(status: 404, message: "Not found") }
-    func planAgain(trip: Int, _ draft: AgainDraft) async throws -> Trip { throw APIError(status: 404, message: "Not found") }
-}
-
 extension LiveService {
     public func again(trip: Int) async throws -> AgainChoices { try await fresh("/api/trips/\(trip)/again", AgainChoices.self) }
     public func planAgain(trip: Int, _ draft: AgainDraft) async throws -> Trip { try await write("POST", "/api/trips/\(trip)/again", draft.body(), as: Created.self).trip }

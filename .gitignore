@@ -8,4 +8,10 @@ xcuserdata/
 *.token
 .env*
 artifacts/
+# Written by XcodeGen from project.yml and share-menu.yml
 Travel.xcodeproj/
+App/Info.plist
+App/Travel.entitlements
+ShareExtension/Info.plist
+ShareExtension/TripolaShare.entitlements
+__pycache__/
