@@ -182,7 +182,7 @@ struct BudgetCard: View {
                 if budget.categoriesOnly {
                     Text("The sum of your category limits").font(.subheadline).foregroundStyle(Theme.muted)
                 }
-                SplitBar(spent: appeared ? pace.bar.spent : 0, toBuy: appeared ? pace.bar.toBuy : 0)
+                SplitBar(spent: appeared ? pace.bar.spent : 0, booked: appeared ? pace.bar.booked : 0, toBuy: appeared ? pace.bar.toBuy : 0)
             } else {
                 Text("No budget set").font(.title2.weight(.semibold)).foregroundStyle(Theme.muted).accessibilityIdentifier("noBudget")
                 if canEdit {
@@ -199,6 +199,12 @@ struct BudgetCard: View {
                 .frame(minHeight: 32)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("budgetSpent")
+            if let n = budget.offers?.count, n > 0 {
+                row { dot(Theme.orange, Text("Booked, not added yet (\(n))").foregroundStyle(Theme.ink)) } trailing: { sum(pace.booked) }
+                    .frame(minHeight: 32)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("budgetBooked")
+            }
             Button(action: openShopping) {
                 row {
                     dot(Theme.ai, Text("Still to buy").foregroundStyle(Theme.action))
@@ -217,7 +223,7 @@ struct BudgetCard: View {
             if toBuy.unpriced > 0 {
                 Text("\(toBuy.unpriced) items without a price").font(.subheadline).foregroundStyle(Theme.muted).accessibilityIdentifier("budgetUnpriced")
             }
-            NotCounted(sums: toBuy.unconverted)
+            NotCounted(sums: uncounted)
             if pace.isSet {
                 Divider()
                 let left = pace.left()
@@ -229,13 +235,15 @@ struct BudgetCard: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("budgetLeft")
-                if !toBuy.unconverted.isEmpty {
+                if !uncounted.isEmpty {
                     Text("Partial: some amounts aren't counted.").font(.subheadline).foregroundStyle(Theme.muted).accessibilityIdentifier("budgetPartial")
                 }
             }
         }
         .card(radius: 24, padding: 18)
     }
+
+    private var uncounted: [CurrencySum] { budget.uncounted(with: toBuy) }
 
     private func sum(_ v: Double) -> some View {
         Text(Fmt.money(v)).font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink).contentTransition(.numericText())
@@ -257,9 +265,10 @@ struct BudgetCard: View {
     }
 }
 
-/// Spent and still to buy, as parts of the limit. Only a drawing: the amounts beside it say the same.
+/// Spent, booked and still to buy, as parts of the limit. Only a drawing: the amounts beside it say the same.
 private struct SplitBar: View {
     var spent: Double
+    var booked: Double
     var toBuy: Double
     var body: some View {
         GeometryReader { g in
@@ -267,7 +276,8 @@ private struct SplitBar: View {
                 Theme.line
                 HStack(spacing: 2) {
                     if spent > 0 { AITheme.accent.frame(width: g.size.width * spent) }
-                    if toBuy > 0 { Theme.ai.frame(width: max(0, g.size.width * toBuy - (spent > 0 ? 2 : 0))) }
+                    if booked > 0 { Theme.orange.frame(width: max(0, g.size.width * booked - (spent > 0 ? 2 : 0))) }
+                    if toBuy > 0 { Theme.ai.frame(width: max(0, g.size.width * toBuy - (spent > 0 || booked > 0 ? 2 : 0))) }
                 }
             }
         }
@@ -325,7 +335,7 @@ struct BudgetSheet: View {
                             .accessibilityIdentifier("budgetFromCategories")
                     }
                     if let total = draft.preview { preview(total) }
-                    NotCounted(sums: model.toBuy.unconverted)
+                    NotCounted(sums: model.budget?.uncounted(with: model.toBuy) ?? model.toBuy.unconverted)
                     if let error {
                         Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                             .font(.subheadline).foregroundStyle(Theme.overage).accessibilityIdentifier("budgetError")
@@ -351,8 +361,8 @@ struct BudgetSheet: View {
     }
 
     private func preview(_ total: Double) -> some View {
-        let left = total - (model.budget?.totalSpent ?? 0) - model.toBuy.total, over = left < 0
-        let name = (over ? Text("Over budget by") : Text("After expenses and shopping")).font(.subheadline.weight(.semibold)).foregroundStyle(over ? Theme.overage : Theme.ink)
+        let left = total - (model.budget?.totalSpent ?? 0) - (model.budget?.bookedTotal ?? 0) - model.toBuy.total, over = left < 0
+        let name = (over ? Text("Over budget by") : Text("After expenses, bookings and shopping")).font(.subheadline.weight(.semibold)).foregroundStyle(over ? Theme.overage : Theme.ink)
         let sum = Text(Fmt.money(abs(left))).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(over ? Theme.overage : Theme.positive)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) { name.fixedSize(); Spacer(minLength: 0); sum.fixedSize() }

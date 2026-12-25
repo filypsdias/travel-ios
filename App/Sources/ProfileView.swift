@@ -89,7 +89,7 @@ func squareJPEG(_ image: UIImage, side: CGFloat = 512) -> Data? {
 func profileError(_ error: Error) -> String {
     switch (error as? APIError)?.reason {
     case "name_required": String(localized: "Enter your name.")
-    case "bad_airport": String(localized: "We don't know that airport code. Use three letters, like BSB.")
+    case "bad_airport": String(localized: "We couldn't find that airport. Type a city and choose from the list.")
     case "bad_currency": String(localized: "Pick a currency from the list.")
     case "bad_birthday": String(localized: "Pick both a day and a month, or neither.")
     case "bad_avatar": String(localized: "Pick one of the avatars and a colour.")
@@ -590,19 +590,15 @@ struct EditProfileView: View {
                     field("Home city") {
                         TextField("e.g. Brasília, Brazil", text: $city).textContentType(.addressCity).accessibilityIdentifier("editCity")
                     }
-                    field("Home airport") {
-                        HStack {
-                            TextField("BSB", text: $airport)
-                                .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                                .onChange(of: airport) { _, v in
-                                    let clean = String(v.uppercased().filter(\.isLetter).prefix(3))
-                                    if clean != v { airport = clean }
-                                }
-                                .accessibilityIdentifier("editAirport")
-                            if airport == shown.user.homeAirport, let c = shown.user.homeAirportCity {
-                                Text(verbatim: c).foregroundStyle(Theme.muted)
+                    PlaceField(kind: .airport, value: $airport, service: service, title: "Home airport", id: "editAirport", none: "Not set") { shown in
+                        field("Home airport") {
+                            HStack {
+                                if let shown { Text(verbatim: shown).foregroundStyle(Theme.ink) } else { Text("City or airport").foregroundStyle(Theme.blue) }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted).accessibilityHidden(true)
                             }
                         }
+                        .multilineTextAlignment(.leading)
                     }
                     Picker("Currency", selection: $currency) {
                         Text("Automatic").tag("")

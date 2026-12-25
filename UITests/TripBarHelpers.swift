@@ -3,6 +3,18 @@ import XCTest
 /// The trip's tabs, in the system's tab bar, in order: Today, Plan, AI, Money, Lists.
 /// Trip is a button at the top of each tab and opens over them.
 extension XCUIApplication {
+    /// Opens an airport or place field, searches by name and takes a result: "airport-BSB", "placeTyped".
+    @discardableResult func pickPlace(_ field: String, _ words: String, _ result: String) -> Bool {
+        guard buttons[field].waitForExistence(timeout: 5) else { return false }
+        buttons[field].tap()
+        let search = textFields["placeSearch"]
+        guard search.waitForExistence(timeout: 5) else { return false }
+        search.tap(); search.typeText(words)
+        guard buttons[result].waitForExistence(timeout: 5) else { return false }
+        buttons[result].tap()
+        return search.waitForNonExistence(timeout: 5)
+    }
+
     var tripTabs: XCUIElementQuery { tabBars.buttons }
     var tripButton: XCUIElement { buttons["tripButton"].firstMatch }
 

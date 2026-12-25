@@ -115,14 +115,14 @@ struct MoneyLeftView: View {
                     }
                     ProgressView(value: min(1, max(0, pace.spent / pace.budget))).tint(over ? Theme.red : Theme.blue)
                     if !bad, let d = pace.perDay() { LabeledContent("Per day") { Text(Fmt.money(d)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
+                    if let n = b.offers?.count, n > 0 { LabeledContent("Booked, not added yet (\(n))") { Text(Fmt.money(pace.booked)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
                     if pace.toBuy > 0 { LabeledContent("Still to buy") { Text(Fmt.money(pace.toBuy)).fontWeight(.semibold).foregroundStyle(Theme.ink) } }
                     LabeledContent("Budget") { Text(Fmt.money(pace.budget)).fontWeight(.semibold).foregroundStyle(Theme.ink) }
                 }
                 .card(radius: Theme.rLg)
-                NotCounted(sums: model.toBuy.unconverted)
+                NotCounted(sums: b.uncounted(with: model.toBuy))
             }
             if pace.ended { note(Text("The trip is over, so there's no amount per day.")) }
-            if let n = b.offers?.count, n > 0 { note(Text("\(n) booked plans aren't in the expenses yet, so they're not taken off.")) }
             if let split = b.split, split.on {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Between you").font(Theme.title).foregroundStyle(Theme.ink)

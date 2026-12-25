@@ -469,9 +469,25 @@ final class TripModel {
         }
     }
     func apply(_ action: AIAction, index: Int, in message: ChatMessage) async {
-        let ok = await run { try await service.apply(action, trip: id) }
+        let before = full?.items.first { $0.id == action.id }
+        var changed: Item?
+        let ok = await run { changed = try await service.apply(action, trip: id) }
         guard ok else { return }
-        if let m = chat.firstIndex(where: { $0.id == message.id }) { withAnimation(Theme.spring) { _ = chat[m].applied.insert(index) } }
+        if let m = chat.firstIndex(where: { $0.id == message.id }) {
+            withAnimation(Theme.spring) {
+                _ = chat[m].applied.insert(index)
+                if let changed, let undo = PlanUndo(action, before: before, after: changed) { chat[m].undo = (chat[m].undo ?? [:]).merging([index: undo]) { $1 } }
+            }
+        }
+        await load()
+    }
+    /// Takes back a plan Ask AI added or changed; the suggestion can be applied again.
+    func takeBack(index: Int, in message: ChatMessage) async {
+        guard let undo = chat.first(where: { $0.id == message.id })?.undo?[index] else { return }
+        guard await run({ try await service.undo(undo) }) else { return }
+        if let m = chat.firstIndex(where: { $0.id == message.id }) {
+            withAnimation(Theme.spring) { chat[m].applied.remove(index); chat[m].undo?[index] = nil }
+        }
         await load()
     }
 

@@ -825,7 +825,14 @@ struct ScheduleSheet: View {
     var place: GoalPlace
     @State private var day: String?
     @State private var withTime = false
-    @State private var time = Calendar.current.date(bySettingHour: 12, minute: 30, second: 0, of: Date()) ?? Date()
+    @State private var time: Date
+
+    init(goal: Goal, place: GoalPlace) {
+        self.goal = goal; self.place = place
+        // Lunch is offered at lunchtime: the meal in the goal's words, dinner for other restaurants.
+        let at = MealTime.of(goal.title) ?? MealTime.of(goal.prompt) ?? (goal.kind == .food ? (hour: 19, minute: 0) : (hour: 10, minute: 0))
+        _time = State(initialValue: Calendar.current.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: Date()) ?? Date())
+    }
 
     var body: some View {
         NavigationStack {

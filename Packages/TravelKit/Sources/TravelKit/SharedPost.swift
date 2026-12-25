@@ -45,10 +45,18 @@ public struct PostPlace: Codable, Sendable, Hashable, Identifiable {
     public var kind: ItemKind
     public var location: String?
     public var note: String?
-    enum CodingKeys: String, CodingKey { case title, kind, location, note }
+    /// ISO country codes the place could be in; nil from a server that doesn't say.
+    public var countries: [String]?
+    enum CodingKeys: String, CodingKey { case title, kind, location, note, countries }
 
-    public init(title: String, kind: ItemKind = .activity, location: String? = nil, note: String? = nil) {
-        self.title = title; self.kind = kind; self.location = location; self.note = note
+    public init(title: String, kind: ItemKind = .activity, location: String? = nil, note: String? = nil, countries: [String]? = nil) {
+        self.title = title; self.kind = kind; self.location = location; self.note = note; self.countries = countries
+    }
+
+    /// The country it's in when the trip doesn't go there, for a hint. nil when either names no country.
+    public func otherCountry(than trip: PostTrip?, _ locale: Locale = Fmt.locale) -> String? {
+        guard let there = trip?.countries, let here = countries, !there.isEmpty, let first = here.first, !here.contains(where: there.contains) else { return nil }
+        return locale.localizedString(forRegionCode: first) ?? first
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -56,6 +64,7 @@ public struct PostPlace: Codable, Sendable, Hashable, Identifiable {
         kind = (try? c.decode(ItemKind.self, forKey: .kind)) ?? .activity
         location = try c.decodeIfPresent(String.self, forKey: .location)
         note = try c.decodeIfPresent(String.self, forKey: .note)
+        countries = try? c.decodeIfPresent([String].self, forKey: .countries)
     }
     var body: JSON { .object(["title": .string(title), "kind": .string(kind.rawValue), "location": .string(location ?? ""), "note": .string(note ?? "")]) }
 }
@@ -70,9 +79,11 @@ public struct PostTrip: Codable, Sendable, Hashable, Identifiable {
     /// "2027-05" while only the month is known.
     public var month: String?
     public var past: Bool?
+    /// ISO country codes it goes to; nil from a server that doesn't say.
+    public var countries: [String]?
 
-    public init(id: Int, title: String, destinations: String? = nil, startDate: String? = nil, endDate: String? = nil, month: String? = nil, past: Bool? = nil) {
-        self.id = id; self.title = title; self.destinations = destinations; self.startDate = startDate; self.endDate = endDate; self.month = month; self.past = past
+    public init(id: Int, title: String, destinations: String? = nil, startDate: String? = nil, endDate: String? = nil, month: String? = nil, past: Bool? = nil, countries: [String]? = nil) {
+        self.id = id; self.title = title; self.destinations = destinations; self.startDate = startDate; self.endDate = endDate; self.month = month; self.past = past; self.countries = countries
     }
     public var when: String { startDate == nil && !(month ?? "").isEmpty ? Fmt.monthYear(month) : Fmt.range(startDate, endDate) }
 }

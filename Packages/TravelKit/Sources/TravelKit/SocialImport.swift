@@ -81,6 +81,8 @@ public final class SocialImportFlow {
 
     public var link: String? { PostLink.check(input) }
     public var trip: TripSummary? { trips.first { $0.id == tripId } }
+    /// The country of a place the chosen trip doesn't go to.
+    public func otherCountry(_ p: PostPlace) -> String? { p.otherCountry(than: reading?.trips.first { $0.id == tripId }) }
     /// The places the post names; the post itself, offered when none is known, isn't one.
     public var places: [PostPlace] { Array((reading?.places ?? []).filter { $0.kind != .note }.prefix(Self.maxPlaces)) }
     private var chosen: [PostPlace] {

@@ -172,7 +172,7 @@ struct ChecklistView: View {
 
     @ViewBuilder private func suggestions(_ suggested: [TripTask], none: Bool) -> some View {
         Section {
-            FoldRow(title: suggested.isEmpty ? Text("AI suggestions") : Text("AI suggestions (\(suggested.count))"), symbol: "sparkles",
+            FoldRow(title: suggested.isEmpty ? Text("Suggestions") : Text("Suggestions (\(suggested.count))"), symbol: "sparkles",
                     color: Theme.ai, words: Theme.ai, open: $showSuggestions, id: FoldRow.suggestions, busy: model.suggestingTasks)
                 .id(FoldRow.suggestions)
             if showSuggestions {
@@ -465,7 +465,7 @@ struct ShoppingView: View {
             }
             if !suggested.isEmpty {
                 Section {
-                    FoldRow(title: Text("AI suggestions (\(suggested.count))"), symbol: "sparkles", color: Theme.ai, words: Theme.ai, open: $showSuggestions, id: FoldRow.suggestions)
+                    FoldRow(title: Text("Suggestions (\(suggested.count))"), symbol: "sparkles", color: Theme.ai, words: Theme.ai, open: $showSuggestions, id: FoldRow.suggestions)
                     if showSuggestions {
                         ForEach(suggested) { SuggestionRow(shop: $0) }
                             .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))

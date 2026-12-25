@@ -317,6 +317,11 @@ public protocol TravelService: Sendable {
     func setLanguage(_ code: String) async throws
     /// Photos, ratings and links for places (up to 20 at a time), in the same order; unknown fields are nil.
     func searchDestinations(_ query: String) async throws -> [String]
+    /// Airports by city, name or code, and places with their region (Places.swift).
+    func airports(_ query: String) async throws -> AirportSearch
+    func places(_ query: String) async throws -> [PlaceHit]
+    /// Explore flights with a destination: the Concierge's flight search, before there is a trip.
+    func flightSearch(_ request: ConciergeRequest) async throws -> ConciergeResult
     func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo
 }
 
@@ -380,6 +385,9 @@ public extension TravelService {
     func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading { throw APIError(status: 404, message: "Not found") }
     func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult { throw APIError(status: 404, message: "Not found") }
     func searchDestinations(_ query: String) async throws -> [String] { [] }
+    func airports(_ query: String) async throws -> AirportSearch { AirportSearch(airports: []) }
+    func places(_ query: String) async throws -> [PlaceHit] { [] }
+    func flightSearch(_ request: ConciergeRequest) async throws -> ConciergeResult { throw APIError(status: 404, message: "Not found") }
     func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo { PlacesInfo(source: nil, places: []) }
 
     /// A plain chat turn, as before the trip brief.
@@ -387,15 +395,17 @@ public extension TravelService {
         try await plannerChat(messages: messages, draft: draft, brief: nil, answer: nil, edit: nil)
     }
 
-    /// Apply one Ask AI proposal through the normal endpoints.
-    func apply(_ action: AIAction, trip: Int) async throws {
+    /// Apply one Ask AI proposal through the normal endpoints. Returns the plan it added or changed.
+    @discardableResult
+    func apply(_ action: AIAction, trip: Int) async throws -> Item? {
         switch action.type {
-        case "add_plan": _ = try await addItem(trip: trip, action.plan?.object ?? [:])
-        case "update_plan": if let id = action.id { _ = try await updateItem(id, action.changes?.object ?? [:]) }
+        case "add_plan": return try await addItem(trip: trip, action.plan?.object ?? [:])
+        case "update_plan": if let id = action.id { return try await updateItem(id, action.changes?.object ?? [:]) }
         case "add_task": _ = try await addTask(trip: trip, action.task?.object ?? [:])
         case "add_shopping": _ = try await addShopping(trip: trip, action.item?.object ?? [:])
         default: throw APIError(status: 400, message: Fmt.text("This suggestion can't be applied."))
         }
+        return nil
     }
 }
 

@@ -334,6 +334,7 @@ struct SocialImportView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: p.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
                     if let where_ = p.location, !where_.isEmpty { Text(verbatim: where_).font(Theme.small).foregroundStyle(Theme.muted) }
+                    if let far = flow.otherCountry(p) { Text("This place seems to be in \(far), and this trip doesn't go there.").font(Theme.small).foregroundStyle(Theme.overage).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("otherCountry") }
                 }
                 Spacer()
                 Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 24)).foregroundStyle(on ? Theme.blue : Theme.muted)

@@ -132,6 +132,9 @@ struct PlanForm: View {
                     Text("The post names several places. Choose one for this plan.").font(.footnote).foregroundStyle(Theme.muted)
                 }
                 if post.places.count > 1 { ForEach(post.places) { choice($0) } }
+                if let place, let far = post.otherCountry(place) {
+                    Text("This place seems to be in \(far), and this trip doesn't go there.").font(.footnote).foregroundStyle(Theme.overage).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("otherCountry")
+                }
             }
         } footer: {
             Text("Paste an Instagram, TikTok or X post link. AI reads it and fills in the plan.")

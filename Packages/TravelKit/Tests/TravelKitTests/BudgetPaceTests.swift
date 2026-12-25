@@ -37,4 +37,12 @@ final class BudgetPaceTests: XCTestCase {
         let b = try Coders.decoder.decode(BudgetData.self, from: Data(#"{"categories":[],"expenses":[],"offers":[{"id":4,"kind":"hotel","title":"Inn","price":90,"currency":"USD","start_date":null,"category":"hotels"}]}"#.utf8))
         XCTAssertEqual(b.offers?.count, 1)
     }
+    /// Booked plans count before anyone adds them as expenses; one without a rate is named, never added.
+    func testBookedPlansComeOffWhatsLeft() throws {
+        let b = try Coders.decoder.decode(BudgetData.self, from: Data(#"{"categories":[],"expenses":[],"total_budget":5000,"total_spent":1000,"offers":[{"id":4,"price":200,"currency":"USD","converted":1000},{"id":5,"price":90,"currency":"XPF","converted":null},{"id":6,"price":10,"currency":"XPF","converted":null}]}"#.utf8))
+        let p = BudgetPace(b, start: nil, end: nil, toBuy: 500)
+        XCTAssertEqual(p.booked, 1000); XCTAssertEqual(p.left(), 2500)
+        XCTAssertEqual(p.bar.spent, 0.2, accuracy: 0.001); XCTAssertEqual(p.bar.booked, 0.2, accuracy: 0.001); XCTAssertEqual(p.bar.toBuy, 0.1, accuracy: 0.001)
+        XCTAssertEqual(b.uncounted(with: ToBuy([], rates: TripRates(to: "BRL", rates: [:]))), [CurrencySum(currency: "XPF", amount: 100)])
+    }
 }

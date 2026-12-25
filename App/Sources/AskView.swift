@@ -113,11 +113,25 @@ struct AskView: View {
                 HStack(spacing: 12) {
                     Image(systemName: a.symbol).foregroundStyle(Theme.blue)
                         .frame(width: 34, height: 34).background(Theme.soft, in: .rect(cornerRadius: 10))
-                    Text(a.summary).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
-                    Spacer()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: a.title(in: model.full?.items ?? [])).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ink)
+                        if !a.detail.isEmpty { Text(verbatim: a.detail).font(Theme.small).foregroundStyle(Theme.muted) }
+                    }
+                    .multilineTextAlignment(.leading)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("askAction")
+                    Spacer(minLength: 0)
                     if done {
-                        Label("Applied", systemImage: "checkmark.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.green)
-                            .transition(.scale.combined(with: .opacity))
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Label("Applied", systemImage: "checkmark.circle.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.green)
+                                .transition(.scale.combined(with: .opacity))
+                            if model.canEdit, let undo = m.undo?[i], undo.possible(in: model.full?.items ?? []) {
+                                Button("Undo") { Task { await model.takeBack(index: i, in: m) } }
+                                    .font(.system(size: 14, weight: .semibold)).buttonStyle(.borderless)
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .accessibilityIdentifier("askUndo")
+                            }
+                        }
                     } else if model.canEdit {
                         Button("Apply") { Task { await model.apply(a, index: i, in: m) } }
                             .font(.system(size: 14, weight: .semibold))

@@ -65,7 +65,7 @@ struct ConciergeExplore: View {
     private func row(_ kind: ConciergeKind) -> some View {
         Button {
             guard let trip = model.full?.trip else { return }
-            path = [.search(ConciergeRequest(kind: kind, trip: trip))]
+            path = [.search(ConciergeRequest(kind: kind, trip: trip, travellers: model.full?.travellers ?? []))]
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: kind.symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(AITheme.accent)
@@ -106,11 +106,12 @@ struct ConciergeExplore: View {
 /// The details, checked by the person before searching; then the travel site, opened in the browser.
 struct ConciergeSearchView: View {
     @Environment(TripModel.self) private var model
-    @Environment(\.openURL) private var openURL
     @State private var request: ConciergeRequest
     @State private var ages: String
     @State private var budget: String
     @State private var result: ConciergeResult?
+    /// The request `result` is for.
+    @State private var answered: ConciergeRequest?
     @State private var searching = false
     @State private var error: String?
 
@@ -125,16 +126,16 @@ struct ConciergeSearchView: View {
             Section {
                 switch request.kind {
                 case .flights:
-                    field("From", $request.origin, id: "conciergeFrom")
-                    field("To", $request.destination, id: "conciergeTo")
+                    place(.airport, "From", $request.origin, id: "conciergeFrom")
+                    place(.airport, "To", $request.destination, id: "conciergeTo")
                     day("Departure", $request.depart)
                     day("concierge.return", $request.back, from: request.firstDay(return: true), optional: true)
                 case .hotels:
-                    field("City or area", $request.place, id: "conciergePlace")
+                    place(.place, "City or area", $request.place, id: "conciergePlace")
                     day("Check-in", $request.checkin)
                     day("Check-out", $request.checkout, from: request.firstDay(checkout: true))
                 case .attractions:
-                    field("City or area", $request.place, id: "conciergePlace")
+                    place(.place, "City or area", $request.place, id: "conciergePlace")
                     day("Date", $request.date, optional: true)
                 }
             } header: { Text("Check the details before searching.") }
@@ -203,30 +204,15 @@ struct ConciergeSearchView: View {
             if request.budget == nil { request.budgetPer = "" }
         }
         // Changing anything drops the old answer, so a link never shows an earlier request.
-        .onChange(of: request) { result = nil; error = nil }
+        .onChange(of: request) {
+            if request == answered { return }
+            result = nil; error = nil
+        }
     }
 
     private func answer(_ result: ConciergeResult) -> some View {
         Section {
-            ForEach(result.offers) { offer in
-                if let url = URL(string: offer.url), url.scheme == "https" { row(offer, source: result.source, url: url) }
-            }
-            if result.offers.isEmpty {
-                if result.pricesUnavailable == true {
-                    Text("Live prices aren’t available right now. Open \(result.handoff.site) with your search filled in.")
-                } else {
-                    Text("Tripola has no live prices yet. Open \(result.handoff.site) with your search filled in.")
-                }
-            }
-            if !result.handoff.leftOut.isEmpty {
-                Text("Set these on the site: \(result.handoff.leftOut.map(name).formatted(.list(type: .and))).").foregroundStyle(Theme.muted)
-            }
-            if let url = result.handoff.link {
-                Button { openURL(url) } label: {
-                    Label("Open \(result.handoff.site)", systemImage: "arrow.up.right").frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("conciergeOpen")
-            }
+            ConciergeAnswer(result: result)
         } footer: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: result.handoff.host)
@@ -235,43 +221,15 @@ struct ConciergeSearchView: View {
         }
     }
 
-    /// One price: the flight, what it costs, and where and when it was read. Tapping opens the seller's search.
-    private func row(_ offer: ConciergeOffer, source: String?, url: URL) -> some View {
-        let checked = offer.checkedDate?.formatted(date: .abbreviated, time: .shortened)
-        let read = source.map { name in checked.map { String(localized: "\(name), checked \($0)") } ?? name }
-        return Button { openURL(url) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: offer.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(offer.total, format: .currency(code: offer.currency)).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
-                    Text(verbatim: offer.seller).font(.system(size: 14)).foregroundStyle(Theme.muted)
-                    Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(AITheme.accent)
-                        .accessibilityHidden(true)
+    private func place(_ kind: PlaceKind, _ title: LocalizedStringKey, _ value: Binding<String>, id: String) -> some View {
+        PlaceField(kind: kind, value: value, service: model.service, title: title, id: id) { shown in
+            LabeledContent {
+                Group {
+                    if let shown { Text(verbatim: shown).foregroundStyle(Theme.ink) } else { Text(kind == .airport ? "City or airport" : "Choose a place").foregroundStyle(Theme.blue) }
                 }
-                Text(verbatim: [read, url.host()].compactMap { $0 }.joined(separator: " · "))
-                    .font(Theme.small).foregroundStyle(Theme.muted)
-            }
-            .multilineTextAlignment(.leading)
-            .padding(.vertical, 4)
-            .contentShape(.rect)
+                .multilineTextAlignment(.trailing)
+            } label: { Text(title).foregroundStyle(Theme.ink) }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("conciergeOffer")
-    }
-
-    private func name(_ leftOut: String) -> String {
-        switch leftOut {
-        case "travellers": String(localized: "Travellers")
-        case "bags": String(localized: "Checked bag")
-        default: String(localized: "Budget")
-        }
-    }
-
-    private func field(_ title: LocalizedStringKey, _ text: Binding<String>, id: String) -> some View {
-        LabeledContent {
-            TextField(title, text: text).multilineTextAlignment(.trailing).autocorrectionDisabled().accessibilityIdentifier(id)
-        } label: { Text(title) }
     }
 
     /// A date not said yet is never guessed: it shows a button until the person picks one.
@@ -305,8 +263,104 @@ struct ConciergeSearchView: View {
             defer { searching = false }
             do {
                 let found = try await model.service.conciergeSearch(trip: trip.id, request: asked)
-                if asked == request { result = found }
+                // The airports as they were understood, so the form says what the prices are for.
+                var said = asked
+                if let r = found.request, asked.kind == .flights {
+                    if !r.origin.isEmpty { said.origin = r.origin }
+                    if !r.destination.isEmpty { said.destination = r.destination }
+                }
+                // Changed while it was searching (the form finding the same airports itself doesn't count): not its answer.
+                guard request == asked || request == said else { return }
+                answered = said
+                request = said
+                result = found
             } catch { self.error = PlanWords.text(error) }
+        }
+    }
+}
+
+/// What a search found, for the Concierge and Explore flights: prices with what they leave out, or why there are none,
+/// and one button to the travel site.
+struct ConciergeAnswer: View {
+    @Environment(\.openURL) private var openURL
+    var result: ConciergeResult
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let none = result.noPrices {
+                Group {
+                    switch none {
+                    case .tooMany: Text("We can show prices for up to 9 travellers. For a bigger group, search on \(site).")
+                    case .unavailable: Text("Live prices aren’t available right now. Open \(site) with your search filled in.")
+                    case .noneFound: Text("We found no flights for this search. Try other dates, or look on \(site).")
+                    case .notCovered: Text("See prices on \(site), with your search filled in.")
+                    }
+                }
+                .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("conciergeNoPrices")
+            } else {
+                ForEach(result.offers) { offer in
+                    row(offer)
+                    Divider()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Totals for everyone travelling.")
+                    if let read { Text(verbatim: read) }
+                    ForEach(result.priceNotes ?? [], id: \.self) { note in
+                        switch note {
+                        case "children_as_adults": Text("Children are priced as adults here, so the final price may be lower. Enter their ages on the site.")
+                        case "bags_extra": Text("Checked bags aren't included in these prices.")
+                        default: EmptyView()
+                        }
+                    }
+                }
+                .font(Theme.small).foregroundStyle(Theme.muted)
+            }
+            if !result.handoff.leftOut.isEmpty {
+                Text("Set these on the site: \(result.handoff.leftOut.map(name).formatted(.list(type: .and))).")
+                    .font(Theme.small).foregroundStyle(Theme.muted)
+            }
+            if let url = result.handoff.link {
+                Button { openURL(url) } label: {
+                    Label { if result.offers.isEmpty { Text("Open \(site)") } else { Text("See these flights on \(site)") } } icon: { Image(systemName: "arrow.up.right") }
+                        .fontWeight(.semibold).multilineTextAlignment(.leading)
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                // Its own button inside a form's row, which would otherwise be tappable everywhere.
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("conciergeOpen")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var site: String { result.handoff.site }
+
+    /// Where the prices are from and when they were read.
+    private var read: String? {
+        guard let source = result.source else { return nil }
+        guard let at = result.offers.first?.checkedDate?.formatted(date: .abbreviated, time: .shortened) else { return source }
+        return String(localized: "\(source), checked \(at)")
+    }
+
+    /// One price. Not a link: the site only opens at the search, never at this flight.
+    private func row(_ offer: ConciergeOffer) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: offer.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+            Text(offer.total, format: .currency(code: offer.currency)).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("conciergeOffer")
+    }
+
+    private func name(_ leftOut: String) -> String {
+        switch leftOut {
+        case "travellers": String(localized: "Travellers")
+        case "bags": String(localized: "Checked bag")
+        default: String(localized: "Budget")
         }
     }
 }

@@ -183,13 +183,15 @@ public actor DemoService: TravelService {
         guard let i = full.items.firstIndex(where: { $0.id == id }) else { throw APIError(status: 404, message: "Not found") }
         var it = full.items[i]
         if let v = body["title"]?.string { it.title = v }
+        if let v = body["kind"]?.string, let k = ItemKind(rawValue: v) { it.kind = k }
         if let v = body["status"]?.string, let s = ItemStatus(rawValue: v) { it.status = s }
-        if let v = body["start_date"]?.string { it.startDate = v }
-        if let v = body["start_time"]?.string { it.startTime = v }
-        if let v = body["location"]?.string { it.location = v }
-        if let v = body["notes"]?.string { it.notes = v }
-        if let v = body["confirmation"]?.string { it.confirmation = v }
-        if let v = body["price"]?.number { it.price = v }
+        // Like the server: a field sent empty is cleared, one that isn't sent stays.
+        for (key, field) in [("start_date", \Item.startDate), ("start_time", \.startTime), ("end_date", \.endDate), ("end_time", \.endTime),
+                             ("location", \.location), ("address", \.address), ("url", \.url), ("notes", \.notes),
+                             ("confirmation", \.confirmation), ("currency", \.currency)] as [(String, WritableKeyPath<Item, String?>)] {
+            if let v = body[key] { it[keyPath: field] = v.string }
+        }
+        if let v = body["price"] { it.price = v.number }
         full.items[i] = it
         return it
     }
@@ -436,7 +438,7 @@ public actor DemoService: TravelService {
     public func deletePhoto(_ id: Int) async throws { full.photos.removeAll { $0.id == id } }
 
     public func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading {
-        var r = ConciergeRequest(kind: .flights, trip: full.trip)
+        var r = ConciergeRequest(kind: .flights, trip: full.trip, travellers: full.travellers)
         r.origin = "GRU"
         return ConciergeReading(request: r)
     }
@@ -460,6 +462,7 @@ public actor DemoService: TravelService {
                                currency: r.currency.isEmpty ? "BRL" : r.currency, url: link, checkedAt: checked)
             }
             result.source = "Example data"
+            result.priceNotes = (r.children.isEmpty ? [] : ["children_as_adults"]) + (r.bags == "checked" ? ["bags_extra"] : [])
         }
         return result
     }
@@ -470,6 +473,10 @@ public actor DemoService: TravelService {
         }
         try? await Task.sleep(nanoseconds: 900_000_000)
         let q = messages.last?.content.lowercased() ?? ""
+        if q.contains("move"), let it = full.items.first(where: { $0.kind == .activity && $0.startDate != nil }), let day = Fmt.date(it.startDate) {
+            let next = Fmt.ymd(day.addingTimeInterval(86_400))
+            return AskReply(reply: "I can move \(it.title) to the next day.", actions: [AIAction(type: "update_plan", id: it.id, changes: ["start_date": .string(next)])])
+        }
         if q.contains("car seat") || q.contains("to-do") || q.contains("todo") {
             return AskReply(reply: "You rented the SUV from Sunshine Cars for R$ 4.280,00, picked up on 22 Apr at MIA. Here is what I'd add to your lists.",
                             actions: [AIAction(type: "add_task", task: ["title": "Book two toddler car seats with the rental", "list": "todo", "due_date": "2027-03-15"]),
@@ -743,8 +750,8 @@ public actor DemoService: TravelService {
         if let v = body["home_city"] { user.homeCity = v.string.flatMap { $0.isEmpty ? nil : $0 } }
         if let v = body["home_airport"] {
             let c = v.string?.uppercased() ?? ""
-            if !c.isEmpty && (c.count != 3 || TripRoute.city(c) == nil) { throw APIError(status: 400, message: "That isn't an airport code we know (three letters, like BSB).", reason: "bad_airport") }
-            user.homeAirport = c.isEmpty ? nil : c; user.homeAirportCity = TripRoute.city(c)
+            if !c.isEmpty && !Self.airportList.contains(where: { $0.code == c }) { throw APIError(status: 400, message: "That isn't an airport code we know (three letters, like BSB).", reason: "bad_airport") }
+            user.homeAirport = c.isEmpty ? nil : c; user.homeAirportCity = Self.airportList.first { $0.code == c }?.city
         }
         if let v = body["currency"] { user.currency = v.string.flatMap { $0.isEmpty ? nil : $0 } }
         if let v = body["birthday"] {

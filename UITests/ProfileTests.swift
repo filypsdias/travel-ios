@@ -85,7 +85,7 @@ final class ProfileTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(app.buttons["profileEdit"]), "Edit")
         XCTAssertTrue(app.buttons["profileSave"].waitForExistence(timeout: 5), "Save")
         XCTAssertTrue(app.navigationBars[editTitle].exists, "Title \(editTitle)")
-        XCTAssertEqual(app.textFields["editAirport"].value as? String, "BSB", "Home airport")
+        XCTAssertTrue(app.buttons["editAirport"].label.contains("BSB"), "Home airport")
         pause(1)
         shot("05-edit")
         let name = app.textFields["editName"]

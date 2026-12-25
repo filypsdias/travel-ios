@@ -44,18 +44,18 @@ final class HomePlannerTests: XCTestCase {
 
     func testExploreInThreeSteps() {
         tap("homeExplore", timeout: 15)
-        let origin = app.textFields["exploreOrigin"]
+        let origin = app.buttons["exploreOrigin"]
         XCTAssertTrue(origin.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["exploreContinue"].isEnabled, "No origin, no next step")
-        origin.tap()
-        origin.typeText("Brasília\n")
+        XCTAssertTrue(app.pickPlace("exploreOrigin", "brasilia", "airport-BSB"), "Found by its city, without the accent")
+        XCTAssertTrue(origin.label.contains("Brasília"), "The field shows the city, not only its code")
         shot("e01-from")
         tap("exploreContinue")
         tap("exploreBirthday")
         tap("interest-animals")
         shot("e02-occasion")
         tap("exploreBack")
-        XCTAssertEqual(origin.value as? String, "Brasília", "Answers kept")
+        XCTAssertTrue(origin.label.contains("Brasília"), "Answers kept")
         tap("exploreContinue")
         tap("exploreSeeIdeas")
         tap("idea-Sample Bay")
@@ -63,5 +63,22 @@ final class HomePlannerTests: XCTestCase {
         tap("exploreDates")
         XCTAssertTrue(app.buttons["exploreSearchLink"].waitForExistence(timeout: 5))
         shot("e04-dates")
+    }
+
+    /// With a destination, its flights come next (the report's "Destination: Anywhere" couldn't be changed).
+    func testExploreADestination() {
+        tap("homeExplore", timeout: 15)
+        XCTAssertTrue(app.pickPlace("exploreOrigin", "brasilia", "airport-BSB"), "Origin")
+        XCTAssertTrue(app.pickPlace("exploreDestination", "munich", "airport-MUC"), "Destination")
+        XCTAssertFalse(app.buttons["exploreSearch"].isEnabled, "A date first")
+        tap("exploreDepart")
+        shot("e05-destination")
+        tap("exploreSearch")
+        XCTAssertTrue(app.staticTexts["exploreRoute"].waitForExistence(timeout: 8), "The flights")
+        XCTAssertTrue(app.staticTexts["exploreRoute"].label.contains("MUC"))
+        shot("e06-flights")
+        tap("exploreBack")
+        XCTAssertTrue(app.buttons["exploreDestination"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["exploreDestination"].label.contains("Munich"), "Answers kept")
     }
 }

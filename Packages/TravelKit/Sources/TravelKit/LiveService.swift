@@ -315,6 +315,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     public func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult {
         try await write("POST", "/api/trips/\(trip)/concierge-search", request.body, as: ConciergeResult.self)
     }
+    public func flightSearch(_ request: ConciergeRequest) async throws -> ConciergeResult {
+        try await write("POST", "/api/flight-search", request.body, as: ConciergeResult.self)
+    }
     public func notifySettings() async throws -> NotifySettings { try await get("/api/notifications", NotifySettings.self, key: "notify") }
     public func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings {
         let body = try Coders.decoder.decode(Body.self, from: Coders.encoder.encode(["prefs": prefs]))
