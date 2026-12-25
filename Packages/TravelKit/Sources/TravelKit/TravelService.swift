@@ -17,6 +17,8 @@ public protocol TravelService: Sendable {
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID
     func applePurchase(transaction: String, renewal: String?) async throws -> Billing
     func trip(_ id: Int) async throws -> TripFull
+    /// The trip as the server has it now, never the copy saved on the phone.
+    func freshTrip(_ id: Int) async throws -> TripFull
     func createTrip(_ body: Body) async throws -> Int
     /// A post shared from another app: what it's about and the trip it fits. Saves nothing; `useAI: false` skips the AI.
     func readPost(url: String, text: String?, note: String?, useAI: Bool) async throws -> PostReading
@@ -367,6 +369,9 @@ public final class AIConsentGate: @unchecked Sendable {
 
 public extension TravelService {
     func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
+
+    /// Only `LiveService` saves copies.
+    func freshTrip(_ id: Int) async throws -> TripFull { try await trip(id) }
 
     /// Test fakes don't read shops or posts.
     func previewLink(_ url: String) async throws -> ShopLink { throw APIError(status: 404, message: "Not found") }

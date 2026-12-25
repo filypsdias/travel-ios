@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import TravelKit
 
 /// Taking back what Ask AI did, only while nobody has changed the plan since.
@@ -63,6 +66,27 @@ final class PlanUndoTests: XCTestCase {
             XCTAssertFalse(undo.possible(in: items), edit.key)
             XCTAssertTrue(items.contains { $0.id == after.id }, edit.key)
         }
+    }
+
+    /// Without a connection the saved trip can miss someone's edit, so nothing is deleted on its word.
+    func testTheSavedCopyIsNotEnough() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURL.self]
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { MockURL.fail = false; try? FileManager.default.removeItem(at: folder) }
+        let live = LiveService(server: URL(string: "https://example.com")!, token: "t", cache: OfflineCache(directory: folder), session: URLSession(configuration: config))
+        let (after, undo) = try await added(DemoService())
+        let sample = try Coders.encoder.encode(try await DemoService().trip(1))
+        var trip = try XCTUnwrap(JSONSerialization.jsonObject(with: sample) as? [String: Any])
+        trip["items"] = [try JSONSerialization.jsonObject(with: Coders.encoder.encode(after))]
+        MockURL.reply(200, String(decoding: try JSONSerialization.data(withJSONObject: trip), as: UTF8.self))
+        _ = try await live.trip(1)
+        MockURL.fail = true
+        let saved = try await live.trip(1).items
+        XCTAssertTrue(undo.possible(in: saved), "The saved copy still shows it unedited")
+        do { try await live.undo(undo, trip: 1); XCTFail("Taken back offline") }
+        catch let e as APIError { XCTAssertEqual(e.status, -1) }
+        XCTAssertEqual(MockURL.last?.httpMethod, "GET", "Nothing sent to delete it")
     }
 
     func testAChangeIsTakenBackWithoutTouchingOtherEdits() async throws {

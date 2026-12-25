@@ -60,8 +60,9 @@ extension Item {
 
 extension TravelService {
     /// Checks the plan as it is now, because someone else may have changed it since it was shown. False when it stays.
+    /// Never against the phone's saved copy, which can be older than that change.
     @discardableResult public func undo(_ u: PlanUndo, trip: Int) async throws -> Bool {
-        guard u.possible(in: try await self.trip(trip).items) else { return false }
+        guard u.possible(in: try await freshTrip(trip).items) else { return false }
         if let was = u.was { _ = try await updateItem(u.id, was) } else { try await deleteItem(u.id) }
         return true
     }

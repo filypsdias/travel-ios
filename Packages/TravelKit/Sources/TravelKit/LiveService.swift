@@ -201,6 +201,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
             throw APIError(status: -1, message: PlanNeed.words(need) ?? e.message, plan: need)
         }
     }
+    public func freshTrip(_ id: Int) async throws -> TripFull {
+        do { return try await write("GET", "/api/trips/\(id)", nil, as: TripFull.self) }
+        catch is URLError { throw APIError.offline }
+    }
     public func createTrip(_ body: Body) async throws -> Int { try await write("POST", "/api/trips", body, as: Created.self).trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws { try await write("PATCH", "/api/trips/\(id)", body) }
     public func deleteTrip(_ id: Int) async throws { try await write("DELETE", "/api/trips/\(id)", nil) }

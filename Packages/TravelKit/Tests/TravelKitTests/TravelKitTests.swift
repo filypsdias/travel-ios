@@ -1137,6 +1137,7 @@ final class MockURL: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        Self.lock.lock(); Self._last = request; Self.lock.unlock()
         if Self.fail { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
         // URLSession hands the body over as a stream.
         var sent = request.httpBody
