@@ -24,6 +24,8 @@ struct PlaceField<Label: View>: View {
     @MainActor private var shown: String? {
         let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if v.isEmpty { return nil }
+        // Only an airport field holds a code: a hotel called MIA isn't Miami.
+        guard kind == .airport else { return v }
         return (known?.code == v ? known : NamedAirports.byCode[v])?.label ?? v
     }
 
@@ -159,7 +161,9 @@ private struct PlacePicker: View {
             answered = q
         } catch {
             guard !Task.isCancelled else { return }
-            airports = []; places = []; problem = error.localizedDescription
+            airports = []; places = []
+            // The server says why in English only; being offline is already in the phone's language.
+            problem = (error as? APIError) == APIError.offline ? error.localizedDescription : String(localized: "The search didn't work. Try again.")
         }
     }
 

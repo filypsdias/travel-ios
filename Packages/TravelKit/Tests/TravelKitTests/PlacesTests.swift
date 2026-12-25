@@ -1,5 +1,8 @@
 import XCTest
 @testable import TravelKit
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Airports and places found by name, so nobody has to know a code.
 final class PlacesTests: XCTestCase {
@@ -14,6 +17,17 @@ final class PlacesTests: XCTestCase {
 
     func testTheSearchIsWrittenSafely() {
         XCTAssertEqual(LiveService.search("/api/airports", "São + a&b"), "/api/airports?q=S%C3%A3o%20%2B%20a%26b")
+    }
+
+    /// The server words these in English only, so its code decides what the person reads.
+    func testRefusedPlacesAreSaidInTheAppsWords() throws {
+        func words(_ json: String) -> String? {
+            let res = HTTPURLResponse(url: URL(string: "https://travel.example.com")!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+            do { try LiveService.check(Data(json.utf8), res); return nil } catch { return (error as? APIError)?.message }
+        }
+        XCTAssertEqual(words(#"{"error":"Choose two different airports.","code":"concierge_same_place","field":"destination"}"#), "Choose two different places.")
+        XCTAssertEqual(words(#"{"error":"No airport","code":"concierge_place","field":"origin","place":"Xyzabc"}"#), "We couldn't find “Xyzabc”. Check the spelling, or choose a place from the list.")
+        XCTAssertEqual(words(#"{"error":"Something else","code":"other"}"#), "Something else")
     }
 
     func testAPlaceKeepsItsRegion() {

@@ -271,6 +271,8 @@ public struct Item: Codable, Sendable, Hashable, Identifiable {
     public var lat: Double?
     public var lng: Double?
     public var details: JSON?
+    /// Moves with every edit, but not when the server finds the place on the map.
+    public var updatedAt: String?
 
     public init(id: Int, kind: ItemKind, status: ItemStatus, title: String, startDate: String? = nil, startTime: String? = nil, endDate: String? = nil, endTime: String? = nil,
                 location: String? = nil, address: String? = nil, confirmation: String? = nil, notes: String? = nil, price: Double? = nil, currency: String? = nil, lat: Double? = nil, lng: Double? = nil) {

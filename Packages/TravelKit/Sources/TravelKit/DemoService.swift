@@ -176,6 +176,7 @@ public actor DemoService: TravelService {
                         title: body["title"]?.string ?? "New plan", startDate: body["start_date"]?.string, startTime: body["start_time"]?.string,
                         location: body["location"]?.string, notes: body["notes"]?.string, price: body["price"]?.number, currency: body["currency"]?.string)
         item.url = body["url"]?.string
+        item.updatedAt = UUID().uuidString
         full.items.append(item)
         return item
     }
@@ -192,6 +193,7 @@ public actor DemoService: TravelService {
             if let v = body[key] { it[keyPath: field] = v.string }
         }
         if let v = body["price"] { it.price = v.number }
+        it.updatedAt = UUID().uuidString
         full.items[i] = it
         return it
     }

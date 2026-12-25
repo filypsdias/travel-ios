@@ -62,6 +62,7 @@ extension AIAction {
         case "address": String(localized: "ask.field.address", defaultValue: "address")
         case "notes": String(localized: "ask.field.notes", defaultValue: "notes")
         case "price": String(localized: "ask.field.price", defaultValue: "price")
+        case "currency": String(localized: "ask.field.currency", defaultValue: "currency")
         case "url": String(localized: "ask.field.url", defaultValue: "link")
         case "kind": String(localized: "ask.field.kind", defaultValue: "type")
         case "confirmation": String(localized: "ask.field.confirmation", defaultValue: "reference")

@@ -1,11 +1,12 @@
 import Foundation
 
-/// How to take back a plan Ask AI added or changed. Only while the plan is still as that change left it, so a later
-/// edit is never lost.
+/// How to take back a plan Ask AI added or changed, only while no later edit would be lost.
 public struct PlanUndo: Codable, Sendable, Hashable {
     public var id: Int
     /// The changed fields as they were; nil when the plan was new, so taking it back deletes it.
     public var was: [String: JSON]?
+    /// What has to be unchanged. A change only writes its own fields back, so only those count. Taking back a new plan
+    /// deletes it, so any edit counts: the time of the last one.
     public var now: [String: JSON]
 
     /// nil when the app can't tell what was there before (a field only a newer server knows).
@@ -13,7 +14,7 @@ public struct PlanUndo: Codable, Sendable, Hashable {
         id = after.id
         switch action.type {
         case "add_plan":
-            now = after.fields(["title", "status"] + (action.plan?.object ?? [:]).keys.filter(Item.asked.contains))
+            now = after.fields(["updated_at"])
         case "update_plan":
             let keys = Array((action.changes?.object ?? [:]).keys)
             guard let before, before.id == after.id, !keys.isEmpty, keys.allSatisfy(Item.asked.contains) else { return nil }
@@ -23,7 +24,9 @@ public struct PlanUndo: Codable, Sendable, Hashable {
     }
 
     public func possible(in items: [Item]) -> Bool {
-        items.first { $0.id == id }.map { $0.fields(Array(now.keys)) == now } ?? false
+        // Without the time of the last edit, there's no telling what a new plan would take with it.
+        if was == nil, now["updated_at"]?.string == nil { return false }
+        return items.first { $0.id == id }.map { $0.fields(Array(now.keys)) == now } ?? false
     }
 }
 
@@ -49,13 +52,17 @@ extension Item {
         case "notes": .text(notes)
         case "price": .num(price)
         case "currency": .text(currency)
+        case "updated_at": .text(updatedAt)
         default: .null
         }
     }
 }
 
 extension TravelService {
-    public func undo(_ u: PlanUndo) async throws {
+    /// Checks the plan as it is now, because someone else may have changed it since it was shown. False when it stays.
+    @discardableResult public func undo(_ u: PlanUndo, trip: Int) async throws -> Bool {
+        guard u.possible(in: try await self.trip(trip).items) else { return false }
         if let was = u.was { _ = try await updateItem(u.id, was) } else { try await deleteItem(u.id) }
+        return true
     }
 }

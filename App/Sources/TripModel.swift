@@ -484,7 +484,10 @@ final class TripModel {
     /// Takes back a plan Ask AI added or changed; the suggestion can be applied again.
     func takeBack(index: Int, in message: ChatMessage) async {
         guard let undo = chat.first(where: { $0.id == message.id })?.undo?[index] else { return }
-        guard await run({ try await service.undo(undo) }) else { return }
+        var gone = false
+        guard await run({ gone = try await service.undo(undo, trip: id) }) else { return }
+        // Edited since: it stays, and loading it again takes Undo away.
+        guard gone else { return await load() }
         if let m = chat.firstIndex(where: { $0.id == message.id }) {
             withAnimation(Theme.spring) { chat[m].applied.remove(index); chat[m].undo?[index] = nil }
         }
