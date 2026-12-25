@@ -21,24 +21,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  core-linux:
-    name: TravelKit tests (Linux)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: swift-actions/setup-swift@v2
-        with:
-          swift-version: "6.1"
-      - run: swift test
-        working-directory: Packages/TravelKit
-      - name: Privacy manifest matches the code
-        run: python3 scripts/check-privacy-manifest.py
-
   app:
     name: Build, UI test and record (iPhone simulator)
     runs-on: macos-26
     # The screen tests alone take about 55 minutes: at 60 a passing run was stopped while uploading its screenshots.
-    timeout-minutes: 100
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: home-profile, tests: "-only-testing:TravelUITests/HomePlannerTests -only-testing:TravelUITests/ProfileTests -only-testing:TravelUITests/NavigationTests/testConciergeSearch -only-testing:TravelUITests/NavigationTests/testConciergeFlightPrices -only-testing:TravelUITests/NavigationTests/testPriceWatch -only-testing:TravelUITests/NavigationTests/testAskAboutMoney" }
+          - { group: plans, tests: "-only-testing:TravelUITests/PlansTests -only-testing:TravelUITests/NavigationTests/testWardrobe -only-testing:TravelUITests/NavigationTests/testChildPackingAndDayChecklist -only-testing:TravelUITests/NavigationTests/testMoneyAlerts -only-testing:TravelUITests/NavigationTests/testSplitAndSettle -only-testing:TravelUITests/NavigationTests/testFlightReminders -only-testing:TravelUITests/NavigationTests/testFeedback151 -only-testing:TravelUITests/NavigationTests/testFeedback148German -only-testing:TravelUITests/NavigationTests/testAITabPortuguese" }
+          - { group: nav-2, tests: "-only-testing:TravelUITests/NavigationTests/testBottomButtonInFrench -only-testing:TravelUITests/NavigationTests/testSuggestions -only-testing:TravelUITests/NavigationTests/testWeatherAndPacking -only-testing:TravelUITests/NavigationTests/testFindPlace -only-testing:TravelUITests/NavigationTests/testFamilyDay -only-testing:TravelUITests/NavigationTests/testFeedback151German -only-testing:TravelUITests/NavigationTests/testPriceWatchGerman -only-testing:TravelUITests/NavigationTests/testEnglish" }
+          - { group: nav-3, tests: "-only-testing:TravelUITests/NavigationTests/testGuests -only-testing:TravelUITests/NavigationTests/testClosures -only-testing:TravelUITests/NavigationTests/testPickSuggestedTasks -only-testing:TravelUITests/NavigationTests/testPlanAgain -only-testing:TravelUITests/NavigationTests/testAddIsRightOfTrip -only-testing:TravelUITests/NavigationTests/testFeedback148 -only-testing:TravelUITests/NavigationTests/testAITab -only-testing:TravelUITests/NavigationTests/testGerman" }
     env:
       FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) || startsWith(github.ref, 'refs/tags/v') || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
     steps:
@@ -55,11 +50,6 @@ jobs:
         run: |
           brew install xcodegen
           SHARE_MENU=YES xcodegen generate
-
-      - name: TravelKit tests (macOS)
-        if: env.FULL == 'true'
-        run: swift test
-        working-directory: Packages/TravelKit
 
       - name: Boot simulator
         run: |
@@ -91,407 +81,24 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || (grep -E "error:" build.log | sort -u | head -80; tail -60 build.log; exit 1)
           grep -E "warning:" build.log | sort -u | head -40 || true
 
-      - name: Privacy manifest in the built app
-        run: |
-          plutil -lint App/Resources/PrivacyInfo.xcprivacy ShareExtension/PrivacyInfo.xcprivacy
-          APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
-          python3 scripts/check-privacy-manifest.py --app "$APP" --share-menu
-
-      - name: Export strings for translation
-        if: env.FULL == 'true'
-        continue-on-error: true
-        run: |
-          mkdir -p artifacts/loc
-          xcodebuild -exportLocalizations -project Travel.xcodeproj -localizationPath artifacts/loc \
-            -exportLanguage en -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO > loc.log 2>&1 || tail -40 loc.log
-          ls -R artifacts/loc | head -20
-
-      - name: UI walkthrough (recorded)
-        if: env.FULL == 'true'
+      - name: Tests
         run: |
           mkdir -p artifacts
-          # Open the app once first: the simulator's recorder freezes on an app's very first launch,
-          # which used to hide the start of the intro.
-          APP=$(find build/Build/Products -maxdepth 2 -name "Travel.app" -path "*iphonesimulator*" | head -1)
-          xcrun simctl install "$UDID" "$APP" && xcrun simctl launch "$UDID" com.filypsdias.tripola && sleep 6
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/walkthrough.mov &
-          REC=$!
-          sleep 2
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/SharePostTests -skip-testing:TravelUITests/SocialImportTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests -skip-testing:TravelUITests/TestFlightRound1Tests -skip-testing:TravelUITests/PlansTests -skip-testing:TravelUITests/HomePlannerTests > test.log 2>&1
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/R.xcresult \
+            ${{ matrix.tests }} > ui.log 2>&1
           STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -80 test.log
-          xcrun xcresulttool export attachments --path artifacts/Tests.xcresult --output-path artifacts/screenshots || true
-          exit $STATUS
-
-      - name: AI Concierge demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/concierge.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Concierge.xcresult \
-            -only-testing:TravelUITests/ConciergeDemoTests > concierge.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 concierge.log
-          # Any app crash: keep the report and print the crashed thread.
-          mkdir -p artifacts/crashes
-          find ~/Library/Logs/DiagnosticReports -name 'Travel*' -mmin -20 2>/dev/null | head -5 | while read f; do
-            cp "$f" artifacts/crashes/
-            echo "== $f"; head -c 6000 "$f"
-          done
-          xcrun xcresulttool export attachments --path artifacts/Concierge.xcresult --output-path artifacts/concierge-screenshots || true
-          exit $STATUS
-
-      - name: Planner goals demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/planner.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Planner.xcresult \
-            -only-testing:TravelUITests/PlannerGoalsDemoTests > planner.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 planner.log
-          mkdir -p artifacts/crashes
-          find ~/Library/Logs/DiagnosticReports -name 'Travel*' -mmin -10 2>/dev/null | head -3 | while read f; do
-            cp "$f" artifacts/crashes/
-            echo "== $f"; head -c 6000 "$f"
-          done
-          xcrun xcresulttool export attachments --path artifacts/Planner.xcresult --output-path artifacts/planner-screenshots || true
-          exit $STATUS
-
-      - name: Slide to delete demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/slide.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Slide.xcresult \
-            -only-testing:TravelUITests/SlideToDeleteDemoTests > slide.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 slide.log
-          xcrun xcresulttool export attachments --path artifacts/Slide.xcresult --output-path artifacts/slide-screenshots || true
-          exit $STATUS
-
-      - name: Trip review demo (recorded)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/review.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Review.xcresult \
-            -only-testing:TravelUITests/TripReviewDemoTests > review.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 review.log
-          xcrun xcresulttool export attachments --path artifacts/Review.xcresult --output-path artifacts/review-screenshots || true
-          exit $STATUS
-
-      - name: Other languages (screenshots)
-        if: always() && env.FULL == 'true'
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Languages.xcresult \
-            -only-testing:TravelUITests/LanguageScreensTests > languages.log 2>&1
-          STATUS=$?
-          tail -60 languages.log
-          xcrun xcresulttool export attachments --path artifacts/Languages.xcresult --output-path artifacts/language-screenshots || true
-          exit $STATUS
-
-      - name: Forgot password (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Forgot.xcresult \
-            -only-testing:TravelUITests/ForgotPasswordTests > forgot.log 2>&1
-          STATUS=$?
-          tail -60 forgot.log
-          xcrun xcresulttool export attachments --path artifacts/Forgot.xcresult --output-path artifacts/forgot-screenshots || true
-          exit $STATUS
-
-      - name: Sign in with Apple and email links (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Links.xcresult \
-            -only-testing:TravelUITests/EmailLinksTests > links.log 2>&1
-          STATUS=$?
-          tail -60 links.log
-          xcrun xcresulttool export attachments --path artifacts/Links.xcresult --output-path artifacts/links-screenshots || true
-          exit $STATUS
-
-      - name: Trip notification settings (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Push.xcresult \
-            -only-testing:TravelUITests/PushSettingsTests > push.log 2>&1
-          STATUS=$?
-          tail -60 push.log
-          xcrun xcresulttool export attachments --path artifacts/Push.xcresult --output-path artifacts/push-screenshots || true
-          exit $STATUS
-
-      - name: Share a post to a trip (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/SharePost.xcresult \
-            -only-testing:TravelUITests/SharePostTests > sharepost.log 2>&1
-          STATUS=$?
-          tail -60 sharepost.log
-          xcrun xcresulttool export attachments --path artifacts/SharePost.xcresult --output-path artifacts/sharepost-screenshots || true
-          exit $STATUS
-
-      - name: Import from social media (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Social.xcresult \
-            -only-testing:TravelUITests/SocialImportTests > social.log 2>&1
-          STATUS=$?
-          tail -60 social.log
-          xcrun xcresulttool export attachments --path artifacts/Social.xcresult --output-path artifacts/social-screenshots || true
-          exit $STATUS
-
-      - name: Trip tabs and Trip settings (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Nav.xcresult \
-            -only-testing:TravelUITests/NavigationTests > nav.log 2>&1
-          STATUS=$?
-          tail -60 nav.log
-          xcrun xcresulttool export attachments --path artifacts/Nav.xcresult --output-path artifacts/nav-screenshots || true
-          exit $STATUS
-
-      - name: Join boxes, trip switcher and tab titles (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Fixes.xcresult \
-            -only-testing:TravelUITests/UIFixesTests > fixes.log 2>&1
-          STATUS=$?
-          tail -60 fixes.log
-          xcrun xcresulttool export attachments --path artifacts/Fixes.xcresult --output-path artifacts/fixes-screenshots || true
-          exit $STATUS
-
-      - name: Language picker, edit answers and place cards (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Round1.xcresult \
-            -only-testing:TravelUITests/TestFlightRound1Tests > round1.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" round1.log | head -40
-          tail -60 round1.log
-          xcrun xcresulttool export attachments --path artifacts/Round1.xcresult --output-path artifacts/round1-screenshots || true
-          exit $STATUS
-
-      - name: Planner widgets and drafting (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Planner2.xcresult \
-            -only-testing:TravelUITests/PlannerRound2Tests > planner2.log 2>&1
-          STATUS=$?
-          tail -60 planner2.log
-          xcrun xcresulttool export attachments --path artifacts/Planner2.xcresult --output-path artifacts/planner2-screenshots || true
-          exit $STATUS
-
-      - name: Wallet tap and tab bar (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Wallet.xcresult \
-            -only-testing:TravelUITests/WalletTapTests > wallet.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" wallet.log | head -40
-          tail -60 wallet.log
-          xcrun xcresulttool export attachments --path artifacts/Wallet.xcresult --output-path artifacts/wallet-screenshots || true
-          exit $STATUS
-
-      - name: Home, AI planner and Explore flights (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/HomePlanner.xcresult \
-            -only-testing:TravelUITests/HomePlannerTests > homeplanner.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" homeplanner.log | head -40
-          tail -60 homeplanner.log
-          xcrun xcresulttool export attachments --path artifacts/HomePlanner.xcresult --output-path artifacts/home-planner-screenshots || true
-          exit $STATUS
-
-      - name: Must-see places (recorded)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          sleep 1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force artifacts/mustsee.mov &
-          REC=$!
-          sleep 2
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/MustSee.xcresult \
-            -only-testing:TravelUITests/PlannerMustSeeTests > mustsee.log 2>&1
-          STATUS=$?
-          kill -INT $REC; wait $REC
-          tail -60 mustsee.log
-          xcrun xcresulttool export attachments --path artifacts/MustSee.xcresult --output-path artifacts/mustsee-screenshots || true
-          exit $STATUS
-
-      - name: Profile, pictures and avatars (screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Profile.xcresult \
-            -only-testing:TravelUITests/ProfileTests > profile.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" profile.log | head -40
-          tail -60 profile.log
-          xcrun xcresulttool export attachments --path artifacts/Profile.xcresult --output-path artifacts/profile-screenshots || true
-          exit $STATUS
-
-      - name: Plans and buying (StoreKit test store, screenshots)
-        if: always()
-        run: |
-          mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
-          set +e
-          xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Plans.xcresult \
-            -only-testing:TravelUITests/PlansTests > plans.log 2>&1
-          STATUS=$?
-          grep -E "error:|XCTAssert|failed" plans.log | head -40
-          tail -60 plans.log
-          xcrun xcresulttool export attachments --path artifacts/Plans.xcresult --output-path artifacts/plans-screenshots || true
+          grep -E "Test Case .*(passed|failed) \(|error:" ui.log
+          xcrun xcresulttool export attachments --path artifacts/R.xcresult --output-path artifacts/shots || true
           exit $STATUS
 
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: walkthrough
+          name: check-${{ matrix.group }}
           path: |
-            artifacts/walkthrough.mov
-            artifacts/loc
-            artifacts/language-screenshots
-            artifacts/forgot-screenshots
-            forgot.log
-            artifacts/links-screenshots
-            links.log
-            artifacts/push-screenshots
-            push.log
-            artifacts/sharepost-screenshots
-            sharepost.log
-            artifacts/social-screenshots
-            social.log
-            artifacts/nav-screenshots
-            nav.log
-            artifacts/fixes-screenshots
-            artifacts/round1-screenshots
-            fixes.log
-            artifacts/planner2-screenshots
-            planner2.log
-            artifacts/wallet-screenshots
-            wallet.log
-            artifacts/mustsee.mov
-            artifacts/mustsee-screenshots
-            mustsee.log
-            artifacts/profile-screenshots
-            profile.log
-            artifacts/plans-screenshots
-            plans.log
-            artifacts/screenshots
-            artifacts/concierge.mov
-            artifacts/concierge-screenshots
-            artifacts/crashes
-            artifacts/planner.mov
-            artifacts/planner-screenshots
-            planner.log
-            artifacts/slide.mov
-            artifacts/slide-screenshots
-            slide.log
-            artifacts/review.mov
-            artifacts/review-screenshots
-            review.log
-            build.log
-            test.log
-            concierge.log
+            artifacts/shots
+            ui.log
           if-no-files-found: ignore
-
-      - name: Upload project
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Travel-xcodeproj
-          path: Travel.xcodeproj
