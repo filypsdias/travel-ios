@@ -1,0 +1,234 @@
+# The fields that scripts/check.py lets an answer depend on: without one of them the app can't read the answer at all.
+# Every answer has always had these. A field that comes later is optional, so this list only grows with a new type whose server
+# route is as new as the type.
+AIAction: type
+AIAllowance: source used limit left
+AIProviderInfo: id label needsKey
+AISettings: hasKey providers
+AgainChoices: ended trip briefed adults childAges interests currency ideas
+AgainChoices.Old: title
+AlertFeed: prefs upcoming recent
+AlertLedger: shown scheduled
+AskReply: reply
+Billing: enabled
+BudgetCategory: id spent
+BudgetData: categories expenses
+BudgetOffer: id
+ChatMessage: id role content actions applied
+ClosureMove: itemId date was
+ClosureMoved: moved
+ClosureMoved.Clash: title booked
+ClosureWarning: itemId title date reason checkedAt booked suggestions dismissed
+Closures: state
+Closures.Holiday: date name
+ClosuresBox: closures
+ConciergeHandoff: site host url leftOut
+ConciergeOffer: id title seller total currency url checkedAt
+ConciergeReading: request
+ConciergeRequest: kind
+ConciergeResult: offers handoff
+CostTest: id what cost left
+CurrencySum: currency amount
+DeleteAccountResult: deletedTrips transferredTrips
+DemoPlans.take.Payload: productId
+DocFile: name type size url
+DocWarning: level text
+DocWarnings: bad warn
+Document: id kind status
+Expense: id category title amount currency
+ExpenseShare: travellerId weight
+ExploreIdea: city
+ExploreQuery: origin
+ExploreReply: ideas
+FX: rate
+FamilyPlace: osm name category lat lng distanceKm walkMin facts confirmed
+FamilyPlace.Facts: stroller changing kidsMenu
+FamilyPlaces: near places unconfirmed
+FamilyTimes: rests conflicts
+FlightAlert: id itemId tripId kind at title body
+FlightReminders: itemId tripId timezone cancelled departed airline checkinOpen checkedIn usualBuffer alerts
+FlightReminders.Alert: kind at passed
+FlightReminders.Choices: checkin leave
+Goal: id kind title prompt prefs status totals
+GoalChange: goal
+GoalGuidance: title disclaimer links
+GoalOrigin: lat lng label from
+GoalPlace: id name lat lng fit reasons dismissed
+GoalPrefs: radiusKm kidFriendly types stores mustHaves bags
+GoalScheduled: goal item
+GoalTotals: pendingItems acceptedItems pendingTasks acceptedTasks usd brl weightKg bagKg
+GoalsLeft: goals
+Guest: id email name showPlans showBookings showPickup pickup expiresOn expired
+GuestEvent: what kind title place airport
+GuestList: guests defaultUntil
+GuestView: title sharedBy expiresOn pickup events
+GuidanceLink: label url
+HeaderCredit: file
+HeaderOption: file
+HeaderOptions: query options
+InboxItem: id type title body createdAt expiresAt read
+InboxList: items unread keepDays
+InviteTrip: id title
+Item: id kind status title
+JoinPreview: trip role
+JoinResult: tripId role
+LiveService.AddedPlace: item
+LiveService.CardBox: card
+LiveService.CardsOn: on
+LiveService.Clothes: item
+LiveService.Created: trip
+LiveService.Family: family
+LiveService.Goals: goal
+LiveService.GuestBox: guest guests
+LiveService.GuestsLeft: guests
+LiveService.InboxBox: item
+LiveService.ItemBox: item
+LiveService.Lists: shopLists
+LiveService.Made: id
+LiveService.Members: members
+LiveService.Models: models
+LiveService.Moved: undo
+LiveService.MustFound: places
+LiveService.OneWatch: watch
+LiveService.Outfits: plan
+LiveService.Passes: passes
+LiveService.Pending: invites
+LiveService.PhotoBox: photo
+LiveService.SentInvites: invites
+LiveService.Shopping: shopping
+LiveService.Tasks: tasks
+LiveService.Travellers: travellers
+LiveService.Trips: trips
+LiveService.Unread: unread
+LiveService.ViewBox: view
+LiveService.appleIntent.Token: token
+LiveService.resetLinkEmail.Reply: email
+LiveService.searchDestinations.Results: places
+LiveService.searchDestinations.Results.Place: name
+LiveService.setAIConsent.Box: user
+Me: user
+Member: id email name role
+MoneyAlerts: currency state over usedUp budget spent spentToday byCategory expensesToday dollars debts prefs reachable
+MoneyAlerts.Debts: on mine transfers
+MoneyAlerts.Mine: name amount owe
+MoneyAlerts.Prefs: pace rate settle threshold hour
+MoneyAlerts.Spent: id spent
+MoneyAlerts.Transfer: from to amount
+MoneyBox: money
+MoneyRate: state
+MustPlace: key name
+NotifyOptions: checkin leave
+NotifyPrefs: checkin leave changes live delay
+NotifyPrefs.Timed: on hours
+NotifySettings: prefs
+OutfitDay: date title why items
+OutfitPack: name qty onList packed
+OutfitPacked: plan tasks
+OutfitPiece: name
+OutfitPlan: id travellerId traveller source days pack
+PackingAdded: added changed kept taskIds undo tasks
+PackingItem: key qty optional name
+PackingItem.Listed: id title qty done canChange
+PackingPreview: days laundryDays nappyDays spare allowed items
+PackingUndo: added changed
+PackingUndo.Added: id title
+PackingUndo.Changed: id title was
+PackingUndo.Was: title done
+PackingUndone: undone tasks
+PairResult: token user
+Pass: id
+PassField: label value
+PendingInvite: id role invitedBy trip
+Person: id name
+Photo: id
+Picked: list id title
+PicksAdded: added kept
+PicksAdded.Kept: list title
+PicksUndone: undone left
+Picture: kind initials
+PixKey: kind key name
+PixPay: from to amount mine state
+PlaceQuery: name area
+PlanAnswer: topic fields
+PlanJob: job
+PlanJob.Progress: done total
+PlanMove: itemId was
+PlanProduct: id available
+PlanQuote: product
+PlanQuote.Blocked: code
+PlanTime: date
+PlanUI: type props
+PlanUI.Budget.Levels: budget comfortable premium
+PlanUI.Budget.Range: low high
+PlanUI.Compare.Row: value
+PlanUI.Option: id label
+PlanUI.When.Month: value label
+PlannerModel.Answered: ui answer
+PlannerModel.Saved: messages chips
+PostPlace: title
+PostReading: status post places trips
+PostSaved: tripId title added
+PostTrip: id title
+PrefsBox: prefs
+PriceWatch: id from to depart flex adults childAges bags target currency alertTarget alertDrop dropPercent push email status state
+PriceWatch.Check: at total
+PriceWatches: available subscribed limit active currencies canPush watches
+ProactiveCard: id
+ProactiveCard.Action.Idea: title
+ProactiveCard.Morning.Entry: title
+ProfileInfo: user stats
+Purchase: id product provider status
+PushPrefs: countdown joins changes travelDay
+PushSettings: prefs
+RateBox: rate
+RemindersBox: reminders
+RestConflict: date itemId title restIds from booked
+RestTime: id from to protect
+SentInvite: id email name role
+Settlement: id fromId toId amount date
+ShareCode: code link role expiresAt
+SharedLogin: token server locked
+SharedPost: url network
+SharedTrip: id title sharedBy expiresOn
+ShopItem: id title bought
+ShopList: id name
+ShopListsChange: shopLists
+SplitInfo: on mode people transfers settlements unassigned
+SplitPerson: id name splitOut paid share balance
+SplitTransfer: from to amount
+TaskPick: ai on list title onlyMe
+TaskSuggestions: tasks suggested
+TravelStats: trips countries daysAway
+Traveller: id name documents
+Trip: id title
+TripCards: cards
+TripForecast: state days missing items
+TripForecast.Day: date condition highC lowC
+TripForecast.Item: key why dates title onList
+TripFull: trip members items photos travellers tasks
+TripPlan: covered features ai photos
+TripPlan.Imports: limit used
+TripPlan.Photos: limitBytes usedBytes
+TripRates: to rates
+TripReview: status ended regenerationsLeft
+TripReview.AI: summary highlights days kids
+TripReview.AI.DayLine: date
+TripReview.AI.Kid: name moments
+TripReview.Available: days photos expenses notes children
+TripReview.Day: date highlights
+TripReview.Money: currency total byCategory split settlements transfers
+TripReview.Money.Category: id spent
+TripReview.Money.Expense: title amount
+TripReview.Money.Payer: name paid
+TripReview.Money.Transfer: from to amount
+TripReview.Person: id name child
+TripReview.Photos: count top
+TripReview.Stats: days cities kmEst flights nights places photos
+TripReview.Stop: name
+TripReview.Trip: title
+TripRoute: from
+TripSummary: id title
+TripTask: id list title done
+User: id email name
+Wardrobe: items keepDays allowed plans
+WardrobeItem: id name category
