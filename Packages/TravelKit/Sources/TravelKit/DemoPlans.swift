@@ -53,6 +53,14 @@ struct DemoPlans {
         return id
     }
 
+    /// A Trip Pass bought without a trip goes on one: that trip is covered, and the pass is used.
+    mutating func use(_ id: Int, on trip: Trip) throws -> Billing {
+        guard let i = purchases.firstIndex(where: { $0.id == id && $0.unused == true }) else { throw APIError(status: 404, message: "Not found") }
+        purchases[i].tripId = trip.id; purchases[i].tripTitle = trip.title; purchases[i].unused = false
+        purchases[i].until = trip.endDate.map { $0 + "T23:59:59Z" }
+        return billing
+    }
+
     /// Reads the purchase without checking it, and unlocks what its token was made for.
     mutating func take(_ jws: String, id: Int, title: String, tripEnds: String?) throws -> Billing {
         struct Payload: Decodable { var productId: String; var appAccountToken: UUID? }
@@ -74,6 +82,10 @@ public extension DemoService {
     func billing() async throws -> Billing { plans?.billing ?? Billing(enabled: false) }
     func billingQuote(product: String, trip: Int?) async throws -> PlanQuote? {
         plans?.quote(product: product, trip: trip, tripEnds: full.trip.endDate.map { $0 + "T23:59:59Z" })
+    }
+    func usePass(_ purchase: Int, trip: Int) async throws -> Billing {
+        guard plans != nil else { throw APIError(status: 403, message: "Plans aren't available yet.", reason: "feature_off") }
+        return try plans!.use(purchase, on: withTrip(trip) { $0.trip })
     }
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID {
         guard plans != nil else { throw APIError(status: 403, message: "Plans aren't available yet.", reason: "feature_off") }

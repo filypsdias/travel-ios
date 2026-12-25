@@ -155,22 +155,6 @@ public struct OutfitPacked: Codable, Sendable, Hashable {
     public init(added: Int? = nil, removed: Int? = nil, plan: OutfitPlan, tasks: [TripTask]) { self.added = added; self.removed = removed; self.plan = plan; self.tasks = tasks }
 }
 
-public extension TravelService {
-    // Test fakes have no wardrobe.
-    func wardrobe(trip: Int) async throws -> Wardrobe { throw APIError(status: 404, message: "Not found") }
-    func addClothes(trip: Int, _ body: Body) async throws -> WardrobeItem { throw APIError(status: 404, message: "Not found") }
-    func updateClothes(_ id: Int, _ body: Body) async throws -> WardrobeItem { throw APIError(status: 404, message: "Not found") }
-    func removeClothes(_ id: Int) async throws { throw APIError(status: 404, message: "Not found") }
-    func clearWardrobe() async throws { throw APIError(status: 404, message: "Not found") }
-    func readClothes(_ id: Int) async throws -> WardrobeItem { throw APIError(status: 404, message: "Not found") }
-    func clothesPhoto(_ path: String) async throws -> Data { throw APIError(status: 404, message: "Not found") }
-    func planOutfits(trip: Int, _ body: Body) async throws -> OutfitPlan { throw APIError(status: 404, message: "Not found") }
-    func anotherOutfit(trip: Int, plan: Int, date: String) async throws -> OutfitPlan { throw APIError(status: 404, message: "Not found") }
-    func packOutfits(trip: Int, plan: Int, items: [Int]) async throws -> OutfitPacked { throw APIError(status: 404, message: "Not found") }
-    func unpackOutfits(trip: Int, plan: Int) async throws -> OutfitPacked { throw APIError(status: 404, message: "Not found") }
-    func setTravellerAge(_ id: Int, age: Int?) async throws -> [Traveller] { throw APIError(status: 404, message: "Not found") }
-}
-
 // Never through the offline cache: these are private, and removing them must leave no copy on the phone.
 extension LiveService {
     struct Clothes: Decodable { var item: WardrobeItem }

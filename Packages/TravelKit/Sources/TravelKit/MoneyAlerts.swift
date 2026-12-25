@@ -111,12 +111,6 @@ public struct MoneyRate: Codable, Sendable, Hashable {
     public func moved(_ threshold: Int) -> Bool { fresh && abs(change ?? 0) >= Double(threshold) }
 }
 
-public extension TravelService {
-    func moneyAlerts(trip: Int) async throws -> MoneyAlerts { throw APIError(status: 404, message: "Not found") }
-    func moneyRate(trip: Int) async throws -> MoneyRate { throw APIError(status: 404, message: "Not found") }
-    func saveMoneyAlerts(_ body: Body) async throws -> MoneyAlerts.Prefs { throw APIError(status: 404, message: "Not found") }
-}
-
 private struct MoneyBox: Codable, Sendable { var money: MoneyAlerts }
 private struct RateBox: Codable, Sendable { var rate: MoneyRate }
 private struct PrefsBox: Codable, Sendable { var prefs: MoneyAlerts.Prefs }

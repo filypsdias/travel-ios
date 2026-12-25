@@ -138,12 +138,6 @@ public struct ReminderDraft: Sendable, Hashable {
     }
 }
 
-public extension TravelService {
-    func flightReminders(item: Int) async throws -> FlightReminders { throw APIError(status: 404, message: "Not found") }
-    func saveFlightReminders(item: Int, _ body: Body) async throws -> FlightReminders { throw APIError(status: 404, message: "Not found") }
-    func flightCheckedIn(item: Int, _ done: Bool) async throws -> FlightReminders { throw APIError(status: 404, message: "Not found") }
-}
-
 private struct RemindersBox: Codable, Sendable { var reminders: FlightReminders }
 
 extension LiveService {

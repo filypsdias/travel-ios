@@ -199,18 +199,6 @@ public struct WatchDraft: Sendable, Equatable {
     }
 }
 
-public extension TravelService {
-    /// Test fakes have no Price Watch.
-    func priceWatches() async throws -> PriceWatches { PriceWatches(available: false, subscribed: false) }
-    func priceWatch(_ id: Int) async throws -> PriceWatch { throw APIError(status: 404, message: "Not found") }
-    func addPriceWatch(_ body: Body) async throws -> PriceWatch { throw APIError(status: 403, message: "Not available", reason: "feature_off") }
-    func savePriceWatch(_ id: Int, _ body: Body) async throws -> PriceWatch { throw APIError(status: 404, message: "Not found") }
-    func stopPriceWatch(_ id: Int) async throws -> PriceWatch { throw APIError(status: 404, message: "Not found") }
-    func startPriceWatch(_ id: Int) async throws -> PriceWatch { throw APIError(status: 404, message: "Not found") }
-    func mutePriceWatch(_ id: Int, on: Bool) async throws -> PriceWatch { throw APIError(status: 404, message: "Not found") }
-    func deletePriceWatch(_ id: Int) async throws { throw APIError(status: 404, message: "Not found") }
-}
-
 extension LiveService {
     struct OneWatch: Decodable { var watch: PriceWatch }
 
