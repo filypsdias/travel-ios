@@ -322,4 +322,16 @@ final class SharedPostTests: XCTestCase {
         let demo = try await DemoService().previewLink(Self.shop)
         XCTAssertEqual(demo.title, "Travel pillow")
     }
+
+    /// A restaurant in Tokyo shared to a trip to Portugal.
+    func testSaysWhenAPlaceIsInAnotherCountry() throws {
+        let json = #"{"status":"ready","post":{"url":"u","network":"instagram"},"places":[{"title":"A","kind":"restaurant","countries":["JP"]},{"title":"B","countries":["ES","PT"]},{"title":"C"}],"trips":[{"id":1,"title":"Lisbon","countries":["PT"]},{"id":2,"title":"Somewhere"}]}"#
+        let r = try Coders.decoder.decode(PostReading.self, from: Data(json.utf8))
+        let en = Locale(identifier: "en")
+        XCTAssertEqual(r.places[0].otherCountry(than: r.trips[0], en), "Japan")
+        XCTAssertNil(r.places[1].otherCountry(than: r.trips[0], en), "It could be the trip's")
+        XCTAssertNil(r.places[2].otherCountry(than: r.trips[0], en), "Nobody knows where it is")
+        XCTAssertNil(r.places[0].otherCountry(than: r.trips[1], en), "The trip names no country")
+        XCTAssertNil(r.places[0].otherCountry(than: nil, en), "A new trip")
+    }
 }

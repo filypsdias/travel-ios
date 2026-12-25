@@ -88,13 +88,18 @@ public final class LiveService: TravelService, @unchecked Sendable {
 
     static func check(_ data: Data, _ res: HTTPURLResponse) throws {
         guard !(200..<300).contains(res.statusCode) else { return }
-        struct Refused: Decodable { var error: String?; var reason: String?; var code: String?; var field: String?; var amount: Double? }
+        struct Refused: Decodable { var error: String?; var reason: String?; var code: String?; var field: String?; var place: String?; var amount: Double? }
         let r = try? JSONDecoder().decode(Refused.self, from: data)
         // AI features answer 403 { code: "ai_consent_required" } until the person agrees.
         // Profile checks answer 400 { code: "bad_airport" } and the like.
         let reason = r?.reason ?? r?.code
         let need = PlanNeed.read(data, status: res.statusCode)
-        let words = need.flatMap(PlanNeed.words) ?? (reason == "ai_off" ? Fmt.text("AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.") : nil)
+        let place: String? = switch reason {
+        case "concierge_place": r?.place.map { String(format: Fmt.text("We couldn't find “%@”. Check the spelling, or choose a place from the list."), $0) }
+        case "concierge_same_place": Fmt.text("Choose two different places.")
+        default: nil
+        }
+        let words = need.flatMap(PlanNeed.words) ?? place ?? (reason == "ai_off" ? Fmt.text("AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.") : nil)
         throw APIError(status: res.statusCode, message: words ?? r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason, plan: need, field: r?.field, amount: r?.amount)
     }
 
@@ -195,6 +200,10 @@ public final class LiveService: TravelService, @unchecked Sendable {
             let need = PlanNeed(code: "plan_required", feature: "offline", tripId: id)
             throw APIError(status: -1, message: PlanNeed.words(need) ?? e.message, plan: need)
         }
+    }
+    public func freshTrip(_ id: Int) async throws -> TripFull {
+        do { return try await write("GET", "/api/trips/\(id)", nil, as: TripFull.self) }
+        catch is URLError { throw APIError.offline }
     }
     public func createTrip(_ body: Body) async throws -> Int { try await write("POST", "/api/trips", body, as: Created.self).trip.id }
     public func updateTrip(_ id: Int, _ body: Body) async throws { try await write("PATCH", "/api/trips/\(id)", body) }
@@ -314,6 +323,9 @@ public final class LiveService: TravelService, @unchecked Sendable {
     }
     public func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult {
         try await write("POST", "/api/trips/\(trip)/concierge-search", request.body, as: ConciergeResult.self)
+    }
+    public func flightSearch(_ request: ConciergeRequest) async throws -> ConciergeResult {
+        try await write("POST", "/api/flight-search", request.body, as: ConciergeResult.self)
     }
     public func notifySettings() async throws -> NotifySettings { try await get("/api/notifications", NotifySettings.self, key: "notify") }
     public func saveNotify(_ prefs: NotifyPrefs) async throws -> NotifySettings {

@@ -299,6 +299,8 @@ private struct ClothesForm: View {
     @State private var busy = false
     @State private var error: String?
     @State private var confirm = false
+    /// Save was tapped without a name.
+    @State private var unnamed = false
 
     init(model: WardrobeModel, item: WardrobeItem?, jpeg: Data?) {
         self.model = model
@@ -335,6 +337,7 @@ private struct ClothesForm: View {
                     .submitLabel(.done)
                     .onChange(of: name) { _, new in if new.count > Wardrobe.nameLimit { name = String(new.prefix(Wardrobe.nameLimit)) } }
                     .accessibilityIdentifier("clothesName")
+                if unnamed && trimmed.isEmpty { Text("Add a name.").font(Theme.small).foregroundStyle(Theme.overage).accessibilityIdentifier("clothesNoName") }
             }
             Section {
                 Picker("Belongs to", selection: $person) {
@@ -373,7 +376,7 @@ private struct ClothesForm: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if busy { ProgressView() } else {
-                    Button("Save") { save() }.disabled(trimmed.isEmpty).accessibilityIdentifier("saveClothes")
+                    Button("Save") { if trimmed.isEmpty { withAnimation { unnamed = true } } else { save() } }.accessibilityIdentifier("saveClothes")
                 }
             }
         }

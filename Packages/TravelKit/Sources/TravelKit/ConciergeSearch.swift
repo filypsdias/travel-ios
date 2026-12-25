@@ -53,12 +53,14 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
         budgetPer = text(.budgetPer)
     }
 
-    /// The request filled in from the trip, for the person to check. Past dates are left out.
-    public init(kind: ConciergeKind, trip: Trip, today: String = Fmt.today()) {
+    /// The request filled in from the trip, for the person to check. Past dates are left out. Children go in with their
+    /// ages, not as adults; someone without an age counts as an adult.
+    public init(kind: ConciergeKind, trip: Trip, travellers: [Traveller] = [], today: String = Fmt.today()) {
         self.init(kind: kind)
         let from = trip.startDate.flatMap { $0 >= today ? $0 : nil } ?? ""
         let to = from.isEmpty ? "" : trip.endDate.flatMap { $0 > from ? $0 : nil } ?? ""
-        adults = min(9, max(1, trip.travelers ?? 1))
+        children = Array(travellers.compactMap(\.age).filter { $0 < 18 }.prefix(8))
+        adults = min(9, max(1, (trip.travelers ?? 1) - children.count))
         currency = trip.currency ?? ""
         let where_ = trip.destinations ?? ""
         switch kind {
@@ -98,7 +100,9 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
 
     public var body: Body {
         var b: Body = ["kind": .string(kind.rawValue), "adults": .number(Double(adults)), "children": .array(children.map { .number(Double($0)) }),
-                       "currency": .string(currency), "budget_per": .string(budgetPer), "today": .string(Fmt.today())]
+                       "currency": .string(currency), "budget_per": .string(budgetPer), "today": .string(Fmt.today()),
+                       // This version can say what a price leaves out, so families get prices too.
+                       "notes": .bool(true)]
         if let budget { b["budget"] = .number(budget) }
         switch kind {
         case .flights:
@@ -153,6 +157,21 @@ public struct ConciergeResult: Codable, Sendable, Hashable {
     public var handoff: ConciergeHandoff
     /// A price provider covers this search but didn't answer: the travel site's link still works.
     public var pricesUnavailable: Bool? = nil
+    /// What the prices leave out: "children_as_adults", "bags_extra".
+    public var priceNotes: [String]? = nil
+    /// Why there are none, when the provider wasn't asked: "too_many_seats".
+    public var noPriceReason: String? = nil
+    /// What was searched, with the airports' codes.
+    public var request: ConciergeRequest? = nil
+
+    /// What to say without prices.
+    public enum NoPrices: Sendable { case tooMany, unavailable, noneFound, notCovered }
+    public var noPrices: NoPrices? {
+        if !offers.isEmpty { return nil }
+        if noPriceReason == "too_many_seats" { return .tooMany }
+        if pricesUnavailable == true { return .unavailable }
+        return source == nil ? .notCovered : .noneFound
+    }
 }
 
 public struct ConciergeReading: Codable, Sendable, Hashable { public var request: ConciergeRequest }

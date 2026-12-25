@@ -77,15 +77,13 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $route) { r in
                 switch r {
-                case .plan:
-                    if let planner {
-                        PlannerView(service: service, model: planner, draftText: $plannerText) { id in
-                            plannerDone = true
-                            opened(id, created: true)
-                        }
+                case .plan(let model):
+                    PlannerView(service: service, model: model, draftText: $plannerText) { id in
+                        plannerDone = true
+                        opened(id, created: true)
                     }
-                case .explore:
-                    if let explore { ExploreView(model: explore) }
+                case .explore(let model):
+                    ExploreView(model: model)
                 }
             }
             .task { await load() }
@@ -289,13 +287,16 @@ struct HomeView: View {
     var newTripRows: some View {
         VStack(spacing: 0) {
             newTripRow("airplane", "Explore flights", "Even without dates or a destination", Theme.blue, "homeExplore") {
-                if explore == nil { explore = ExploreModel(service: service) }
-                route = .explore
+                let model = explore ?? ExploreModel(service: service)
+                explore = model
+                route = .explore(model)
             }
             Divider().padding(.leading, 74)
             newTripRow("bubble.left", "Plan a trip with AI", "Start a conversation", Color(hex: 0x6041BD), "homePlan") {
-                if planner == nil || plannerDone { planner = PlannerModel(service: service); plannerText = ""; plannerDone = false }
-                route = .plan
+                let kept = plannerDone ? nil : planner
+                let model = kept ?? PlannerModel(service: service)
+                if kept == nil { planner = model; plannerText = ""; plannerDone = false }
+                route = .plan(model)
             }
         }
         .background(.white, in: .rect(cornerRadius: 22))
@@ -466,7 +467,20 @@ struct HomeView: View {
 }
 
 enum StartChoice { case manual, ai, join }
-enum HomeRoute: Hashable { case plan, explore }
+/// Carries the page's state: read from Home's own when the page opens, one made in the same tap was still missing
+/// and the page came up blank.
+enum HomeRoute: Hashable {
+    case plan(PlannerModel), explore(ExploreModel)
+
+    private var id: ObjectIdentifier {
+        switch self {
+        case .plan(let m): ObjectIdentifier(m)
+        case .explore(let m): ObjectIdentifier(m)
+        }
+    }
+    static func == (a: HomeRoute, b: HomeRoute) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
 
 /// The three ways to start, side by side: own bookings, an AI draft, or someone else's code.
 struct StartChoices: View {

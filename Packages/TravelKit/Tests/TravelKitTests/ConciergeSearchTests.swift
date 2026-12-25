@@ -66,4 +66,25 @@ final class ConciergeSearchTests: XCTestCase {
         let json = #"{"user":{"id":1,"name":"A","email":"a@example.com"}}"#
         XCTAssertNil(try Coders.decoder.decode(Me.self, from: Data(json.utf8)).conciergeSearch)
     }
+
+    /// The report's families: children were counted as adults and their searches had no prices.
+    func testChildrenGoInWithTheirAges() {
+        let trip = Trip(id: 1, title: "Lisbon", destinations: "Lisbon", startDate: "2027-04-22", endDate: "2027-04-28", travelers: 4, currency: "EUR")
+        let r = ConciergeRequest(kind: .flights, trip: trip, travellers: [Traveller(id: 1, name: "A", age: 38, documents: []), Traveller(id: 2, name: "B", documents: []), Traveller(id: 3, name: "C", age: 9, documents: []), Traveller(id: 4, name: "D", age: 2, documents: [])], today: "2026-12-25")
+        XCTAssertEqual(r.adults, 2); XCTAssertEqual(r.children, [9, 2])
+        XCTAssertEqual(r.body["notes"], JSON.bool(true))
+        XCTAssertEqual(ConciergeRequest(kind: .flights, trip: trip, today: "2026-12-25").adults, 4)
+    }
+
+    func testWhyThereAreNoPrices() throws {
+        func read(_ more: String) throws -> ConciergeResult {
+            try Coders.decoder.decode(ConciergeResult.self, from: Data((#"{"offers":[],"handoff":{"site":"Google Flights","host":"www.google.com","url":"https://www.google.com/travel/flights","left_out":[]}"# + more + "}").utf8))
+        }
+        XCTAssertEqual(try read(#","source":null,"no_price_reason":"too_many_seats""#).noPrices, .tooMany)
+        XCTAssertEqual(try read(#","source":null,"prices_unavailable":true"#).noPrices, .unavailable)
+        XCTAssertEqual(try read(#","source":"Google Flights","prices_unavailable":false"#).noPrices, .noneFound)
+        XCTAssertEqual(try read("").noPrices, .notCovered, "A server from before these fields")
+        let r = try read(#","price_notes":["children_as_adults"],"request":{"kind":"flights","origin":"BSB","destination":"MUC"}"#)
+        XCTAssertEqual(r.priceNotes, ["children_as_adults"]); XCTAssertEqual(r.request?.destination, "MUC")
+    }
 }

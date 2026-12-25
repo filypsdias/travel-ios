@@ -567,11 +567,11 @@ private struct WatchForm: View {
                 if let error { WatchNotice(error, symbol: "exclamationmark.triangle.fill", color: Theme.orange).accessibilityIdentifier("watchFormError") }
                 if full { WatchNotice(String(localized: "\(PlanWords.number(model.list?.limit ?? 3)) routes are already active, so this one is saved as a draft."), symbol: "info.circle.fill", color: Theme.orange) }
                 Section {
-                    airport("From", hint: "BSB", text: $draft.from, id: "watchFrom")
-                    if wrong == .from { problem("Check the airport's 3-letter code.") }
-                    airport("To", hint: "LIS", text: $draft.to, id: "watchTo")
-                    if wrong == .to { problem(draft.to == draft.from ? "Choose a different airport." : "Check the airport's 3-letter code.") }
-                } footer: { Text("Use the airport's 3-letter code.") }
+                    airport("From", $draft.from, id: "watchFrom")
+                    if wrong == .from { problem("Type a city and choose from the list") }
+                    airport("To", $draft.to, id: "watchTo")
+                    if wrong == .to { problem(!draft.to.isEmpty && draft.to == draft.from ? "Choose a different airport." : "Type a city and choose from the list") }
+                }
                 dates
                 people
                 Section {
@@ -609,15 +609,12 @@ private struct WatchForm: View {
         }
     }
 
-    private func airport(_ label: LocalizedStringKey, hint: String, text: Binding<String>, id: String) -> some View {
-        LabeledContent(label) {
-            TextField(hint, text: text)
-                .textInputAutocapitalization(.characters).autocorrectionDisabled().multilineTextAlignment(.trailing)
-                .onChange(of: text.wrappedValue) { _, v in
-                    let clean = String(v.uppercased().filter { $0.isASCII && $0.isLetter }.prefix(3))
-                    if clean != v { text.wrappedValue = clean }
-                }
-                .accessibilityIdentifier(id)
+    private func airport(_ label: LocalizedStringKey, _ code: Binding<String>, id: String) -> some View {
+        PlaceField(kind: .airport, value: code, service: model.service, title: label, id: id) { shown in
+            LabeledContent {
+                Group { if let shown { Text(verbatim: shown).foregroundStyle(Theme.ink) } else { Text("City or airport").foregroundStyle(Theme.blue) } }
+                    .multilineTextAlignment(.trailing)
+            } label: { Text(label).foregroundStyle(Theme.ink) }
         }
     }
 

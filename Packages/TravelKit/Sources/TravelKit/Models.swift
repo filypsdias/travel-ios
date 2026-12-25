@@ -271,6 +271,8 @@ public struct Item: Codable, Sendable, Hashable, Identifiable {
     public var lat: Double?
     public var lng: Double?
     public var details: JSON?
+    /// Moves with every edit, but not when the server finds the place on the map.
+    public var updatedAt: String?
 
     public init(id: Int, kind: ItemKind, status: ItemStatus, title: String, startDate: String? = nil, startTime: String? = nil, endDate: String? = nil, endTime: String? = nil,
                 location: String? = nil, address: String? = nil, confirmation: String? = nil, notes: String? = nil, price: Double? = nil, currency: String? = nil, lat: Double? = nil, lng: Double? = nil) {
@@ -617,15 +619,6 @@ public struct AIAction: Codable, Sendable, Hashable {
     public var task: JSON?
     public var item: JSON?
 
-    public var summary: String {
-        switch type {
-        case "add_plan": "Add plan · \(plan?["title"]?.string ?? "")"
-        case "update_plan": "Change plan · \(changes?["title"]?.string ?? "#\(id ?? 0)")"
-        case "add_task": "Add to \(task?["list"]?.string == "packing" ? "packing" : "checklist") · \(task?["title"]?.string ?? "")"
-        case "add_shopping": "Add to shopping · \(item?["title"]?.string ?? "")"
-        default: type
-        }
-    }
     /// Goes in the list to pick from instead of getting its own Apply.
     public var isPick: Bool { type == "add_task" || type == "add_shopping" }
     public var symbol: String {
@@ -648,6 +641,8 @@ public struct ChatMessage: Codable, Sendable, Hashable, Identifiable {
     public var picks: [TaskPick] { get { picked ?? [TaskPick](suggested: actions) } set { picked = newValue } }
     /// Optional, so planner chats saved by older versions still open.
     var picked: [TaskPick]?
+    /// How to take back each applied change to a plan, by its place in `actions`.
+    public var undo: [Int: PlanUndo]?
     public init(role: String, content: String, actions: [AIAction] = [], applied: Set<Int> = []) {
         self.role = role; self.content = content; self.actions = actions; self.applied = applied
     }

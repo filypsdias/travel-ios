@@ -71,7 +71,10 @@ final class PlannerModel {
     /// The chat before a typed line was edited, put back if the new turn fails.
     @ObservationIgnored private var undoText: (messages: [ChatMessage], answered: [String: Answered])?
     /// The demo never keeps its chat, so every demo run (and UI test) starts fresh.
-    private var storeKey: String? { service.isDemo ? nil : "planner" }
+    private static let kept = "planner"
+    private var storeKey: String? { service.isDemo ? nil : Self.kept }
+    /// Signing out takes the chat kept on this iPhone with it.
+    static func forget() { UserDefaults.standard.removeObject(forKey: kept) }
 
     /// `resume` reopens the chat kept from last time (a finished-draft notification); otherwise it starts from scratch.
     init(service: any TravelService, resume: Bool = false) {

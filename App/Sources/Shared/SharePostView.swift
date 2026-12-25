@@ -243,6 +243,7 @@ struct SharePostView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: p.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink)
                     if let l = p.location, !l.isEmpty { Text(verbatim: l).font(.system(size: 13)).foregroundStyle(Theme.muted) }
+                    if let far = p.otherCountry(than: flow.trip) { Text("This place seems to be in another country (\(far)), and this trip doesn't go there.").font(.system(size: 13)).foregroundStyle(Theme.overage).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("otherCountry") }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)

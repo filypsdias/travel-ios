@@ -8,7 +8,21 @@ final class ExploreModel {
     var step = 1
     /// Which way the last move went, so the steps slide the matching way.
     var forward = true
-    var origin = ""
+    var origin = "" { didSet { stale(oldValue != origin) } }
+    /// Empty means anywhere: the AI suggests places. With one, its flights are searched.
+    var destination = "" { didSet { stale(oldValue != destination) } }
+    /// YYYY-MM-DD, empty when not chosen.
+    var depart = "" {
+        didSet {
+            if depart.isEmpty || (!back.isEmpty && back < depart) { back = "" }
+            stale(oldValue != depart)
+        }
+    }
+    var back = "" { didSet { stale(oldValue != back) } }
+    var adults = 1 { didSet { stale(oldValue != adults) } }
+    /// As typed: "7, 10".
+    var ages = "" { didSet { stale(oldValue != ages) } }
+    var result: ConciergeResult?
     var birthday = false
     var pickDay = false
     var day = Date().addingTimeInterval(86400 * 30)
@@ -28,13 +42,30 @@ final class ExploreModel {
     ]
 
     var hasOrigin: Bool { !origin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var hasDestination: Bool { !destination.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// With a destination: this form, then its flights. Without: an occasion and ideas in between.
+    var steps: Int { hasDestination ? 2 : 3 }
+
+    /// The search for the chosen destination.
+    var flights: ConciergeRequest {
+        var r = ConciergeRequest(kind: .flights)
+        r.origin = origin; r.destination = destination; r.depart = depart; r.back = back
+        r.adults = adults; r.children = ConciergeRequest.ages(ages)
+        r.currency = Fmt.regionCurrency
+        return r
+    }
+
+    /// A changed detail drops the old flights, so they never show under another search.
+    private func stale(_ changed: Bool) { if changed, !settling { result = nil; error = nil } }
+    /// While an answer's own airport codes go into the form.
+    private var settling = false
     var chosen: ExploreIdea? { ideas.first { $0.id == selected } }
 
     func query(skipping: Bool) -> ExploreQuery {
-        if skipping { return ExploreQuery(origin: origin) }
+        if skipping { return ExploreQuery(origin: origin, depart: depart, back: back) }
         return ExploreQuery(origin: origin, occasion: birthday ? "birthday" : nil,
                             interests: Self.options.map(\.id).filter(interests.contains),
-                            day: birthday && pickDay ? Fmt.ymd(day) : nil)
+                            day: birthday && pickDay ? Fmt.ymd(day) : nil, depart: depart, back: back)
     }
 
     /// One request at a time. A failure keeps every input, for Retry.
@@ -46,9 +77,33 @@ final class ExploreModel {
         do { ideas = try await service.explore(q) }
         catch { self.error = error.localizedDescription }
     }
+
+    /// The flights to the chosen destination. A failure keeps every input, for Try again.
+    func search() async {
+        guard !loading else { return }
+        let asked = flights
+        loading = true; error = nil; result = nil
+        AccessibilityNotification.Announcement(String(localized: "Searching…")).post()
+        defer { loading = false }
+        do {
+            let found = try await service.flightSearch(asked)
+            var said = asked
+            if let r = found.request {
+                if !r.origin.isEmpty { said.origin = r.origin }
+                if !r.destination.isEmpty { said.destination = r.destination }
+            }
+            // Changed while it was searching: not its answer.
+            guard flights == asked || flights == said else { return }
+            settling = true
+            origin = said.origin; destination = said.destination
+            settling = false
+            result = found
+        } catch { self.error = error.localizedDescription }
+    }
 }
 
-/// Three sideways steps: where from, an optional occasion, then ideas. Nothing is priced and no trip or alert is made.
+/// Sideways steps: where from, where to and when. With a destination its flights come next; without one, an optional
+/// occasion and then ideas. No trip or alert is made.
 struct ExploreView: View {
     @Bindable var model: ExploreModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -112,24 +167,24 @@ struct ExploreView: View {
 
     private var progress: some View {
         HStack(spacing: 8) {
-            ForEach(1...3, id: \.self) { n in
+            ForEach(1...model.steps, id: \.self) { n in
                 Capsule().fill(n <= model.step ? Theme.blue : Theme.line).frame(height: 4)
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
         .background(Theme.paper)
         .accessibilityElement()
-        .accessibilityLabel(Text("Step \(model.step) of \(3)"))
+        .accessibilityLabel(Text("Step \(model.step) of \(model.steps)"))
     }
 
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Step \(model.step) of \(3)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.blue)
+                Text("Step \(model.step) of \(model.steps)").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.blue)
                     .accessibilityHidden(true)
                 switch model.step {
                 case 1: from
-                case 2: occasion
+                case 2: if model.hasDestination { flights } else { occasion }
                 default: ideas
                 }
             }
@@ -153,22 +208,109 @@ struct ExploreView: View {
 
     private var from: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading("Where are you leaving from?", "No dates or destination needed.")
+            heading("Where are you leaving from?", "Pick a destination to see flights, or leave it open for ideas.")
             VStack(spacing: 0) {
-                field("airplane.departure", "Origin") {
-                    TextField("City or airport", text: $model.origin)
-                        .font(.body.weight(.semibold))
-                        .focused($typing)
-                        .submitLabel(.done)
-                        .textInputAutocapitalization(.words)
-                        .accessibilityIdentifier("exploreOrigin")
+                airport("airplane.departure", "Origin", $model.origin, empty: "City or airport", none: nil, id: "exploreOrigin")
+                Divider().padding(.leading, 48)
+                airport("mappin", "Destination", $model.destination, empty: "Anywhere", none: "Anywhere", id: "exploreDestination")
+                Divider().padding(.leading, 48)
+                date("Departure", $model.depart, from: Fmt.today(), empty: model.hasDestination ? "Choose a date" : "Anytime", id: "exploreDepart")
+                if !model.depart.isEmpty {
+                    Divider().padding(.leading, 48)
+                    date("concierge.return", $model.back, from: model.depart, empty: "Choose a date", id: "exploreReturn")
                 }
-                Divider().padding(.leading, 48)
-                field("mappin", "Destination") { Text("Anywhere").font(.body.weight(.semibold)).foregroundStyle(Theme.ink) }
-                Divider().padding(.leading, 48)
-                field("calendar", "When") { Text("Anytime").font(.body.weight(.semibold)).foregroundStyle(Theme.ink) }
             }
             .background(.white, in: .rect(cornerRadius: 22))
+            if model.hasDestination { people }
+        }
+    }
+
+    private func airport(_ symbol: String, _ label: LocalizedStringKey, _ value: Binding<String>, empty: LocalizedStringKey, none: LocalizedStringKey?, id: String) -> some View {
+        PlaceField(kind: .airport, value: value, service: model.service, title: label, id: id, none: none) { shown in
+            HStack(spacing: 0) {
+                field(symbol, label) {
+                    Group { if let shown { Text(verbatim: shown).foregroundStyle(Theme.ink) } else { Text(empty).foregroundStyle(Theme.blue) } }
+                        .font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                }
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted).padding(.trailing, 16)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.press)
+    }
+
+    /// A date not said yet is never guessed: it shows a button until the person picks one.
+    private func date(_ label: LocalizedStringKey, _ value: Binding<String>, from: String, empty: LocalizedStringKey, id: String) -> some View {
+        let start = Fmt.date(from) ?? Date()
+        return field("calendar", label) {
+            if let day = Fmt.date(value.wrappedValue) {
+                HStack(spacing: 0) {
+                    DatePicker(label, selection: Binding(get: { day }, set: { value.wrappedValue = Fmt.ymd($0) }), in: start..., displayedComponents: .date)
+                        .labelsHidden()
+                        .environment(\.timeZone, Fmt.calendar.timeZone)
+                        .environment(\.calendar, Fmt.calendar)
+                        .accessibilityIdentifier(id)
+                    Spacer(minLength: 0)
+                    Button { value.wrappedValue = "" } label: { Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44).contentShape(.rect) }
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityLabel(Text("Remove date"))
+                }
+            } else {
+                Button { value.wrappedValue = Fmt.ymd(start) } label: {
+                    Text(empty).font(.body.weight(.semibold)).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading).contentShape(.rect)
+                }
+                .accessibilityIdentifier(id)
+            }
+        }
+    }
+
+    private var people: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Stepper(value: $model.adults, in: 1...9) { LabeledContent("Adults", value: model.adults.formatted()) }
+                .padding(.horizontal, 16).frame(minHeight: 56)
+                .accessibilityIdentifier("exploreAdults")
+            Divider().padding(.leading, 16)
+            VStack(alignment: .leading, spacing: 4) {
+                TextField("Children’s ages", text: $model.ages).keyboardType(.numbersAndPunctuation).submitLabel(.done).focused($typing)
+                    .frame(minHeight: 32)
+                    .accessibilityIdentifier("exploreAges")
+                Text("Separate children’s ages with commas.").font(.footnote).foregroundStyle(Theme.muted)
+                if model.flights.hasAdultAge {
+                    Text("Children’s ages go up to 17. Count anyone older as an adult.").font(.footnote).foregroundStyle(Theme.red)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+        }
+        .foregroundStyle(Theme.ink)
+        .background(.white, in: .rect(cornerRadius: 22))
+        .padding(.top, 8)
+    }
+
+    // MARK: Flights
+
+    private var flights: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            heading("Flights", nil)
+            if model.loading {
+                HStack(spacing: 10) { ProgressView(); Text("Searching…").foregroundStyle(Theme.muted) }
+                    .frame(maxWidth: .infinity).padding(.top, 24)
+            } else if let result = model.result {
+                Text(verbatim: "\(model.origin) – \(model.destination) · \(Fmt.range(model.depart, model.back.isEmpty ? nil : model.back))")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    .accessibilityIdentifier("exploreRoute")
+                ConciergeAnswer(result: result)
+                    .padding(16)
+                    .background(.white, in: .rect(cornerRadius: 22))
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let error = model.error { Text(verbatim: error).foregroundStyle(Theme.red).accessibilityIdentifier("exploreProblem") }
+                    HStack {
+                        Button("Try again") { Task { await model.search() } }.buttonStyle(.glassProminent).tint(Theme.blue)
+                        Button("Edit filters") { go(1) }.buttonStyle(.glass)
+                    }
+                }
+                .padding(.top, 8)
+            }
         }
     }
 
@@ -276,6 +418,7 @@ struct ExploreView: View {
                         .accessibilityHidden(true)
                 }
                 if let why = idea.why { Text(why).font(.subheadline).foregroundStyle(Theme.muted) }
+                if idea.code != nil, let when = idea.when { Text(when).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink) }
             }
             .multilineTextAlignment(.leading)
             .padding(16)
@@ -293,9 +436,18 @@ struct ExploreView: View {
     private var footer: some View {
         VStack(spacing: 4) {
             switch model.step {
+            case 1 where model.hasDestination:
+                cta("Search", id: "exploreSearch", enabled: model.flights.complete && !model.loading) {
+                    go(2)
+                    // Going back and forth with the same answers keeps the flights.
+                    if model.result == nil { Task { await model.search() } }
+                }
+                note(model.depart.isEmpty ? "Choose a departure date to see flights." : "You buy and pay on their site.")
             case 1:
                 cta("Continue", id: "exploreContinue", enabled: model.hasOrigin) { go(2) }
                 note("Next, an optional occasion.")
+            case 2 where model.hasDestination:
+                note("You buy and pay on their site.")
             case 2:
                 cta("See ideas", id: "exploreSeeIdeas", enabled: !model.loading) { ask(skipping: false) }
                 Button("Skip this step") { ask(skipping: true) }
@@ -303,7 +455,10 @@ struct ExploreView: View {
                     .disabled(model.loading)
                     .accessibilityIdentifier("exploreSkip")
             default:
-                cta("See possible dates", id: "exploreDates", enabled: model.chosen != nil) { dates = true }
+                cta(model.chosen?.code == nil ? "See possible dates" : "Search flights", id: "exploreDates", enabled: model.chosen != nil) {
+                    // One whose airport we know goes back to the form as the destination, for its dates and flights.
+                    if let code = model.chosen?.code { model.destination = code; go(1) } else { dates = true }
+                }
                 note("Prices haven't been checked yet.")
             }
         }
@@ -342,7 +497,7 @@ struct ExploreView: View {
                         if let when = idea.when { Text(when).foregroundStyle(Theme.ink).accessibilityIdentifier("exploreWhen") }
                         Text("Tripola hasn't checked any fares. Check passengers and bags on the search site before buying.")
                             .font(.subheadline).foregroundStyle(Theme.muted)
-                        if let url = idea.searchURL(from: model.asked?.origin ?? model.origin, language: Bundle.main.preferredLocalizations.first ?? "en") {
+                        if let url = idea.searchURL(from: model.asked?.origin ?? model.origin, depart: model.asked?.depart, back: model.asked?.back, language: Bundle.main.preferredLocalizations.first ?? "en") {
                             Button { openURL(url) } label: {
                                 Label("Search on Google Flights", systemImage: "arrow.up.right.square").frame(maxWidth: .infinity, minHeight: 36)
                             }

@@ -126,7 +126,7 @@ final class NavigationTests: XCTestCase {
         pause(1); shot("concierge-1-ai")
         hotels.tap()
         let search = app.buttons["conciergeSearch"]
-        XCTAssertTrue(app.textFields["conciergePlace"].waitForExistence(timeout: 5), "The details to check")
+        XCTAssertTrue(app.buttons["conciergePlace"].waitForExistence(timeout: 5), "The details to check")
         pause(1); shot("concierge-2-details")
         // Dates the trip doesn't give are asked for, never guessed.
         for _ in 0..<2 where app.buttons["Choose a date"].firstMatch.exists { app.buttons["Choose a date"].firstMatch.tap(); pause(0.5) }
@@ -154,16 +154,14 @@ final class NavigationTests: XCTestCase {
             let flights = app.buttons["concierge-flights"]
             XCTAssertTrue(flights.waitForExistence(timeout: 10), "Find and book")
             flights.tap()
-            let from = app.textFields["conciergeFrom"]
-            XCTAssertTrue(from.waitForExistence(timeout: 5), "The details to check")
-            from.tap(); from.typeText("BSB\n")
+            XCTAssertTrue(app.pickPlace("conciergeFrom", "brasilia", "airport-BSB"), "An airport by its city's name")
             for _ in 0..<2 where app.buttons["Choose a date"].firstMatch.exists { app.buttons["Choose a date"].firstMatch.tap(); pause(0.5) }
             let search = app.buttons["conciergeSearch"]
             XCTAssertTrue(app.scrollDown(to: search), "Search")
             XCTAssertTrue(search.isEnabled, "Search is ready")
             search.tap()
             XCTAssertTrue(app.scrollDown(to: app.buttons["conciergeOpen"]), "The plain search link")
-            XCTAssertEqual(app.buttons.matching(identifier: "conciergeOffer").firstMatch.exists, flag == "-flightPrices")
+            XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "conciergeOffer").firstMatch.exists, flag == "-flightPrices")
             pause(1); shot(name)
             app.terminate()
         }
@@ -945,7 +943,7 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(tapWhenReady(start), "Start it again")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["newWatch"]), "New watch")
-        XCTAssertTrue(app.textFields["watchFrom"].waitForExistence(timeout: 5), "The form")
+        XCTAssertTrue(app.buttons["watchFrom"].waitForExistence(timeout: 5), "The form")
         app.buttons["saveWatch"].tap()
         XCTAssertTrue(any["watchProblem"].firstMatch.waitForExistence(timeout: 5), "Says what's missing")
         pause(1); shot("44-price-watch-form")

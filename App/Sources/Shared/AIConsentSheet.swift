@@ -18,7 +18,7 @@ struct AIConsentSheet: View {
                         .accessibilityIdentifier("aiConsent")
                     Text("When you use one of them, we send what it needs to our AI provider: your message and this trip's details (plans, bookings with their reference numbers, budget, checklist, traveller names and document expiry dates), plus any booking text, receipt or file you choose to read.")
                     Text("If you import or share a social post, we also send its caption, who posted it, any tagged place, its cover picture, anything you type about it, and the names, destinations and dates of your trips that aren't over.")
-                    Text("When you use “Explore flights”, we also send it your starting city, your interests, the day you chose and whether it's for a birthday.")
+                    Text("When you use “Explore flights” without a destination, we also send it your starting city, your dates, your interests, the day you chose and whether it's for a birthday.")
                     Text("Boarding pass codes and your trip photos are never sent. A clothes photo is sent only if you turn that on for it.")
                     Text("You can turn this off any time in Account → AI features.")
                         .foregroundStyle(Theme.muted)

@@ -260,6 +260,8 @@ final class AppModel {
         self.server = s
         userName = result.user.name
         let live = LiveService(server: url, token: result.token, cache: .standard())
+        // A chat somebody else left on this iPhone is never opened under this account.
+        PlannerModel.forget()
         service = live
         // One language for the account: a pick on this iPhone goes to the server, otherwise the account's is used here.
         if let chosen = chosenLanguage {
@@ -278,6 +280,7 @@ final class AppModel {
         Self.syncShareMenu()
         Reminders.clearAll()
         FlightNotifications.clear()
+        PlannerModel.forget()
         userPicture = nil
         service = nil
     }
@@ -291,6 +294,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "userName")
         Reminders.clearAll()
         FlightNotifications.clear()
+        PlannerModel.forget()
         userName = ""
         authMode = .register
         service = nil
