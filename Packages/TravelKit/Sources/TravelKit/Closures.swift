@@ -119,12 +119,6 @@ public struct ClosureMoved: Codable, Sendable, Hashable {
     }
 }
 
-public extension TravelService {
-    func closures(trip: Int) async throws -> Closures { throw APIError(status: 404, message: "Not found") }
-    func moveForClosure(trip: Int, _ move: ClosureMove, undo: Bool) async throws -> ClosureMoved { throw APIError(status: 404, message: "Not found") }
-    func hideClosure(trip: Int, _ w: ClosureWarning, _ on: Bool) async throws { throw APIError(status: 404, message: "Not found") }
-}
-
 private struct ClosuresBox: Codable, Sendable { var closures: Closures }
 
 extension LiveService {

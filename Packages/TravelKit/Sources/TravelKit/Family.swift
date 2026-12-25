@@ -165,15 +165,6 @@ public extension TripFull {
     func resting(_ r: RestTime) -> Traveller? { r.travellerId.flatMap { id in travellers.first { $0.id == id } } }
 }
 
-public extension TravelService {
-    // Test fakes have no family times.
-    func setRest(trip: Int, _ body: Body) async throws -> FamilyTimes { throw APIError(status: 404, message: "Not found") }
-    func removeRest(trip: Int, id: Int) async throws -> FamilyTimes { throw APIError(status: 404, message: "Not found") }
-    func movePlans(trip: Int, _ moves: [PlanMove]) async throws -> [PlanMove] { throw APIError(status: 404, message: "Not found") }
-    func familyPlaces(trip: Int, kind: FamilyKind, needs: [PlaceNeed], date: String?, near: Int?) async throws -> FamilyPlaces { throw APIError(status: 404, message: "Not found") }
-    func addFamilyPlace(trip: Int, _ body: Body) async throws -> Item { throw APIError(status: 404, message: "Not found") }
-}
-
 extension LiveService {
     struct Family: Decodable { var family: FamilyTimes }
     struct Moved: Decodable { var undo: [PlanMove] }

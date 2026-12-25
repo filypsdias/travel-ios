@@ -181,15 +181,6 @@ public final class PlanGate: @unchecked Sendable {
     }
 }
 
-public extension TravelService {
-    // Test fakes sell nothing.
-    func billing() async throws -> Billing { Billing(enabled: false) }
-    func billingQuote(product: String, trip: Int?) async throws -> PlanQuote? { nil }
-    func usePass(_ purchase: Int, trip: Int) async throws -> Billing { throw APIError(status: 404, message: "Not found") }
-    func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID { throw APIError(status: 404, message: "Not found") }
-    func applePurchase(transaction: String, renewal: String?) async throws -> Billing { throw APIError(status: 404, message: "Not found") }
-}
-
 extension LiveService {
     public func billing() async throws -> Billing { try await write("GET", "/api/billing", nil, as: Billing.self) } // never an old copy
 

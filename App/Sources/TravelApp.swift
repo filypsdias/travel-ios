@@ -110,7 +110,7 @@ struct RootView: View {
 @MainActor @Observable
 final class AppModel {
     /// The one place the app's server lives (sign-in default and the share-link fallback). Installs that saved
-    /// the older travel.filipe-apps.duckdns.org address keep working: the server answers on both names.
+    /// the server's older address keep working: it answers on both names.
     static let defaultServer = "https://tripola.app"
 
     var service: (any TravelService)?

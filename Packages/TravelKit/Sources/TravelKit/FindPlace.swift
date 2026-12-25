@@ -27,10 +27,6 @@ public struct PlaceSearch: Sendable, Hashable {
     }
 }
 
-public extension TravelService {
-    func findPlaces(trip: Int, _ search: PlaceSearch) async throws -> FamilyPlaces { throw APIError(status: 404, message: "Not found") }
-}
-
 extension LiveService {
     /// Never through the offline cache: it's a search, not part of the trip.
     public func findPlaces(trip: Int, _ search: PlaceSearch) async throws -> FamilyPlaces {

@@ -29,10 +29,8 @@ jobs:
       - uses: swift-actions/setup-swift@v2
         with:
           swift-version: "6.1"
-      - run: swift test
-        working-directory: Packages/TravelKit
-      - name: Privacy manifest matches the code
-        run: python3 scripts/check-privacy-manifest.py
+      - name: Checks and TravelKit tests
+        run: scripts/check.sh
 
   app:
     name: Build, UI test and record (iPhone simulator)
@@ -122,7 +120,7 @@ jobs:
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Tests.xcresult \
-            -skip-testing:TravelUITests/ConciergeDemoTests -skip-testing:TravelUITests/PlannerGoalsDemoTests -skip-testing:TravelUITests/SlideToDeleteDemoTests -skip-testing:TravelUITests/TripReviewDemoTests -skip-testing:TravelUITests/LanguageScreensTests -skip-testing:TravelUITests/ForgotPasswordTests -skip-testing:TravelUITests/EmailLinksTests -skip-testing:TravelUITests/PushSettingsTests -skip-testing:TravelUITests/SharePostTests -skip-testing:TravelUITests/SocialImportTests -skip-testing:TravelUITests/NavigationTests -skip-testing:TravelUITests/PlannerRound2Tests -skip-testing:TravelUITests/PlannerMustSeeTests -skip-testing:TravelUITests/StoreScreensTests -skip-testing:TravelUITests/ProfileTests -skip-testing:TravelUITests/TestFlightRound1Tests -skip-testing:TravelUITests/PlansTests -skip-testing:TravelUITests/HomePlannerTests > test.log 2>&1
+            -only-testing:TravelUITests/WalkthroughTests > test.log 2>&1
           STATUS=$?
           kill -INT $REC; wait $REC
           tail -80 test.log
@@ -234,7 +232,7 @@ jobs:
         if: always()
         run: |
           mkdir -p artifacts
-          xcrun simctl terminate "$UDID" com.filypsdias.travel || true
+          xcrun simctl terminate "$UDID" com.filypsdias.tripola || true
           set +e
           xcodebuild test-without-building -project Travel.xcodeproj -scheme Travel \
             -destination "id=$UDID" -derivedDataPath build -resultBundlePath artifacts/Forgot.xcresult \
@@ -445,6 +443,7 @@ jobs:
             artifacts/walkthrough.mov
             artifacts/loc
             artifacts/language-screenshots
+            languages.log
             artifacts/forgot-screenshots
             forgot.log
             artifacts/links-screenshots
@@ -458,8 +457,11 @@ jobs:
             artifacts/nav-screenshots
             nav.log
             artifacts/fixes-screenshots
-            artifacts/round1-screenshots
             fixes.log
+            artifacts/round1-screenshots
+            round1.log
+            artifacts/home-planner-screenshots
+            homeplanner.log
             artifacts/planner2-screenshots
             planner2.log
             artifacts/wallet-screenshots

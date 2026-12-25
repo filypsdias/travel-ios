@@ -143,14 +143,6 @@ public extension Traveller {
     var isChild: Bool { age != nil || splitOut == true }
 }
 
-public extension TravelService {
-    // Test fakes have no packing for a child.
-    func previewPacking(trip: Int, _ details: PackingDetails) async throws -> PackingPreview { throw APIError(status: 404, message: "Not found") }
-    func addPacking(trip: Int, _ details: PackingDetails, items: [PackingPick]) async throws -> PackingAdded { throw APIError(status: 404, message: "Not found") }
-    func undoPacking(trip: Int, _ undo: PackingUndo) async throws -> PackingUndone { throw APIError(status: 404, message: "Not found") }
-    func setTravellerSplitOut(_ id: Int, _ out: Bool) async throws -> [Traveller] { throw APIError(status: 404, message: "Not found") }
-}
-
 extension LiveService {
     public func previewPacking(trip: Int, _ details: PackingDetails) async throws -> PackingPreview {
         try await write("POST", "/api/trips/\(trip)/packing/preview", details.body, as: PackingPreview.self)

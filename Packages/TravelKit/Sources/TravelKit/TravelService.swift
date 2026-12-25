@@ -3,16 +3,18 @@ import Foundation
 public typealias Body = [String: JSON]
 
 /// Everything the app asks of the server. `LiveService` talks to the real Travel server;
-/// `DemoService` keeps a made-up trip in memory for the demo mode and UI tests.
+/// `DemoService` keeps a made-up trip in memory for the demo mode, the UI tests and the App Store screenshots.
+/// Both answer every call themselves: a default in an extension would let a new call be missing from the demo unnoticed
+/// (scripts/check.py refuses one).
 public protocol TravelService: Sendable {
     var isDemo: Bool { get }
     func me() async throws -> Me
     func trips() async throws -> [TripSummary]
     /// The person's plans and what's for sale (Billing.swift).
     func billing() async throws -> Billing
-    /// Puts an unused Trip Pass on a trip.
     /// What buying a plan means for this person before they pay. Nil from a server that can't say yet.
     func billingQuote(product: String, trip: Int?) async throws -> PlanQuote?
+    /// Puts an unused Trip Pass on a trip.
     func usePass(_ purchase: Int, trip: Int) async throws -> Billing
     func appleIntent(product: String, trip: Int?, environment: String) async throws -> UUID
     func applePurchase(transaction: String, renewal: String?) async throws -> Billing
@@ -315,8 +317,9 @@ public protocol TravelService: Sendable {
 
     /// The language picked in the app ("" for Automatic), saved on the account for emails, notifications and AI replies.
     func setLanguage(_ code: String) async throws
-    /// Photos, ratings and links for places (up to 20 at a time), in the same order; unknown fields are nil.
+    /// Places that match what is typed in New trip's box, by name.
     func searchDestinations(_ query: String) async throws -> [String]
+    /// Photos, ratings and links for places (up to 20 at a time), in the same order; unknown fields are nil.
     func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo
 }
 
@@ -361,27 +364,6 @@ public final class AIConsentGate: @unchecked Sendable {
 }
 
 public extension TravelService {
-    func reviewPhoto(_ id: Int) -> String { "/photos/\(id)/thumb" }
-
-    /// Test fakes don't read shops or posts.
-    func previewLink(_ url: String) async throws -> ShopLink { throw APIError(status: 404, message: "Not found") }
-    func readPost(url: String, text: String?, note: String?, useAI: Bool) async throws -> PostReading { throw APIError(status: 404, message: "Not found") }
-    func savePost(url: String, places: [PostPlace], to target: PostTarget, key: String) async throws -> PostSaved { throw APIError(status: 404, message: "Not found") }
-
-    /// Without jobs (the demo, test fakes): the turn runs right away and comes back done.
-    func plannerStart(messages: [ChatMessage], draft: PlanDraft?, brief: PlanBrief?, answer: PlanAnswer?, edit: String?) async throws -> PlanJob {
-        let r = try await plannerChat(messages: messages, draft: draft, brief: brief, answer: answer, edit: edit)
-        return PlanJob(job: "local", status: "done", result: r)
-    }
-    func explore(_ query: ExploreQuery) async throws -> [ExploreIdea] { throw APIError(status: 404, message: "Not found") }
-    func plannerJob(_ id: String) async throws -> PlanJob { throw APIError(status: 404, message: "Not found") }
-    func plannerMustSeeSearch(destination: String, query: String) async throws -> [MustPlace] { [] }
-    func setLanguage(_ code: String) async throws {}
-    func conciergeParse(trip: Int, text: String) async throws -> ConciergeReading { throw APIError(status: 404, message: "Not found") }
-    func conciergeSearch(trip: Int, request: ConciergeRequest) async throws -> ConciergeResult { throw APIError(status: 404, message: "Not found") }
-    func searchDestinations(_ query: String) async throws -> [String] { [] }
-    func placesInfo(destination: String, places: [PlaceQuery]) async throws -> PlacesInfo { PlacesInfo(source: nil, places: []) }
-
     /// A plain chat turn, as before the trip brief.
     func plannerChat(messages: [ChatMessage], draft: PlanDraft?) async throws -> PlanReply {
         try await plannerChat(messages: messages, draft: draft, brief: nil, answer: nil, edit: nil)
