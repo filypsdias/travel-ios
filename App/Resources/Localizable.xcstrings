@@ -134209,7 +134209,7 @@
         }
       }
     },
-    "This place seems to be in %@, and this trip doesn't go there." : {
+    "This place seems to be in another country (%@), and this trip doesn't go there." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {

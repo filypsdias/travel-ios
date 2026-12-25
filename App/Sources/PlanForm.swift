@@ -133,7 +133,7 @@ struct PlanForm: View {
                 }
                 if post.places.count > 1 { ForEach(post.places) { choice($0) } }
                 if let place, let far = post.otherCountry(place) {
-                    Text("This place seems to be in \(far), and this trip doesn't go there.").font(.footnote).foregroundStyle(Theme.overage).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("otherCountry")
+                    Text("This place seems to be in another country (\(far)), and this trip doesn't go there.").font(.footnote).foregroundStyle(Theme.overage).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("otherCountry")
                 }
             }
         } footer: {
