@@ -163,8 +163,10 @@ public extension TripFull {
         }.sorted { ($0.startDate == day ? ($0.startTime ?? "99") : "00") < ($1.startDate == day ? ($1.startTime ?? "99") : "00") }
     }
 
-    /// The trip's cities ("New York, Philadelphia, Washington"), as the web app lists them.
+    /// The trip's cities ("New York, Philadelphia, Washington"), as the web app lists them. An older server doesn't say, so
+    /// they're read from the text, where a country counts as a city.
     var cities: [String] {
+        if let known = trip.cities, !known.isEmpty { return known }
         let s = trip.destinations ?? ""
         return s.replacingOccurrences(of: #"\s*(?:[,;&·→|]| and | e | y | et | und )\s*"#, with: "\u{1F}", options: .regularExpression)
             .split(separator: "\u{1F}").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }

@@ -97,10 +97,23 @@ public final class LiveService: TravelService, @unchecked Sendable {
         let place: String? = switch reason {
         case "concierge_place": r?.place.map { String(format: Fmt.text("We couldn't find “%@”. Check the spelling, or choose a place from the list."), $0) }
         case "concierge_same_place": Fmt.text("Choose two different places.")
+        case "concierge_unclear": Fmt.text("I can search flights, hotels and attractions. Say which one you want.")
+        case "concierge_field": conciergeField(r?.field)
         default: nil
         }
         let words = need.flatMap(PlanNeed.words) ?? place ?? (reason == "ai_off" ? Fmt.text("AI features are switched off for now. Everything else works, and so does your own AI if you connect one in Trip settings → AI settings.") : nil)
         throw APIError(status: res.statusCode, message: words ?? r?.error ?? String(format: Fmt.text("The server answered %d."), res.statusCode), reason: reason, plan: need, field: r?.field, amount: r?.amount)
+    }
+
+    /// What to correct in a search the server refused, by the field it names.
+    static func conciergeField(_ field: String?) -> String {
+        switch field {
+        case "depart", "checkin", "date": Fmt.text("That date has passed.")
+        case "return": Fmt.text("The return is before the departure.")
+        case "checkout": Fmt.text("Check-out has to be after check-in.")
+        case "children": Fmt.text("Children’s ages go up to 17. Count anyone older as an adult.")
+        default: Fmt.text("Some details are still missing.")
+        }
     }
 
     func request(_ method: String, _ path: String, body: Data? = nil, contentType: String = "application/json") -> URLRequest {

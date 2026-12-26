@@ -193,6 +193,8 @@ public struct Trip: Codable, Sendable, Hashable, Identifiable {
     public var currency: String? = nil
     /// When the checklist was last suggested by AI (nil: never, so the app suggests once on opening it). Nil from older servers.
     public var checklistAiAt: String? = nil
+    /// The cities the server reads in `destinations`, without the country ("Porto, Portugal" is one). Nil from older servers.
+    public var cities: [String]? = nil
     /// The cover follows the trip's name until the owner picks one (nil while the server is still looking).
     public var headerIsAutomatic: Bool { headerMode == nil || headerMode == "auto" || headerMode == "none" }
 }
@@ -380,6 +382,8 @@ public struct TripTask: Codable, Sendable, Hashable, Identifiable {
     public var ai: AIMark?
     /// Why the Concierge suggested it.
     public var aiWhy: String?
+    /// A packing item's kind (`PackCategory`), worked out by the server or chosen by someone. Nil for to-dos and from older servers.
+    public var category: String? = nil
     /// A suggestion nobody has accepted yet: shown apart, and left out of the counts.
     public var isSuggestion: Bool { ai == .pending }
     public var counts: Bool { ai == nil || ai == .accepted }

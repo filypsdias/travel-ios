@@ -112,6 +112,22 @@ final class PlanUndoTests: XCTestCase {
         func at(_ s: String?) -> String? { MealTime.of(s).map { "\($0.hour):\($0.minute)" } }
         XCTAssertEqual(at("Lunch in Belém"), "12:30"); XCTAssertEqual(at("Almoço na praia"), "12:30"); XCTAssertEqual(at("Déjeuner"), "12:30")
         XCTAssertEqual(at("Café da manhã"), "9:0"); XCTAssertEqual(at("晩ごはん"), "19:0"); XCTAssertEqual(at("jantar"), "19:0")
+        for lunch in ["Zu Mittag essen", "Midday meal near Baixa", "Comida del mediodía", "Repas de midi", "お昼", "Traditional Portuguese lunch, casual, good with a 5 year old, near Baixa"] { XCTAssertEqual(at(lunch), "12:30", lunch) }
+        XCTAssertNil(at("Kaffee am Nachmittag"));
         XCTAssertNil(at("La escena final")); XCTAssertNil(at("Museum")); XCTAssertNil(at(nil))
+    }
+
+    /// The report: a restaurant was offered at 19:00 beside a dinner already on that day.
+    func testAMealIsOfferedInAFreeSlot() async throws {
+        func at(_ named: String?, _ times: [String]) async throws -> String {
+            var day: [Item] = []
+            for t in times { day.append(try await DemoService().addItem(trip: 1, ["kind": .string("food"), "title": .string("Table"), "start_time": .string(t)])) }
+            let m = MealTime.offered(named: MealTime.of(named), day: day)
+            return "\(m.hour):\(m.minute)"
+        }
+        let free = try await at(nil, []), dinner = try await at(nil, ["19:30"]), both = try await at(nil, ["19:30", "13:00"])
+        XCTAssertEqual(free, "19:0"); XCTAssertEqual(dinner, "12:30"); XCTAssertEqual(both, "9:0")
+        let lunch = try await at("Lunch", ["12:30"]), late = try await at(nil, ["21:00", "12:00", "09:00"]), full = try await at(nil, ["19:00", "12:00", "09:00"])
+        XCTAssertEqual(lunch, "12:30", "What the person asked for wins"); XCTAssertEqual(late, "19:0"); XCTAssertEqual(full, "19:0")
     }
 }

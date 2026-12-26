@@ -1,5 +1,26 @@
 import Foundation
 
+/// What kind of thing a packing item is, so a long list can be filtered. The server works it out from the title unless
+/// someone chose one.
+public enum PackCategory: String, Codable, Sendable, CaseIterable, Identifiable {
+    case clothing, accessory, toiletries, medicine, electronics, documents, child, other
+    public var id: String { rawValue }
+
+    /// The kinds on a list in this order, with how many of each. A kind this version doesn't know counts as other.
+    public static func counts(_ tasks: [TripTask]) -> [(kind: PackCategory, count: Int)] {
+        let all = tasks.compactMap(\.packCategory)
+        return allCases.compactMap { k in
+            let n = all.filter { $0 == k }.count
+            return n > 0 ? (k, n) : nil
+        }
+    }
+}
+
+extension TripTask {
+    /// Nil for a to-do, or from a server that doesn't sort packing yet.
+    public var packCategory: PackCategory? { list == .packing ? category.map { PackCategory(rawValue: $0) ?? .other } : nil }
+}
+
 /// Packing for a child: quantities from the age, the days and the washes. Fixed rules on the server, no AI; nothing is
 /// kept but what people add to their packing list.
 public enum PackingKind: String, Codable, Sendable, CaseIterable, Identifiable {

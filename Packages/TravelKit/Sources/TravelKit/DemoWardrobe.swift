@@ -149,7 +149,7 @@ public extension DemoService {
         guard let p = closet.plans[trip]?.first(where: { $0.id == plan }) else { throw Self.noClothes }
         let now = shown(p, trip: trip)
         let picks = now.pack.indices.filter { items.contains($0) && !now.pack[$0].onList }
-        let new = picks.map { TripTask(id: newId(), list: .packing, title: "\(now.pack[$0].name)\(now.pack[$0].qty > 1 ? " ×\(now.pack[$0].qty)" : "") · \(p.traveller)", done: false) }
+        let new = picks.map { TripTask(id: newId(), list: .packing, title: "\(now.pack[$0].name)\(now.pack[$0].qty > 1 ? " ×\(now.pack[$0].qty)" : "") · \(p.traveller)", done: false, category: DemoData.packCategory(now.pack[$0].name)) }
         let tasks = withTrip(trip) { t in t.tasks += new; Self.retotal(&t); return t.tasks.filter { $0.ai != .dismissed } }
         closet.added[plan] = new.map(\.id)
         return OutfitPacked(added: new.count, plan: shown(p, trip: trip), tasks: DemoStrings.apply(tasks))

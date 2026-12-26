@@ -242,6 +242,7 @@ public actor DemoService: TravelService {
             t.tasks.append(TripTask(id: id, list: TaskList(rawValue: body["list"]?.string ?? "") ?? .todo, title: body["title"]?.string ?? "To-do",
                                     notes: body["notes"]?.string, dueDate: body["due_date"]?.string, remindDate: body["remind_date"]?.string, remindTime: body["remind_time"]?.string,
                                     done: false, private: mine))
+            if t.tasks.last?.list == .packing { t.tasks[t.tasks.count - 1].category = body["category"]?.string ?? DemoData.packCategory(t.tasks[t.tasks.count - 1].title) }
             return t.tasks
         }
     }
@@ -259,6 +260,7 @@ public actor DemoService: TravelService {
             }
             if let v = body["title"]?.string { t.tasks[i].title = v }
             if let v = body["due_date"] { t.tasks[i].dueDate = v.string }
+            if let v = body["category"], t.tasks[i].list == .packing { t.tasks[i].category = v.string ?? DemoData.packCategory(t.tasks[i].title) }
             Self.retotal(&t)
             return t.tasks.filter { $0.ai != .dismissed }
         }
@@ -444,8 +446,8 @@ public actor DemoService: TravelService {
         r.origin = "GRU"
         return ConciergeReading(request: r)
     }
-    /// A search address only, as the server does without a price provider. UI tests can ask for flight rows marked
-    /// as examples (-flightPrices), or for a provider that didn't answer (-pricesDown).
+    /// A search address only, as the server does without a price provider. UI tests can ask for prices marked as examples
+    /// (-flightPrices, for every kind), or for a provider that didn't answer (-pricesDown).
     public func conciergeSearch(trip: Int, request r: ConciergeRequest) async throws -> ConciergeResult {
         let (site, host, path) = switch r.kind {
         case .flights: ("Google Flights", "www.google.com", "/travel/flights")
@@ -454,17 +456,35 @@ public actor DemoService: TravelService {
         }
         let link = "https://\(host)\(path)"
         var result = ConciergeResult(offers: [], source: nil, handoff: ConciergeHandoff(site: site, host: host, url: link, leftOut: r.budget == nil ? [] : ["budget"]))
-        guard r.kind == .flights else { return result }
+        result.request = r
         if pricesDown { result.pricesUnavailable = true }
-        if flightPrices {
-            let checked = Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        guard flightPrices else { return result }
+        let checked = Date().formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        let currency = r.currency.isEmpty ? "BRL" : r.currency
+        result.source = "Example data"
+        switch r.kind {
+        case .flights:
             let rows = [("08:00 → 16:30", 3210.0), ("11:15 → 21:05", 3580.0), ("22:40 → 09:10 +1", 4125.0)]
             result.offers = rows.enumerated().map { i, row in
                 ConciergeOffer(id: "example-\(i)", title: "EXAMPLE \(i + 1) · \(row.0)", seller: "Example data", total: row.1,
-                               currency: r.currency.isEmpty ? "BRL" : r.currency, url: link, checkedAt: checked)
+                               currency: currency, url: link, checkedAt: checked)
             }
-            result.source = "Example data"
             result.priceNotes = (r.children.isEmpty ? [] : ["children_as_adults"]) + (r.bags == "checked" ? ["bags_extra"] : [])
+        case .hotels:
+            let nights = max(1, Fmt.date(r.checkin).flatMap { a in Fmt.date(r.checkout).flatMap { Fmt.calendar.dateComponents([.day], from: a, to: $0).day } } ?? 1)
+            let rows: [(night: Double, stars: Int?, rating: Double?, reviews: Int?)] = [(480, 4, 4.5, 2310), (615, 5, 4.7, 1184), (390, nil, nil, nil)]
+            result.offers = rows.enumerated().map { i, row in
+                ConciergeOffer(id: "example-\(i)", title: "EXAMPLE HOTEL \(i + 1)", seller: "Example data", total: row.night * Double(nights * r.rooms), currency: currency,
+                               url: "\(link)?example=\(i + 1)", checkedAt: checked, perNight: row.night * Double(r.rooms), nights: nights, stars: row.stars, rating: row.rating, reviews: row.reviews)
+            }
+            result.priceNotes = ["taxes_extra"]
+        case .attractions:
+            let rows: [(price: Double, seller: String, tour: Bool, rating: Double?)] = [(120, "", false, 4.6), (145, "Example data", false, 4.6), (260, "Example data", true, nil)]
+            result.offers = rows.enumerated().map { i, row in
+                ConciergeOffer(id: "example-\(i)", title: "EXAMPLE TICKET \(i + 1)", seller: row.seller, total: row.price, currency: currency,
+                               url: "\(link)?example=\(i + 1)", checkedAt: checked, rating: row.rating, from: true, official: row.seller.isEmpty, tour: row.tour)
+            }
+            result.priceNotes = ["from_price"]
         }
         return result
     }
@@ -784,6 +804,18 @@ public actor DemoService: TravelService {
 }
 
 public enum DemoData {
+    /// What the server's words would say for the items the demo adds. It knows only a few English ones.
+    static func packCategory(_ title: String) -> String {
+        let s = title.lowercased()
+        let words: [(PackCategory, [String])] = [
+            (.child, ["stroller", "nappies", "nappy", "changing mat", "toys", "car seat", "comfort"]), (.medicine, ["medicine", "plasters"]),
+            (.electronics, ["charger", "adapter", "headphones", "power bank"]), (.documents, ["passport", "insurance", "ticket"]),
+            (.toiletries, ["sunscreen", "wipes", "toothbrush"]), (.accessory, ["sunglasses", "hat", "blanket", "umbrella"]),
+            (.clothing, ["shirt", "shorts", "swim", "socks", "underwear", "dress", "jacket", "coat", "jumper", "trousers", "shoes", "sandals", "boots", "pyjamas", "sneakers"]),
+        ]
+        return (words.first { $0.1.contains { s.contains($0) } }?.0 ?? .other).rawValue
+    }
+
     /// The demo people's pictures: drawn avatars for some, initials for others (made-up people).
     static func picture(_ id: Int, _ name: String) -> Picture {
         let colors = ["#0a84ff", "#30b158", "#ff9f0a", "#bf5af2", "#ff375f", "#32ade6", "#5e5ce6", "#a2845e"]
@@ -1005,10 +1037,10 @@ public enum DemoData {
             TripTask(id: 40, list: .todo, title: "Renew Theo's passport", dueDate: "2027-02-01", remindDate: "2027-01-20", remindTime: "09:00", done: false),
             TripTask(id: 41, list: .todo, title: "Book Frost Museum tickets", dueDate: "2027-04-01", done: false),
             TripTask(id: 42, list: .todo, title: "Buy travel insurance", done: true),
-            TripTask(id: 43, list: .packing, title: "Stroller fan", done: false),
-            TripTask(id: 44, list: .packing, title: "Swimsuits ×4", done: false),
-            TripTask(id: 45, list: .packing, title: "Sunscreen SPF 50", done: true),
-            TripTask(id: 46, list: .packing, title: "Universal adapters", done: false),
+            TripTask(id: 43, list: .packing, title: "Stroller fan", done: false, category: "child"),
+            TripTask(id: 44, list: .packing, title: "Swimsuits ×4", done: false, category: "clothing"),
+            TripTask(id: 45, list: .packing, title: "Sunscreen SPF 50", done: true, category: "toiletries"),
+            TripTask(id: 46, list: .packing, title: "Universal adapters", done: false, category: "electronics"),
         ]
         let shopping = [
             ShopItem(id: 60, title: "Travel stroller", url: nil, store: "Target", price: 189, currency: "USD", qty: 1, who: "Maria", notes: nil, bought: false),
