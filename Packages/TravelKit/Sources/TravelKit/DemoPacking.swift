@@ -108,7 +108,7 @@ public extension DemoService {
                     undo.changed.append(.init(id: on.id, title: title, was: .init(title: on.title, done: on.done)))
                 } else {
                     let title = DemoPacking.title(name.map { "\(x.name) · \($0)" } ?? x.name, qty: pick.qty)
-                    t.tasks.append(TripTask(id: id, list: .packing, title: title, done: false, private: t.trip.role == .viewer))
+                    t.tasks.append(TripTask(id: id, list: .packing, title: title, done: false, private: t.trip.role == .viewer, category: DemoData.packCategory(x.name)))
                     undo.added.append(.init(id: id, title: title))
                 }
             }

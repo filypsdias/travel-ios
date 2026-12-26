@@ -3,6 +3,44 @@ import TravelKit
 
 // MARK: - Checklist & packing
 
+extension PackCategory {
+    var label: LocalizedStringKey {
+        switch self {
+        case .clothing: "Clothing"
+        case .accessory: "Accessories"
+        case .toiletries: "Toiletries"
+        case .medicine: "Medicine"
+        case .electronics: "Electronics"
+        case .documents: "Documents"
+        case .child: "Kids"
+        case .other: "Other"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .clothing: "tshirt"
+        case .accessory: "sunglasses"
+        case .toiletries: "shower"
+        case .medicine: "pills"
+        case .electronics: "headphones"
+        case .documents: "doc.text"
+        case .child: "figure.and.child.holdinghands"
+        case .other: "shippingbox"
+        }
+    }
+}
+
+/// What kind of thing a packing item is, or nil to let the server sort it from its words.
+struct PackCategoryPicker: View {
+    @Binding var selection: PackCategory?
+    var body: some View {
+        Picker("Category", selection: $selection) {
+            Label("Automatic", systemImage: "wand.and.stars").tag(PackCategory?.none)
+            ForEach(PackCategory.allCases) { Label($0.label, systemImage: $0.symbol).tag(PackCategory?.some($0)) }
+        }
+    }
+}
+
 /// The checklist or the packing list: adding comes first, then what's on it, then the AI's suggestions, folded away.
 struct ChecklistView: View {
     @Environment(TripModel.self) private var model
@@ -23,6 +61,10 @@ struct ChecklistView: View {
     @State private var showDone = false
     @State private var showTools = false
     @State private var showSuggestions: Bool
+    /// The kind for the next packing item; nil sorts it by its words.
+    @State private var category: PackCategory?
+    /// Only this kind is shown; nil shows all.
+    @State private var filter: PackCategory?
     @FocusState private var adding: Bool
 
     init(list: TaskList, review: Bool = false) {
@@ -34,7 +76,12 @@ struct ChecklistView: View {
     var body: some View {
         let all = (model.full?.tasks ?? []).filter { $0.list == list }
         let suggested = all.filter(\.isSuggestion), tasks = all.filter(\.counts)
-        let open = tasks.filter { !$0.done }, done = tasks.filter(\.done)
+        let kinds = PackCategory.counts(tasks)
+        // The last item of a kind can leave while the list shows only that kind: then it shows everything again.
+        let only = kinds.contains { $0.kind == filter } ? filter : nil
+        let shown = only == nil ? tasks : tasks.filter { $0.packCategory == only }
+        let open = shown.filter { !$0.done }, done = shown.filter(\.done)
+        let packed = tasks.filter(\.done).count
         // With very large text the field would cover the list, so there it scrolls with it.
         let inList = type.isAccessibilitySize
         ScrollViewReader { proxy in
@@ -47,13 +94,25 @@ struct ChecklistView: View {
                 }
                 if !tasks.isEmpty {
                     Section {
-                        ProgressView(value: Double(done.count), total: Double(max(1, tasks.count))) {
-                            Text("\(done.count) of \(tasks.count) done").font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
+                        ProgressView(value: Double(packed), total: Double(max(1, tasks.count))) {
+                            Text("\(packed) of \(tasks.count) done").font(.subheadline.weight(.medium)).foregroundStyle(Theme.muted)
                         }
                         .tint(Theme.positive)
-                        .animation(Theme.spring, value: done.count)
+                        .animation(Theme.spring, value: packed)
                     }
                     .listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+                }
+                if kinds.count > 1 {
+                    Section {
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                chip(nil, tasks.count, on: only == nil)
+                                ForEach(kinds, id: \.kind) { chip($0.kind, $0.count, on: only == $0.kind) }
+                            }
+                        }
+                        .scrollIndicators(.hidden).scrollClipDisabled()
+                    }
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 }
                 if !open.isEmpty {
                     Section { ForEach(open) { row($0) } }
@@ -148,6 +207,19 @@ struct ChecklistView: View {
             .background(.white, in: .rect(cornerRadius: 20))
             .contentShape(.rect(cornerRadius: 20))
             .onTapGesture { adding = true }
+            if sorted, adding || category != nil || !newTitle.isEmpty {
+                Menu { PackCategoryPicker(selection: $category) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: category?.symbol ?? "wand.and.stars").accessibilityHidden(true)
+                        Text("Category").foregroundStyle(Theme.muted)
+                        Text(category?.label ?? "Automatic")
+                        Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).accessibilityHidden(true)
+                    }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.action)
+                    .padding(.horizontal, 6).frame(minHeight: 44).contentShape(.rect)
+                }
+                .accessibilityIdentifier("newTaskCategory")
+            }
             if let failed {
                 HStack(spacing: 8) {
                     Text(verbatim: failed).font(.footnote).foregroundStyle(Theme.overage)
@@ -163,6 +235,32 @@ struct ChecklistView: View {
                 hint("New items stay private: only you see them.")
             }
         }
+    }
+
+    /// Whether this server sorts packing into kinds: an older one sends none.
+    private var sorted: Bool {
+        guard list == .packing else { return false }
+        let all = (model.full?.tasks ?? []).filter { $0.list == .packing }
+        return all.isEmpty || all.contains { $0.category != nil }
+    }
+
+    private func chip(_ kind: PackCategory?, _ count: Int, on: Bool) -> some View {
+        Button { withAnimation(Theme.spring) { filter = kind } } label: {
+            HStack(spacing: 6) {
+                if let kind { Image(systemName: kind.symbol).font(.system(size: 13, weight: .semibold)).accessibilityHidden(true) }
+                Text(kind?.label ?? "All").font(.system(size: 14, weight: .semibold))
+                Text("\(count)").font(.system(size: 12, weight: .bold)).foregroundStyle(on ? Theme.blue : Theme.muted)
+                    .padding(.horizontal, 6).padding(.vertical, 1).background(on ? .white : Theme.line, in: .capsule)
+            }
+            .foregroundStyle(on ? .white : Theme.ink)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(on ? Theme.blue : .white, in: .capsule)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.press)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("packFilter-\(kind?.rawValue ?? "all")")
     }
 
     private var prompt: LocalizedStringKey { list == .packing ? "Add a packing item" : "Add a to-do" }
@@ -239,10 +337,14 @@ struct ChecklistView: View {
         adding = true
         guard !t.isEmpty, !saving else { return }
         saving = true; failed = nil
+        let kind = category
         Task {
-            let ok = await model.addTask(t, list: list, onlyMe: model.canEdit && onlyMe)
+            let ok = await model.addTask(t, list: list, onlyMe: model.canEdit && onlyMe, category: kind)
             saving = false
             if ok {
+                // The new item is always in view: a filter it may not match goes away.
+                if kind == nil || kind != filter { filter = nil }
+                if category == kind { category = nil }
                 // What was typed for the next one while this one was being saved isn't lost.
                 newTitle = newTitle.hasPrefix(sent) ? String(newTitle.dropFirst(sent.count)) : newTitle
             } else {
@@ -286,6 +388,7 @@ struct ChecklistView: View {
                 Text(verbatim: t.title).strikethrough(t.done).foregroundStyle(t.done ? Theme.muted : Theme.ink)
                 if t.isPrivate { OnlyYouBadge() }
             }
+            if let kind = t.packCategory { PackTag(kind: kind) }
             if let g = t.goalId, let goal = model.goal(g) { GoalTag(title: goal.title) }
             HStack(spacing: 8) {
                 if let d = t.dueDate { Label("Due \(Fmt.short(d))", systemImage: "calendar") }
@@ -297,6 +400,14 @@ struct ChecklistView: View {
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
+    }
+}
+
+/// The kind of a packing item, under its name.
+struct PackTag: View {
+    var kind: PackCategory
+    var body: some View {
+        Label(kind.label, systemImage: kind.symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
     }
 }
 
@@ -591,6 +702,7 @@ struct ShopForm: View {
     @State private var filled = ShopLink()
     /// QA B4: "1,850.50" is 1850.50, not 1.85.
     var badPrice: Bool { !price.trimmingCharacters(in: .whitespaces).isEmpty && Amount.parse(price) == nil }
+    var badWeight: Bool { !weight.trimmingCharacters(in: .whitespaces).isEmpty && Amount.parse(weight) == nil }
 
     var body: some View {
         NavigationStack {
@@ -629,6 +741,7 @@ struct ShopForm: View {
                     TextField("For the luggage meter", text: $weight).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     Text("kg").foregroundStyle(Theme.muted)
                 }
+                if badWeight { Text("Enter a weight like 1.5 or 1,5.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("shopWeightInvalid") }
                 Section {
                     if model.canEdit {
                         Toggle("Only me", isOn: $onlyMe)
@@ -651,7 +764,7 @@ struct ShopForm: View {
                             if ok { dismiss() }
                         }
                     }
-                    .disabled(title.isEmpty || badPrice)
+                    .disabled(title.isEmpty || badPrice || badWeight)
                 }
             }
         }

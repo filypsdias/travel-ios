@@ -24,4 +24,14 @@ final class RoundCTests: XCTestCase {
         let one = try Coders.decoder.decode(TripFull.self, from: Data(#"{"trip":{"id":5,"title":"Lisbon","destinations":"Lisbon","start_date":"2027-05-01","end_date":"2027-05-03"},"members":[],"photos":[],"travellers":[],"tasks":[],"items":[]}"#.utf8))
         XCTAssertEqual(one.dayCities()["2027-05-02"], "Lisbon")
     }
+
+    /// The report's m11: "Porto, Portugal" was two cities. The server's list wins; one from before it is read from the text.
+    func testTheCountryIsNotACity() throws {
+        func full(_ cities: String) throws -> TripFull {
+            try Coders.decoder.decode(TripFull.self, from: Data((#"{"trip":{"id":5,"title":"Porto","destinations":"Porto, Portugal","start_date":"2027-05-01","end_date":"2027-05-03""# + cities + #"},"members":[],"photos":[],"travellers":[],"tasks":[],"items":[{"id":1,"kind":"activity","status":"idea","title":"Ribeira","start_date":"2027-05-02","location":"Porto, Portugal"}]}"#).utf8))
+        }
+        let known = try full(#","cities":["Porto"]"#)
+        XCTAssertEqual(known.cities, ["Porto"]); XCTAssertEqual(known.dayCities()["2027-05-02"], "Porto"); XCTAssertEqual(known.dayCities()["2027-05-03"], "Porto")
+        XCTAssertEqual(try full("").cities, ["Porto", "Portugal"]); XCTAssertEqual(try full(#","cities":[]"#).cities, ["Porto", "Portugal"])
+    }
 }

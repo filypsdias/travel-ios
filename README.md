@@ -9,7 +9,7 @@ The native SwiftUI app for Tripola, the family trip planner. It targets iOS 26 a
 - **Bookings:** flights, stays and the car.
 - **Docs:** boarding passes, with the codes redrawn on the phone, plus each traveller's documents and files.
 - **More:**
-  - checklist and packing, with reminders on the phone, and quantities worked out for a child;
+  - checklist and packing, with reminders on the phone, and quantities worked out for a child, and packing sorted by kind;
   - budget in any currency;
   - shopping;
   - photos;

@@ -75,6 +75,7 @@ struct RootView: View {
             try? await Task.sleep(for: .milliseconds(350))
             await lock.unlock()
         }
+        .selectsNumbers()
         .onOpenURL { app.open($0) }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let url = $0.webpageURL { app.open(url) } }
         .sheet(item: Bindable(app).link) { LinkSheet(link: $0) }

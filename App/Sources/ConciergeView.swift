@@ -564,6 +564,7 @@ struct SuggestionRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(shop?.title ?? task?.title ?? "").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                 if let line { Text(line).font(.system(size: 12)).foregroundStyle(Theme.muted) }
+                if let kind = task?.packCategory { PackTag(kind: kind) }
                 if let why = shop?.aiWhy ?? task?.aiWhy, !why.isEmpty {
                     Text(why).font(.system(size: 12)).foregroundStyle(Theme.ink.opacity(0.8)).italic()
                         .accessibilityIdentifier("suggestionWhy-\(rowId)")
@@ -720,6 +721,7 @@ struct GoalForm: View {
     @State private var bags = 1
     @State private var saving = false
     @FocusState private var promptFocused: Bool
+    private var badBudget: Bool { !budget.trimmingCharacters(in: .whitespaces).isEmpty && (Amount.parse(budget) ?? 0) <= 0 }
 
     var body: some View {
         NavigationStack {
@@ -751,15 +753,16 @@ struct GoalForm: View {
                         .lineLimit(2...5)
                         .focused($promptFocused)
                         .accessibilityIdentifier("goalPrompt")
-                } header: { Text("In your words") } footer: { Text("Any language. The suggestions follow it.") }
+                } header: { Text("In your words (optional)") } footer: { Text("Any language. Leave it empty to see the best places for this goal.") }
                 Section("Preferences") {
                     HStack {
                         Text("Budget")
                         Spacer()
                         Text(verbatim: Fmt.currencySymbol(Fmt.currency)).foregroundStyle(Theme.muted)
-                        TextField("No limit", text: $budget).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 110)
+                        TextField("No limit", text: $budget).keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 110)
                             .accessibilityIdentifier("goalBudget")
                     }
+                    if badBudget { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("goalBudgetInvalid") }
                     VStack(alignment: .leading) {
                         HStack { Text("How far"); Spacer(); Text("up to \(Fmt.km(radius))").foregroundStyle(Theme.muted) }
                         Slider(value: $radius, in: 1...80, step: 1).accessibilityIdentifier("goalRadius")
@@ -779,7 +782,7 @@ struct GoalForm: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(goal == nil ? "Find places" : "Save and search") { save() }
                         .fontWeight(.semibold)
-                        .disabled(saving || (goal == nil && prompt.trimmingCharacters(in: .whitespaces).isEmpty))
+                        .disabled(saving || badBudget)
                         .accessibilityIdentifier("saveGoal")
                 }
             }
@@ -795,7 +798,7 @@ struct GoalForm: View {
 
     func fill() {
         guard let g = goal else { return }
-        kind = g.kind; prompt = g.prompt; budget = g.prefs.budgetBrl.map { String(Int($0)) } ?? ""
+        kind = g.kind; prompt = g.prompt; budget = Amount.input(g.prefs.budgetBrl.flatMap { $0 > 0 ? $0 : nil })
         radius = g.prefs.radiusKm; kidFriendly = g.prefs.kidFriendly; stores = g.prefs.stores.joined(separator: ", ")
         mustHaves = g.prefs.mustHaves; bags = g.prefs.bags
     }
@@ -825,14 +828,16 @@ struct ScheduleSheet: View {
     var place: GoalPlace
     @State private var day: String?
     @State private var withTime = false
-    @State private var time: Date
+    /// Set by the person; until then the time offered follows the day.
+    @State private var picked: Date?
 
-    init(goal: Goal, place: GoalPlace) {
-        self.goal = goal; self.place = place
-        // Lunch is offered at lunchtime: the meal in the goal's words, dinner for other restaurants.
-        let at = MealTime.of(goal.title) ?? MealTime.of(goal.prompt) ?? (goal.kind == .food ? (hour: 19, minute: 0) : (hour: 10, minute: 0))
-        _time = State(initialValue: Calendar.current.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: Date()) ?? Date())
+    /// Lunch is offered at lunchtime: the meal in the goal's words, then for a restaurant a meal the day still has free.
+    private var offered: Date {
+        let named = MealTime.of(goal.title) ?? MealTime.of(goal.prompt)
+        let at = goal.kind == .food ? MealTime.offered(named: named, day: (model.full?.items ?? []).filter { day != nil && $0.startDate == day }) : named ?? (hour: 10, minute: 0)
+        return Calendar.current.date(bySettingHour: at.hour, minute: at.minute, second: 0, of: Date()) ?? Date()
     }
+    private var time: Date { picked ?? offered }
 
     var body: some View {
         NavigationStack {
@@ -865,7 +870,7 @@ struct ScheduleSheet: View {
                 }
                 Section {
                     Toggle("At a set time", isOn: $withTime)
-                    if withTime { DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute) }
+                    if withTime { DatePicker("Time", selection: Binding(get: { time }, set: { picked = $0 }), displayedComponents: .hourAndMinute) }
                 }
             }
             .navigationTitle("Add to day")

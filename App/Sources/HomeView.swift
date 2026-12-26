@@ -549,6 +549,8 @@ struct NewTripView: View {
     @State private var start = Date().addingTimeInterval(86400 * 30)
     @State private var end = Date().addingTimeInterval(86400 * 37)
     @State private var travelers = 2
+    /// The children among them, so packing and prices fit the family. At least one adult travels.
+    @State private var ages: [Int?] = []
     /// QA F-18: the trip currency is asked for, starting from the phone's region.
     @State private var currency = Fmt.regionCurrency
     @State private var error: String?
@@ -615,7 +617,10 @@ struct NewTripView: View {
                 // QA B3: the dates are trip days, read in the same zone Fmt.ymd writes them in, so no device saves the
                 // day before.
                 .environment(\.timeZone, Fmt.tz)
-                Section { Stepper("\(travelers) travellers", value: $travelers, in: 1...20).accessibilityIdentifier("travellersStepper") }
+                Section {
+                    Stepper("\(travelers) travellers", value: $travelers, in: 1...20).accessibilityIdentifier("travellersStepper")
+                    if travelers > 1 { ChildrenAges(ages: $ages, most: travelers - 1, id: "trip") }
+                } footer: { if !ages.isEmpty { Text("Children count as travellers above.") } }
                 Section {
                     LabeledContent("Trip currency") { CurrencyPicker(selection: $currency) }
                 } footer: { Text("Budget, expenses and shopping totals are in it. It can change until the first expense.") }
@@ -631,6 +636,7 @@ struct NewTripView: View {
                 }
                 if let error { Text(error).foregroundStyle(Theme.red) }
             }
+            .onChange(of: travelers) { ages = Array(ages.prefix(travelers - 1)) }
             .onChange(of: start) {
                 if end < start {
                     var calendar = Calendar(identifier: .gregorian)
@@ -660,13 +666,15 @@ struct NewTripView: View {
                         Task {
                             busy = true; defer { busy = false }
                             do {
-                                let id = try await service.createTrip(["title": .string(tripTitle), "destinations": .text(places.joined(separator: ", ")),
-                                                                       "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency), "request_id": .string(once)])
+                                var trip: Fields = ["title": .string(tripTitle), "destinations": .text(places.joined(separator: ", ")),
+                                                    "start_date": .string(Fmt.ymd(start)), "end_date": .string(Fmt.ymd(end)), "travelers": .number(Double(travelers)), "currency": .string(currency), "request_id": .string(once)]
+                                if !ages.isEmpty { trip["children"] = .array(ages.compactMap { $0 }.map { .number(Double($0)) }) }
+                                let id = try await service.createTrip(trip)
                                 dismiss(); created(id)
                             } catch { self.error = error.localizedDescription }
                         }
                     }
-                    .disabled(tripTitle.isEmpty || busy)
+                    .disabled(tripTitle.isEmpty || busy || ages.contains(nil))
                 }
             }
         }

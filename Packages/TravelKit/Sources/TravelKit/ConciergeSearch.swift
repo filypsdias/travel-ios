@@ -74,16 +74,12 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
     public var complete: Bool {
         func said(_ s: String) -> Bool { !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         if budget != nil && budgetPer.isEmpty { return false }
-        if hasAdultAge { return false }
         switch kind {
         case .flights: return said(origin) && said(destination) && said(depart) && (back.isEmpty || back >= depart)
         case .hotels: return said(place) && said(checkin) && checkout > checkin
         case .attractions: return said(place)
         }
     }
-
-    /// An age over 17 is an adult: said on screen, never dropped.
-    public var hasAdultAge: Bool { children.contains { $0 > 17 } }
 
     /// The first day a date can be: today, the departure for a return, the night after check-in for check-out.
     public func firstDay(return isReturn: Bool = false, checkout isCheckout: Bool = false, today: String = Fmt.today()) -> String {
@@ -102,7 +98,9 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
         var b: Body = ["kind": .string(kind.rawValue), "adults": .number(Double(adults)), "children": .array(children.map { .number(Double($0)) }),
                        "currency": .string(currency), "budget_per": .string(budgetPer), "today": .string(Fmt.today()),
                        // This version can say what a price leaves out, so families get prices too.
-                       "notes": .bool(true)]
+                       "notes": .bool(true),
+                       // And it can show a stay's or a ticket's price. Without this the server sends the travel site only.
+                       "all_prices": .bool(true)]
         if let budget { b["budget"] = .number(budget) }
         switch kind {
         case .flights:
@@ -115,14 +113,31 @@ public struct ConciergeRequest: Codable, Sendable, Hashable {
         }
         return b
     }
-
-    /// Ages typed as "7, 10": up to eight.
-    public static func ages(_ text: String) -> [Int] {
-        Array(text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }.prefix(8))
-    }
 }
 
-/// One price from the server's price provider (travel#239). The app shows what arrives and never makes one up.
+/// Children's ages as the "Children" control keeps them: one place per child, empty until an age is chosen. Nothing is
+/// guessed, because an age changes the price.
+public enum ChildAges {
+    public static let range = 0...17
+    /// The most children the server takes in one search.
+    public static let most = 8
+
+    /// More children start without an age; fewer drop from the end.
+    public static func resized(_ ages: [Int?], to n: Int) -> [Int?] {
+        let n = max(0, n)
+        return ages.count >= n ? Array(ages.prefix(n)) : ages + Array(repeating: nil, count: n - ages.count)
+    }
+    /// Every age, or nil while one is missing.
+    public static func chosen(_ ages: [Int?]) -> [Int]? {
+        let all = ages.compactMap { $0 }
+        return all.count == ages.count ? all : nil
+    }
+    /// Ages read from a sentence or an older answer: one over 17 is asked for again.
+    public static func asked(_ ages: [Int]) -> [Int?] { ages.prefix(most).map { range.contains($0) ? $0 : nil } }
+}
+
+/// One price from the server's price provider (travel#239): a flight, a stay or a ticket. The app shows what arrives and
+/// never makes one up. The fields after `checkedAt` depend on the kind and are missing from older servers.
 public struct ConciergeOffer: Codable, Sendable, Hashable, Identifiable {
     public var id: String
     public var title: String
@@ -131,7 +146,20 @@ public struct ConciergeOffer: Codable, Sendable, Hashable, Identifiable {
     public var currency: String
     public var url: String
     public var checkedAt: String
+    /// A stay: the price of one night, and how many there are.
+    public var perNight: Double? = nil
+    public var nights: Int? = nil
+    public var stars: Int? = nil
+    /// Out of 5, as Google shows it.
+    public var rating: Double? = nil
+    public var reviews: Int? = nil
+    /// A ticket: the lowest price for one adult, from the place itself (`official`) or a seller, or for a guided tour.
+    public var from: Bool? = nil
+    public var official: Bool? = nil
+    public var tour: Bool? = nil
 
+    /// This stay's or ticket's own page. Only a secure web address is opened.
+    public var link: URL? { URL(string: url).flatMap { $0.scheme == "https" ? $0 : nil } }
     /// When the price was read: an ISO 8601 time with milliseconds, as the server writes it.
     public var checkedDate: Date? { try? Date(checkedAt, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) }
 }
@@ -157,7 +185,8 @@ public struct ConciergeResult: Codable, Sendable, Hashable {
     public var handoff: ConciergeHandoff
     /// A price provider covers this search but didn't answer: the travel site's link still works.
     public var pricesUnavailable: Bool? = nil
-    /// What the prices leave out: "children_as_adults", "bags_extra".
+    /// What to know about the prices: "children_as_adults" and "bags_extra" for flights; "over_budget", "taxes_extra",
+    /// "one_room" and "people_on_site" for stays; "from_price" and "in_dollars" for tickets.
     public var priceNotes: [String]? = nil
     /// Why there are none, when the provider wasn't asked: "too_many_seats".
     public var noPriceReason: String? = nil

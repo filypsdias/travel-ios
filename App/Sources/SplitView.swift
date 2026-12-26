@@ -239,6 +239,9 @@ struct SettleSheet: View {
                     LabeledContent("Amount paid") {
                         TextField("Amount paid", text: $amount).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("settleAmount")
                     }
+                    if value == nil && !amount.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("settleInvalid")
+                    }
                     DatePicker("Date", selection: $date, displayedComponents: .date).environment(\.timeZone, Fmt.tz)
                 } header: {
                     Text("Did \(split.name(transfer.from)) pay \(split.name(transfer.to))?").font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.ink).textCase(nil)
@@ -369,6 +372,9 @@ struct SplitEditor: View {
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     .accessibilityIdentifier("splitExact-\(p.id)")
             } label: { name(p, on: part != nil) }
+            if let typed = draft.exact[p.id], !typed.trimmingCharacters(in: .whitespaces).isEmpty, Amount.parse(typed) == nil {
+                Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("splitInvalid-\(p.id)")
+            }
         case .me: EmptyView()
         }
     }

@@ -73,6 +73,16 @@ final class HomePlannerTests: XCTestCase {
         XCTAssertFalse(app.buttons["exploreSearch"].isEnabled, "A date first")
         tap("exploreDepart")
         shot("e05-destination")
+        // A child is searched for with an age, never without one.
+        let more = app.steppers["exploreChildren"].buttons.element(boundBy: 1)
+        for _ in 0..<4 where !(more.exists && more.isHittable) { app.swipeUp(velocity: .slow) }
+        more.tap()
+        XCTAssertTrue(app.staticTexts["exploreAgesNeeded"].waitForExistence(timeout: 5), "The age is asked for")
+        XCTAssertFalse(app.buttons["exploreSearch"].isEnabled, "An age first")
+        shot("e05b-child-age")
+        tap("exploreAge-0")
+        app.buttons["5 years"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["exploreAgesNeeded"].waitForNonExistence(timeout: 5), "Chosen")
         tap("exploreSearch")
         XCTAssertTrue(app.staticTexts["exploreRoute"].waitForExistence(timeout: 8), "The flights")
         XCTAssertTrue(app.staticTexts["exploreRoute"].label.contains("MUC"))

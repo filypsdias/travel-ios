@@ -213,9 +213,7 @@ private struct AgainNew: View {
             }
             Section {
                 Stepper(value: $draft.adults, in: 1...AgainDraft.maxAdults) { count("Adults", draft.adults) }.accessibilityIdentifier("againAdults")
-                Stepper(value: Binding(get: { draft.ages.count }, set: { draft.setChildren($0) }), in: 0...AgainDraft.maxChildren) { count("Children", draft.ages.count) }.accessibilityIdentifier("againChildren")
-                ForEach(draft.ages.indices, id: \.self) { age($0) }
-                if wrong == .ages { problem("Choose each child's age.") }
+                ChildrenAges(ages: $draft.ages, most: AgainDraft.maxChildren, id: "again", wrong: wrong == .ages, was: { draft.ageBefore($0) })
             } footer: { if !draft.ages.isEmpty { Text("Check each child's age for the new dates.") } }
             Section {
                 TextField(String(localized: "Budget target in \(draft.old.currency) (optional)"), text: $draft.budget).keyboardType(.decimalPad).accessibilityIdentifier("againBudget")
@@ -239,17 +237,6 @@ private struct AgainNew: View {
 
     private func day(_ which: WritableKeyPath<AgainDraft, String>) -> Binding<Date> {
         Binding(get: { Fmt.date(draft[keyPath: which]) ?? .now }, set: { draft[keyPath: which] = Fmt.ymd($0) })
-    }
-
-    @ViewBuilder private func age(_ i: Int) -> some View {
-        Picker(selection: Binding(get: { draft.ages.indices.contains(i) ? draft.ages[i] : nil }, set: { v in if draft.ages.indices.contains(i) { draft.ages[i] = v } })) {
-            Text(verbatim: "–").tag(Int?.none)
-            ForEach(0..<18, id: \.self) { Text(verbatim: PlanWords.number($0)).tag(Int?.some($0)) }
-        } label: {
-            Text("Child \(PlanWords.number(i + 1)), age")
-            if let was = draft.ageBefore(i) { if was == 0 { Text("Under 1 last time") } else { Text("\(was) years old last time") } }
-        }
-        .accessibilityIdentifier("againAge-\(i)")
     }
 
     private func count(_ label: LocalizedStringKey, _ n: Int) -> some View {

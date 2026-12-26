@@ -646,16 +646,7 @@ private struct WatchForm: View {
     private var people: some View {
         Section {
             Stepper(value: $draft.adults, in: 1...max(1, WatchDraft.people - draft.ages.count)) { count("Adults", draft.adults) }.accessibilityIdentifier("watchAdults")
-            let children = Binding(get: { draft.ages.count }, set: { n in draft.ages = n > draft.ages.count ? draft.ages + [nil] : Array(draft.ages.prefix(n)) })
-            Stepper(value: children, in: 0...max(0, WatchDraft.people - draft.adults)) { count("Children", draft.ages.count) }.accessibilityIdentifier("watchChildren")
-            ForEach(draft.ages.indices, id: \.self) { i in
-                Picker(String(localized: "Child \(PlanWords.number(i + 1)), age"), selection: Binding(get: { draft.ages.indices.contains(i) ? draft.ages[i] : nil }, set: { v in if draft.ages.indices.contains(i) { draft.ages[i] = v } })) {
-                    Text(verbatim: "–").tag(Int?.none)
-                    ForEach(0..<18, id: \.self) { Text(verbatim: PlanWords.number($0)).tag(Int?.some($0)) }
-                }
-                .accessibilityIdentifier("watchAge-\(i)")
-            }
-            if wrong == .ages { problem("Choose each child's age.") }
+            ChildrenAges(ages: $draft.ages, most: WatchDraft.people - draft.adults, id: "watch", wrong: wrong == .ages)
             if wrong == .adults { problem("Up to 9 travellers in one watch.") }
             Stepper(value: $draft.bags, in: 0...9) { count("Checked bags", draft.bags) }.accessibilityIdentifier("watchBags")
         } header: { Text("Travellers") } footer: { Text("Only the age is used, never a name.") }

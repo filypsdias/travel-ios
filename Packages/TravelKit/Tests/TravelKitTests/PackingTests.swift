@@ -170,4 +170,21 @@ final class PackingTests: XCTestCase {
         XCTAssertNil(none.first { $0.id == 40 }?.dueDate)
         XCTAssertEqual(none.first { $0.id == 40 }?.title, "Renew passport")
     }
+
+    func testPackingItemsHaveAKind() throws {
+        let json = #"[{"id":1,"list":"packing","title":"Sun hat","done":false,"category":"accessory"},{"id":2,"list":"packing","title":"Shirts","done":true,"category":"clothing"},{"id":3,"list":"packing","title":"Tent","done":false,"category":"camping"},{"id":4,"list":"packing","title":"Old server","done":false},{"id":5,"list":"todo","title":"Book","done":false,"category":null},{"id":6,"list":"packing","title":"Socks","done":false,"category":"clothing"}]"#
+        let tasks = try Coders.decoder.decode([TripTask].self, from: Data(json.utf8))
+        XCTAssertEqual(tasks.map(\.packCategory), [.accessory, .clothing, .other, nil, nil, .clothing])
+        XCTAssertEqual(PackCategory.counts(tasks).map(\.kind), [.clothing, .accessory, .other]); XCTAssertEqual(PackCategory.counts(tasks).map(\.count), [2, 1, 1])
+    }
+
+    func testTheDemoSortsPacking() async throws {
+        let demo = DemoService()
+        let added = try await demo.addTask(trip: 1, ["list": "packing", "title": "Phone charger"])
+        XCTAssertEqual(added.last?.packCategory, .electronics)
+        let id = try XCTUnwrap(added.last?.id)
+        let chosen = try await demo.updateTask(id, ["category": "other"]); XCTAssertEqual(chosen.first { $0.id == id }?.packCategory, .other)
+        let automatic = try await demo.updateTask(id, ["category": .null]); XCTAssertEqual(automatic.first { $0.id == id }?.packCategory, .electronics)
+        let todo = try await demo.addTask(trip: 1, ["list": "todo", "title": "Buy a phone charger"]); XCTAssertNil(todo.last?.packCategory)
+    }
 }
