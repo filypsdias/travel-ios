@@ -294,7 +294,6 @@ struct BudgetSheet: View {
     @Environment(\.dynamicTypeSize) private var type
     var isNew: Bool
     @State private var draft: BudgetDraft
-    @State private var selection: TextSelection?
     @State private var saving = false
     @State private var error: String?
     @FocusState private var typing: Bool
@@ -303,8 +302,6 @@ struct BudgetSheet: View {
         let d = BudgetDraft(budget)
         isNew = d.text.isEmpty && d.fromCategories == nil
         _draft = State(initialValue: d)
-        // The amount there is, picked, so typing replaces it.
-        _selection = State(initialValue: d.text.isEmpty ? nil : TextSelection(range: d.text.startIndex..<d.text.endIndex))
     }
 
     private var currency: String { model.budget?.currency ?? Fmt.currency }
@@ -316,7 +313,7 @@ struct BudgetSheet: View {
                     Text("Trip total").font(.headline).foregroundStyle(Theme.ink)
                     HStack(spacing: 14) {
                         Text(verbatim: currency).font(.headline).foregroundStyle(Theme.muted).accessibilityHidden(true)
-                        TextField("Trip total", text: $draft.text, selection: $selection, prompt: draft.fromCategories.map { Text(verbatim: Amount.input($0)) })
+                        TextField("Trip total", text: $draft.text, prompt: draft.fromCategories.map { Text(verbatim: Amount.input($0)) })
                             .font(.title2.weight(.semibold)).monospacedDigit()
                             .keyboardType(.decimalPad)
                             .focused($typing)

@@ -195,6 +195,10 @@ private struct AffordForm: View {
                 TextField(text: typedEach, prompt: Text(verbatim: Fmt.currencySymbol(Fmt.currency))) { Text("Price each") }
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("affordEach")
             }
+            if !each.trimmingCharacters(in: .whitespaces).isEmpty && Amount.parse(each) == nil {
+                Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red)
+                    .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("affordInvalid")
+            }
         }
         .foregroundStyle(Theme.ink).card(radius: Theme.rLg)
         VStack(spacing: 8) {

@@ -25,6 +25,7 @@ struct SharePostView: View {
         }
         .tint(Theme.blue)
         .preferredColorScheme(.light)
+        .selectsNumbers()
         .task { await flow.start() }
         .sensoryFeedback(.success, trigger: finished) { _, now in now }
     }
