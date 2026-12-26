@@ -160,10 +160,12 @@ final class TripModel {
 
     // MARK: Checklist
     @discardableResult
-    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false) async -> Bool {
+    func addTask(_ title: String, list: TaskList, due: String? = nil, onlyMe: Bool = false, category: PackCategory? = nil) async -> Bool {
         await run {
             var body: Fields = ["title": .string(title), "list": .string(list.rawValue), "due_date": .text(due)]
             if onlyMe { body["private"] = .bool(true) }
+            // Left out when automatic: the server sorts it by its words.
+            if let category { body["category"] = .string(category.rawValue) }
             let tasks = try await service.addTask(trip: id, body)
             withAnimation(Theme.spring) { full?.tasks = tasks }
         }

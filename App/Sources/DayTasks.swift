@@ -113,6 +113,8 @@ struct TaskSheet: View {
     @State private var title: String
     @State private var dated: Bool
     @State private var due: Date
+    /// A packing item's kind; nil lets the server sort it.
+    @State private var category: PackCategory?
     @State private var busy = false
     @State private var deleting = false
     @FocusState private var typing: Bool
@@ -125,6 +127,7 @@ struct TaskSheet: View {
         _title = State(initialValue: task?.title ?? "")
         _dated = State(initialValue: date != nil)
         _due = State(initialValue: date ?? Date())
+        _category = State(initialValue: task?.packCategory)
     }
 
     private var words: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -138,6 +141,9 @@ struct TaskSheet: View {
                         .focused($typing)
                         .onChange(of: title) { _, new in if new.count > 200 { title = String(new.prefix(200)) } }
                         .accessibilityIdentifier("taskTitle")
+                }
+                if task?.packCategory != nil {
+                    Section { PackCategoryPicker(selection: $category).accessibilityIdentifier("taskCategory") }
                 }
                 Section {
                     Toggle("Due date", isOn: $dated.animation()).accessibilityIdentifier("taskDated")
@@ -176,6 +182,7 @@ struct TaskSheet: View {
         var body: Fields = [:]
         if words != task.title { body["title"] = .string(words) }
         if date != task.dueDate.map({ String($0.prefix(10)) }) { body["due_date"] = .text(date) }
+        if category != task.packCategory { body["category"] = category.map { JSON.string($0.rawValue) } ?? JSON.null }
         guard !body.isEmpty else { return dismiss() }
         run { await model.updateTask(task.id, body) }
     }
