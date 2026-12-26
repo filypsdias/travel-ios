@@ -167,6 +167,56 @@ final class NavigationTests: XCTestCase {
         }
     }
 
+    /// Hotels and tickets with prices, each opening its own page, for a family with one more child: the search waits for
+    /// the new child's age.
+    func conciergePrices(_ language: String, _ locale: String, years: String) {
+        lang = language
+        for kind in ["hotels", "attractions"] {
+            app.launchArguments = ["-demo", "-concierge", "-flightPrices", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+            app.launch()
+            let pass = app.buttons["trip-1"]
+            XCTAssertTrue(pass.waitForExistence(timeout: 15), "Trips wallet")
+            pause(1)
+            pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+            XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
+            XCTAssertTrue(tapWhenReady(app.tripTabs.element(boundBy: 2), timeout: 15), "The AI tab")
+            XCTAssertTrue(tapWhenReady(app.buttons["concierge-\(kind)"], timeout: 10), "Find and book")
+            XCTAssertTrue(app.buttons["conciergePlace"].waitForExistence(timeout: 5), "The details to check")
+            chooseDates()
+            let search = app.buttons["conciergeSearch"], needed = app.staticTexts["conciergeAgesNeeded"]
+            let children = app.steppers["conciergeChildren"]
+            XCTAssertTrue(app.scrollDown(to: children), "How many children")
+            children.buttons.element(boundBy: 1).tap()
+            XCTAssertTrue(needed.waitForExistence(timeout: 5) || app.scrollDown(to: needed), "The new child's age is asked for")
+            XCTAssertTrue(app.scrollDown(to: needed), "Under the ages")
+            pause(1); shot("concierge-6-\(kind)-age-needed")
+            let ages = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'conciergeAge-'"))
+            let last = ages.allElementsBoundByIndex.map(\.identifier).max() ?? ""
+            app.descendants(matching: .any).matching(identifier: last).firstMatch.tap()
+            XCTAssertTrue(tapWhenReady(app.buttons[years].firstMatch, timeout: 5), "An age from the menu")
+            XCTAssertTrue(needed.waitForNonExistence(timeout: 5), "Nothing left to choose")
+            XCTAssertTrue(app.scrollDown(to: search), "Search")
+            XCTAssertTrue(search.isEnabled, "Search is ready")
+            search.tap()
+            let offer = app.descendants(matching: .any).matching(identifier: "conciergeOffer").firstMatch
+            XCTAssertTrue(offer.waitForExistence(timeout: 8) || app.scrollDown(to: offer), "Prices")
+            pause(1); shot("concierge-7-\(kind)-prices")
+            XCTAssertTrue(app.scrollDown(to: app.buttons["conciergeOpen"]), "The whole search on the site")
+            pause(1); shot("concierge-8-\(kind)-end")
+            app.terminate()
+        }
+    }
+
+    /// Dates the trip doesn't give. In English and German, the languages of these tests.
+    func chooseDates() {
+        for words in ["Choose a date", "Datum wählen"] {
+            for _ in 0..<2 where app.buttons[words].firstMatch.exists { app.buttons[words].firstMatch.tap(); pause(0.5) }
+        }
+    }
+
+    func testConciergePrices() { conciergePrices("en", "en_US", years: "5 years") }
+    func testConciergePricesGerman() { conciergePrices("de", "de_DE", years: "5 Jahre") }
+
     /// Lists › Packing › Plan outfits: outfits for each day, onto the packing list and off it again.
     func testWardrobe() {
         lang = "en"
@@ -262,7 +312,8 @@ final class NavigationTests: XCTestCase {
         pause(1)
 
         let pass = app.buttons["trip-1"]
-        for _ in 0..<6 where !(pass.exists && pass.isHittable) { app.swipeDown() }
+        // Under the status bar it already counts as hittable, and a tap there scrolls the page instead.
+        for _ in 0..<6 where !(pass.exists && pass.isHittable && pass.frame.minY > 70) { app.swipeDown() }
         pause(1)
         pass.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(tapWhenReady(app.buttons["openTrip"], timeout: 5), "Open trip")
@@ -805,7 +856,7 @@ final class NavigationTests: XCTestCase {
             let age = app.descendants(matching: .any).matching(identifier: "againAge-\(i)").firstMatch
             for _ in 0..<4 where !age.isHittable { app.swipeUp() }
             age.tap()
-            XCTAssertTrue(tapWhenReady(app.buttons["\(i + 3)"].firstMatch, timeout: 5), "An age")
+            XCTAssertTrue(tapWhenReady(app.buttons["\(i + 3) years"].firstMatch, timeout: 5), "An age")
             pause(1)
         }
         pause(1); shot("83-again-ages")
@@ -1049,7 +1100,7 @@ final class NavigationTests: XCTestCase {
     }
 
     /// Build 151's feedback: the system's tab bar with AI in the middle, adding to a list several times from the top, the
-    /// suggestions folded away under it, and the trip's budget changed from Money.
+    /// suggestions folded away under it, and the trip's budget changed from Money. Then packing by kind.
     func feedback151(_ language: String, _ locale: String, add: [String: String]) {
         lang = language
         app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
@@ -1084,7 +1135,9 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "The keyboard is put away")
         pause(1)
         for title in ["Label the suitcases", "Water the plants"] {
-            XCTAssertTrue(app.scrollDown(to: app.staticTexts[title].firstMatch), "\(title) is on the list")
+            // The whole row is one button, with what it says as its label.
+            let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'editTask-' AND label CONTAINS %@", title)).firstMatch
+            XCTAssertTrue(app.scrollDown(to: row), "\(title) is on the list")
         }
         shot("191-checklist-added")
         let accept = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'acceptSuggestion-'")).firstMatch
@@ -1118,11 +1171,30 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["addShopping"].waitForExistence(timeout: 5), "Shopping")
         XCTAssertEqual(app.buttons["addShopping"].label, add["addShopping"], "What the (+) adds")
         pause(1); shot("195-shopping")
+
+        // Packing by kind: one kind at a time, and a kind chosen for a new item instead of the automatic one.
+        part.buttons.element(boundBy: 1).tap()
+        let clothing = app.buttons["packFilter-clothing"], medicine = app.buttons["packFilter-medicine"]
+        XCTAssertTrue(clothing.waitForExistence(timeout: 8), "The kinds on the list")
+        pause(1); shot("196-packing-kinds")
+        XCTAssertFalse(medicine.exists, "Only kinds that are there")
+        clothing.tap()
+        XCTAssertTrue(clothing.isSelected, "Clothing only")
+        pause(1); shot("197-packing-clothing")
+        field.tap()
+        XCTAssertTrue(tapWhenReady(app.buttons["newTaskCategory"]), "A kind for the new item")
+        XCTAssertTrue(tapWhenReady(app.buttons[add["medicine"] ?? ""].firstMatch, timeout: 5), "Medicine")
+        pause(1); shot("198-packing-new-kind")
+        if !app.keyboards.firstMatch.exists { field.tap() }
+        field.typeText("Blue box\n")
+        XCTAssertTrue(medicine.waitForExistence(timeout: 8), "It went under the kind chosen")
+        XCTAssertFalse(clothing.isSelected, "The new item is in view")
+        pause(1); shot("199-packing-added")
         app.terminate()
     }
 
-    func testFeedback151() { feedback151("en", "en_US", add: ["addExpense": "Add expense", "addShopping": "Add to shopping"]) }
-    func testFeedback151German() { feedback151("de", "de_DE", add: ["addExpense": "Ausgabe hinzufügen", "addShopping": "Zur Einkaufsliste"]) }
+    func testFeedback151() { feedback151("en", "en_US", add: ["addExpense": "Add expense", "addShopping": "Add to shopping", "medicine": "Medicine"]) }
+    func testFeedback151German() { feedback151("de", "de_DE", add: ["addExpense": "Ausgabe hinzufügen", "addShopping": "Zur Einkaufsliste", "medicine": "Medikamente"]) }
 
     func testFeedback148() { feedback148("en", "en_US") }
     func testFeedback148German() { feedback148("de", "de_DE") }
