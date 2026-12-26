@@ -20,8 +20,8 @@ final class ExploreModel {
     }
     var back = "" { didSet { stale(oldValue != back) } }
     var adults = 1 { didSet { stale(oldValue != adults) } }
-    /// As typed: "7, 10".
-    var ages = "" { didSet { stale(oldValue != ages) } }
+    /// One place per child, empty while an age isn't chosen.
+    var ages: [Int?] = [] { didSet { stale(oldValue != ages) } }
     var result: ConciergeResult?
     var birthday = false
     var pickDay = false
@@ -50,7 +50,7 @@ final class ExploreModel {
     var flights: ConciergeRequest {
         var r = ConciergeRequest(kind: .flights)
         r.origin = origin; r.destination = destination; r.depart = depart; r.back = back
-        r.adults = adults; r.children = ConciergeRequest.ages(ages)
+        r.adults = adults; r.children = ages.compactMap { $0 }
         r.currency = Fmt.regionCurrency
         return r
     }
@@ -93,7 +93,7 @@ final class ExploreModel {
                 if !r.destination.isEmpty { said.destination = r.destination }
             }
             // Changed while it was searching: not its answer.
-            guard flights == asked || flights == said else { return }
+            guard flights == asked || flights == said, !ages.contains(nil) else { return }
             settling = true
             origin = said.origin; destination = said.destination
             settling = false
@@ -109,7 +109,6 @@ struct ExploreView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @AccessibilityFocusState private var headingFocused: Bool
-    @FocusState private var typing: Bool
     @State private var dates = false
 
     private var slide: AnyTransition {
@@ -155,7 +154,6 @@ struct ExploreView: View {
     }
 
     private func go(_ step: Int) {
-        typing = false
         model.forward = step > model.step
         // A tick later, so the page leaving already has the transition for this direction.
         Task { @MainActor in
@@ -270,16 +268,7 @@ struct ExploreView: View {
                 .padding(.horizontal, 16).frame(minHeight: 56)
                 .accessibilityIdentifier("exploreAdults")
             Divider().padding(.leading, 16)
-            VStack(alignment: .leading, spacing: 4) {
-                TextField("Children’s ages", text: $model.ages).keyboardType(.numbersAndPunctuation).submitLabel(.done).focused($typing)
-                    .frame(minHeight: 32)
-                    .accessibilityIdentifier("exploreAges")
-                Text("Separate children’s ages with commas.").font(.footnote).foregroundStyle(Theme.muted)
-                if model.flights.hasAdultAge {
-                    Text("Children’s ages go up to 17. Count anyone older as an adult.").font(.footnote).foregroundStyle(Theme.red)
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            ChildrenAges(ages: $model.ages, id: "explore", stacked: true)
         }
         .foregroundStyle(Theme.ink)
         .background(.white, in: .rect(cornerRadius: 22))
@@ -437,12 +426,12 @@ struct ExploreView: View {
         VStack(spacing: 4) {
             switch model.step {
             case 1 where model.hasDestination:
-                cta("Search", id: "exploreSearch", enabled: model.flights.complete && !model.loading) {
+                cta("Search", id: "exploreSearch", enabled: model.flights.complete && !model.ages.contains(nil) && !model.loading) {
                     go(2)
                     // Going back and forth with the same answers keeps the flights.
                     if model.result == nil { Task { await model.search() } }
                 }
-                note(model.depart.isEmpty ? "Choose a departure date to see flights." : "You buy and pay on their site.")
+                note(model.depart.isEmpty ? "Choose a departure date to see flights." : model.ages.contains(nil) ? "Choose each child's age." : "You buy and pay on their site.")
             case 1:
                 cta("Continue", id: "exploreContinue", enabled: model.hasOrigin) { go(2) }
                 note("Next, an optional occasion.")

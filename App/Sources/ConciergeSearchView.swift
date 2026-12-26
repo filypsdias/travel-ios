@@ -107,7 +107,8 @@ struct ConciergeExplore: View {
 struct ConciergeSearchView: View {
     @Environment(TripModel.self) private var model
     @State private var request: ConciergeRequest
-    @State private var ages: String
+    /// One place per child, empty while an age isn't chosen. `request.children` has the chosen ones.
+    @State private var ages: [Int?]
     @State private var budget: String
     @State private var result: ConciergeResult?
     /// The request `result` is for.
@@ -116,10 +117,16 @@ struct ConciergeSearchView: View {
     @State private var error: String?
 
     init(request: ConciergeRequest) {
-        _request = State(initialValue: request)
-        _ages = State(initialValue: request.children.map(String.init).joined(separator: ", "))
-        _budget = State(initialValue: request.budget.map { $0.formatted(.number.grouping(.never)) } ?? "")
+        let ages = ChildAges.asked(request.children)
+        var known = request
+        known.children = ages.compactMap { $0 }
+        _request = State(initialValue: known)
+        _ages = State(initialValue: ages)
+        _budget = State(initialValue: Amount.input(request.budget))
     }
+
+    /// "1,850.50" is 1850.50, and words that aren't an amount are said, never searched without a budget.
+    private var budgetWrong: Bool { !budget.trimmingCharacters(in: .whitespaces).isEmpty && request.budget == nil }
 
     var body: some View {
         Form {
@@ -141,7 +148,7 @@ struct ConciergeSearchView: View {
             } header: { Text("Check the details before searching.") }
             Section {
                 Stepper(value: $request.adults, in: 1...9) { LabeledContent("Adults", value: request.adults.formatted()) }
-                TextField("Children’s ages", text: $ages).keyboardType(.numbersAndPunctuation)
+                ChildrenAges(ages: $ages, id: "concierge")
                 if request.kind == .hotels {
                     Stepper(value: $request.rooms, in: 1...8) { LabeledContent("Rooms", value: request.rooms.formatted()) }
                 }
@@ -158,14 +165,10 @@ struct ConciergeSearchView: View {
                     }
                     Toggle("Direct flights only", isOn: $request.direct)
                 }
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Separate children’s ages with commas.")
-                    if request.hasAdultAge { Text("Children’s ages go up to 17. Count anyone older as an adult.").foregroundStyle(Theme.red) }
-                }
             }
             Section {
                 TextField("Budget (optional)", text: $budget).keyboardType(.decimalPad).accessibilityIdentifier("conciergeBudget")
+                if budgetWrong { Text("Enter an amount like 1850.50 or 1,850.50.").font(.footnote).foregroundStyle(Theme.red).accessibilityIdentifier("conciergeBudgetInvalid") }
                 Picker("Currency", selection: $request.currency) {
                     Text(verbatim: "—").tag("")
                     ForEach(Currencies.codes, id: \.self) { Text(verbatim: $0).tag($0) }
@@ -187,7 +190,7 @@ struct ConciergeSearchView: View {
                     }
                     .frame(minHeight: 44)
                 }
-                .disabled(searching || !request.complete)
+                .disabled(searching || !request.complete || ages.contains(nil) || budgetWrong)
                 .accessibilityIdentifier("conciergeSearch")
                 if let error { Text(error).font(Theme.small).foregroundStyle(Theme.red) }
             }
@@ -195,12 +198,15 @@ struct ConciergeSearchView: View {
         }
         .navigationTitle(Text(request.kind.title))
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: ages) { request.children = ConciergeRequest.ages(ages) }
+        .onChange(of: ages) {
+            request.children = ages.compactMap { $0 }
+            // A child without an age changes nothing in the request yet, but the prices shown aren't for this family.
+            if ages.contains(nil) { result = nil; answered = nil }
+        }
         .onChange(of: request.depart) { request.keepDatesInOrder() }
         .onChange(of: request.checkin) { request.keepDatesInOrder() }
         .onChange(of: budget) {
-            let n = Double(budget.replacingOccurrences(of: ",", with: "."))
-            request.budget = n.flatMap { $0 > 0 ? $0 : nil }
+            request.budget = Amount.parse(budget).flatMap { $0 > 0 ? $0 : nil }
             if request.budget == nil { request.budgetPer = "" }
         }
         // Changing anything drops the old answer, so a link never shows an earlier request.
@@ -212,7 +218,7 @@ struct ConciergeSearchView: View {
 
     private func answer(_ result: ConciergeResult) -> some View {
         Section {
-            ConciergeAnswer(result: result)
+            ConciergeAnswer(result: result, kind: request.kind)
         } footer: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: result.handoff.host)
@@ -270,7 +276,7 @@ struct ConciergeSearchView: View {
                     if !r.destination.isEmpty { said.destination = r.destination }
                 }
                 // Changed while it was searching (the form finding the same airports itself doesn't count): not its answer.
-                guard request == asked || request == said else { return }
+                guard request == asked || request == said, !ages.contains(nil) else { return }
                 answered = said
                 request = said
                 result = found
@@ -284,6 +290,7 @@ struct ConciergeSearchView: View {
 struct ConciergeAnswer: View {
     @Environment(\.openURL) private var openURL
     var result: ConciergeResult
+    var kind: ConciergeKind = .flights
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -292,7 +299,12 @@ struct ConciergeAnswer: View {
                     switch none {
                     case .tooMany: Text("We can show prices for up to 9 travellers. For a bigger group, search on \(site).")
                     case .unavailable: Text("Live prices aren’t available right now. Open \(site) with your search filled in.")
-                    case .noneFound: Text("We found no flights for this search. Try other dates, or look on \(site).")
+                    case .noneFound:
+                        switch kind {
+                        case .flights: Text("We found no flights for this search. Try other dates, or look on \(site).")
+                        case .hotels: Text("We found no hotel prices for this search. Try other dates, or look on \(site).")
+                        case .attractions: Text("We found no ticket prices for this place. Look on \(site).")
+                        }
                     case .notCovered: Text("See prices on \(site), with your search filled in.")
                     }
                 }
@@ -300,16 +312,31 @@ struct ConciergeAnswer: View {
                 .accessibilityIdentifier("conciergeNoPrices")
             } else {
                 ForEach(result.offers) { offer in
-                    row(offer)
+                    switch kind {
+                    case .flights: row(offer)
+                    case .hotels: page(offer) { hotel(offer) }
+                    case .attractions: page(offer) { ticket(offer) }
+                    }
                     Divider()
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Totals for everyone travelling.")
+                    switch kind {
+                    case .flights: Text("Totals for everyone travelling.")
+                    case .hotels: Text("Totals for the whole stay.")
+                    // "from_price" says what a ticket's price is.
+                    case .attractions: EmptyView()
+                    }
                     if let read { Text(verbatim: read) }
                     ForEach(result.priceNotes ?? [], id: \.self) { note in
                         switch note {
                         case "children_as_adults": Text("Children are priced as adults here, so the final price may be lower. Enter their ages on the site.")
                         case "bags_extra": Text("Checked bags aren't included in these prices.")
+                        case "over_budget": Text("No hotel here fits your budget. These are the cheapest ones we found.")
+                        case "taxes_extra": Text("The hotel may add taxes or fees to these prices.")
+                        case "one_room": Text("Prices are for one room. Set the number of rooms on the site.")
+                        case "people_on_site": Text("The hotel’s page opens for 2 adults. Set who’s staying there to see your price.")
+                        case "from_price": Text("The lowest price found for one adult. It can change with the date and the type of ticket.")
+                        case "in_dollars": Text("These prices are in US dollars.")
                         default: EmptyView()
                         }
                     }
@@ -322,7 +349,7 @@ struct ConciergeAnswer: View {
             }
             if let url = result.handoff.link {
                 Button { openURL(url) } label: {
-                    Label { if result.offers.isEmpty { Text("Open \(site)") } else { Text("See these flights on \(site)") } } icon: { Image(systemName: "arrow.up.right") }
+                    Label { if result.offers.isEmpty { Text("Open \(site)") } else if kind == .flights { Text("See these flights on \(site)") } else { Text("See more on \(site)") } } icon: { Image(systemName: "arrow.up.right") }
                         .fontWeight(.semibold).multilineTextAlignment(.leading)
                         .frame(minHeight: 44)
                         .contentShape(.rect)
@@ -345,10 +372,84 @@ struct ConciergeAnswer: View {
         return String(localized: "\(source), checked \(at)")
     }
 
-    /// One price. Not a link: the site only opens at the search, never at this flight.
+    /// A stay or a ticket, which opens its own page. Without a usable address it's only shown.
+    @ViewBuilder
+    private func page(_ offer: ConciergeOffer, @ViewBuilder _ words: () -> some View) -> some View {
+        let shown = words().frame(maxWidth: .infinity, alignment: .leading)
+        if let url = offer.link {
+            Button { openURL(url) } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    shown
+                    Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.blue).padding(.top, 3)
+                        .accessibilityHidden(true)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint(Text("Opens the page with this price"))
+            .accessibilityIdentifier("conciergeOffer")
+        } else {
+            shown.accessibilityElement(children: .combine).accessibilityIdentifier("conciergeOffer")
+        }
+    }
+
+    private func hotel(_ offer: ConciergeOffer) -> some View {
+        let total = offer.total.formatted(.currency(code: offer.currency))
+        return VStack(alignment: .leading, spacing: 4) {
+            title(offer)
+            if let stars = offer.stars, (1...5).contains(stars) {
+                Text(verbatim: String(repeating: "★", count: stars)).font(.system(size: 13)).foregroundStyle(Theme.orange)
+                    .accessibilityLabel(Text("\(stars) stars"))
+            }
+            rated(offer)
+            if let night = offer.perNight, let nights = offer.nights, nights > 1 {
+                price(Text("\(night.formatted(.currency(code: offer.currency))) per night"))
+                (Text("Total: \(total)") + Text(verbatim: " · ") + Text("\(nights) nights")).font(Theme.small).foregroundStyle(Theme.muted)
+            } else {
+                price(Text(verbatim: total))
+                if let nights = offer.nights { Text("\(nights) nights").font(Theme.small).foregroundStyle(Theme.muted) }
+            }
+        }
+    }
+
+    private func ticket(_ offer: ConciergeOffer) -> some View {
+        let total = offer.total.formatted(.currency(code: offer.currency))
+        return VStack(alignment: .leading, spacing: 4) {
+            title(offer)
+            if offer.tour == true { Text("Guided tour").font(Theme.small).foregroundStyle(Theme.muted) }
+            if offer.official == true {
+                Label("Official site", systemImage: "checkmark.seal.fill").font(Theme.small.weight(.semibold)).foregroundStyle(Theme.positive)
+            } else if !offer.seller.isEmpty {
+                Text(verbatim: offer.seller).font(Theme.small).foregroundStyle(Theme.muted)
+            }
+            rated(offer)
+            price(Text("From \(total) per adult"))
+        }
+    }
+
+    private func title(_ offer: ConciergeOffer) -> some View {
+        Text(verbatim: offer.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+    }
+    private func price(_ words: Text) -> some View { words.font(.system(size: 18, weight: .bold)).foregroundStyle(Theme.ink) }
+
+    /// Guests' rating, out of 5 so it isn't taken for the hotel's stars.
+    @ViewBuilder
+    private func rated(_ offer: ConciergeOffer) -> some View {
+        if let rating = offer.rating {
+            HStack(spacing: 6) {
+                Text(verbatim: "\(rating.formatted(.number.precision(.fractionLength(1)).locale(Fmt.locale)))/5").fontWeight(.semibold).foregroundStyle(Theme.ink)
+                if let reviews = offer.reviews, reviews > 0 { Text("\(reviews) reviews").foregroundStyle(Theme.muted) }
+            }
+            .font(Theme.small)
+        }
+    }
+
+    /// One flight's price. Not a link: the site only opens at the search, never at this flight.
     private func row(_ offer: ConciergeOffer) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: offer.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
+            title(offer)
             Text(offer.total, format: .currency(code: offer.currency)).font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.ink)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
